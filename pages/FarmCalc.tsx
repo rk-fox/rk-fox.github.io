@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { Calculator, User, Award, Wallet, TrendingUp, Info, RefreshCw, Zap } from 'lucide-react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { Calculator, Award, Wallet, RefreshCw, Zap } from 'lucide-react';
 
 interface CryptoPrice {
     usd: number;
@@ -63,7 +63,6 @@ export const FarmCalc: React.FC = () => {
     const [userPower, setUserPower] = useState<number>(0);
 
     const proxy = "https://summer-night-03c0.rk-foxx-159.workers.dev/?";
-    const coinGeckoIds: any = { BTC: 'bitcoin', LTC: 'litecoin', BNB: 'binancecoin', POL: 'polygon-ecosystem-token', XRP: 'ripple', DOGE: 'dogecoin', ETH: 'ethereum', TRX: 'tron', SOL: 'solana', ALGO: 'algorand', USDT: 'tether' };
     const divisoresMoedas: any = { RLT: 1e6, RST: 1e6, HMT: 1e6, BTC: 1e10, LTC: 1e8, BNB: 1e10, POL: 1e10, XRP: 1e6, DOGE: 1e4, ETH: 1e10, TRX: 1e10, SOL: 1e9, ALGO: 1e6, USDT: 1e6 };
 
     const moedasb1 = { RLT: "RLT", RST: "RST", BTC: "SAT", LTC: "LTC_SMALL" };
@@ -84,11 +83,6 @@ export const FarmCalc: React.FC = () => {
         if (value >= 1e6) return (value / 1e6).toFixed(3).replace('.', ',') + ' PH/s';
         if (value >= 1e3) return (value / 1e3).toFixed(3).replace('.', ',') + ' TH/s';
         return value.toFixed(3).replace('.', ',') + ' GH/s';
-    };
-
-    const truncateNumber = (num: number, places: number) => {
-        const factor = Math.pow(10, places);
-        return Math.trunc(num * factor) / factor;
     };
 
     const handleCalculate = async () => {
@@ -113,86 +107,15 @@ export const FarmCalc: React.FC = () => {
             setUserPower(currentPower);
             const userPowerVal = currentPower;
 
-            // 3. Prices (com cache de 5 minutos e Fallbacks de APIs)
-            let cryptoPrices: any = {};
-            const cachedPricesStr = localStorage.getItem('cryptoPricesCache');
-            let fetchNewPrices = true;
-
-            if (cachedPricesStr) {
-                const cachedData = JSON.parse(cachedPricesStr);
-                const isExpired = Date.now() - cachedData.timestamp > 5 * 60 * 1000; // 5 minutos
-                if (!isExpired) {
-                    cryptoPrices = cachedData.prices;
-                    fetchNewPrices = false;
-                }
-            }
-
-            if (fetchNewPrices) {
-                let success = false;
-
-                // Camada 1: CoinGecko
-                if (!success) {
-                    try {
-                        const ids = Object.values(coinGeckoIds).join(',');
-                        const priceRes = await fetch(`${proxy}https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=usd,brl`);
-                        if (!priceRes.ok) throw new Error(`CoinGecko HTTP: ${priceRes.status}`);
-                        const prices = await priceRes.json();
-                        for (const [symbol, id] of Object.entries(coinGeckoIds)) {
-                            if (prices[id as string]) cryptoPrices[symbol] = prices[id as string];
-                        }
-                        success = Object.keys(cryptoPrices).length > 0;
-                    } catch (e) { console.warn("Fallback: CoinGecko falhou", e); }
-                }
-
-                // Camada 2: CryptoCompare
-                if (!success) {
-                    try {
-                        const symbols = Object.keys(coinGeckoIds).map(s => s === 'POL' ? 'POL,MATIC' : s).join(',');
-                        const res = await fetch(`${proxy}https://min-api.cryptocompare.com/data/pricemulti?fsyms=${symbols}&tsyms=USD,BRL`);
-                        if (!res.ok) throw new Error(`CryptoCompare HTTP: ${res.status}`);
-                        const data = await res.json();
-                        if (data.Response === 'Error') throw new Error(data.Message);
-                        for (const symbol of Object.keys(coinGeckoIds)) {
-                            let s = symbol === 'POL' && !data['POL'] && data['MATIC'] ? 'MATIC' : symbol;
-                            if (data[s]) cryptoPrices[symbol] = { usd: data[s].USD, brl: data[s].BRL };
-                        }
-                        success = Object.keys(cryptoPrices).length > 0;
-                    } catch (e) { console.warn("Fallback: CryptoCompare falhou", e); }
-                }
-
-                // Camada 3: Binance
-                if (!success) {
-                    try {
-                        const res = await fetch(`${proxy}https://api.binance.com/api/v3/ticker/price`);
-                        if (!res.ok) throw new Error(`Binance HTTP: ${res.status}`);
-                        const data = await res.json();
-                        const pMap: any = {};
-                        for (const item of data) pMap[item.symbol] = parseFloat(item.price);
-
-                        const usdToBrl = (pMap['BTCUSDT'] && pMap['BTCBRL']) ? (pMap['BTCBRL'] / pMap['BTCUSDT']) : 5.0;
-                        for (const symbol of Object.keys(coinGeckoIds)) {
-                            if (symbol === 'USDT') {
-                                cryptoPrices[symbol] = { usd: 1.0, brl: usdToBrl };
-                                continue;
-                            }
-                            let t = symbol + 'USDT';
-                            if (symbol === 'POL' && !pMap[t]) t = 'MATICUSDT';
-                            if (pMap[t]) cryptoPrices[symbol] = { usd: pMap[t], brl: pMap[t] * usdToBrl };
-                        }
-                        success = Object.keys(cryptoPrices).length > 0;
-                    } catch (e) { console.warn("Fallback: Binance falhou", e); }
-                }
-
-                // Salvar no cache se alguma camada funcionou
-                if (success) {
-                    localStorage.setItem('cryptoPricesCache', JSON.stringify({
-                        timestamp: Date.now(),
-                        prices: cryptoPrices
-                    }));
-                } else {
-                    console.warn("Falha em todas as APIs de cotação. Usando cache antigo se existir.");
-                    if (cachedPricesStr) cryptoPrices = JSON.parse(cachedPricesStr).prices;
-                }
+            // 3. Prices (lendo o JSON gerado pelo GitHub Actions)
+            let cryptoPrices: Record<string, CryptoPrice> = {};
+            try {
+                const priceRes = await fetch('/prices.json', { cache: 'no-store' });
+                if (!priceRes.ok) throw new Error(`HTTP ${priceRes.status}`);
+                const payload = await priceRes.json();
+                cryptoPrices = payload.prices || {};
+            } catch (err) {
+                console.warn('Falha ao carregar /prices.json:', err);
             }
 
             // 4. Min Withdrawal
