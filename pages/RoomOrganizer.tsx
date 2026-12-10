@@ -83,7 +83,7 @@ export type SalaSortOption =
 
 export type InvSortOption = SalaSortOption;
 
-export type AutoOptimizationTarget = 'power' | 'bonus' | 'real_power';
+export type AutoOptimizationTarget = 'power' | 'real_power';
 
 export interface LeagueCapTier {
     name: string;
@@ -249,6 +249,244 @@ export const resolveLeagueCap = (leagueInput: any): { value: string; unit: 'GH' 
     };
 };
 
+// ============================================================================
+// OTIMIZADOR DE SALA (Força e Auto Real) com teto rígido de poder real
+//  - 'power'     : maximiza o PODER BRUTO com poderReal <= teto (sem teto: máximo bruto por células)
+//  - 'real_power': maximiza o PODER REAL (teto opcional)
+// Regras do jogo: o bônus de uma máquina só conta 1x por (nome + nível).
+// Cópias repetidas e máquinas com 0% de bônus só somam poder bruto.
+// ============================================================================
+export interface OptimizerItem {
+    size: number;
+    power: number;
+    bonus_percent: number;
+}
+
+export interface OptimizerResult {
+    inRoom: number[];   // índices do pool que ficam na sala
+    leftover: number[]; // índices do pool que sobram
+    cells: number;
+    bruto: number;
+    bonus: number;
+    real: number;
+}
+
+export function optimizeRoomSelection<T extends OptimizerItem>(
+    pool: T[],
+    keyOf: (m: T) => string,
+    capacity: number,
+    setBonus: number,
+    kind: 'power' | 'real_power',
+    ceiling?: number
+): OptimizerResult {
+    // 1) Agrupa cópias iguais: o que importa é quantas cópias de cada tipo entram
+    type Type = { size: 1 | 2; power: number; bonus: number; items: number[] };
+    const map = new Map<string, Type>();
+    pool.forEach((m, idx) => {
+        const k = keyOf(m);
+        let t = map.get(k);
+        if (!t) {
+            t = { size: m.size === 1 ? 1 : 2, power: m.power, bonus: m.bonus_percent, items: [] };
+            map.set(k, t);
+        }
+        t.items.push(idx);
+    });
+    const types = Array.from(map.values());
+    const n = types.length;
+    // Teto estritamente rígido (com uma margem ínfima contra erro de ponto flutuante)
+    const cap = ceiling && ceiling > 0 ? ceiling * (1 - 1e-12) : Infinity;
+
+    const evalC = (c: number[]) => {
+        let P = 0, B = setBonus, cells = 0;
+        for (let i = 0; i < n; i++) {
+            if (!c[i]) continue;
+            P += c[i] * types[i].power;
+            B += types[i].bonus;
+            cells += c[i] * types[i].size;
+        }
+        const real = P * (1 + B / 100);
+        const ok = cells <= capacity && real <= cap;
+        return { P, B, cells, real, ok, value: kind === 'power' ? P : real };
+    };
+
+    // 2) Montagens de partida
+    // 2a) bônus fixo: o teto vira um limite de poder bruto; enche por densidade
+    const solveFixed = (allowed: boolean[], limitP: number): number[] => {
+        const c: number[] = new Array(n).fill(0);
+        const all: { p: number; s: number; i: number }[] = [];
+        for (let i = 0; i < n; i++) {
+            if (!allowed[i]) continue;
+            for (let k = 0; k < types[i].items.length; k++) all.push({ p: types[i].power, s: types[i].size, i });
+        }
+        all.sort((a, b) => b.p / b.s - a.p / a.s);
+        let cells = 0, P = 0;
+        for (const it of all) {
+            if (cells + it.s > capacity || P + it.p > limitP) continue;
+            c[it.i]++; cells += it.s; P += it.p;
+        }
+        return c;
+    };
+
+    // 2b) mochila linearizada: valor = poder + λ·bônus (exata para tamanhos 1 e 2)
+    const solveLambda = (lambda: number): number[] => {
+        const one: [number, number][] = [], two: [number, number][] = [];
+        types.forEach((t, i) => t.items.forEach((_, k) =>
+            (t.size === 1 ? one : two).push([t.power + (k === 0 ? lambda * t.bonus : 0), i])));
+        one.sort((a, b) => b[0] - a[0]);
+        two.sort((a, b) => b[0] - a[0]);
+        const pre = [0];
+        one.forEach(x => pre.push(pre[pre.length - 1] + x[0]));
+        let best = -1, k2 = 0, sum2 = 0;
+        for (let k = 0; k <= two.length && 2 * k <= capacity; k++) {
+            if (k) sum2 += two[k - 1][0];
+            const v = sum2 + pre[Math.min(one.length, capacity - 2 * k)];
+            if (v > best) { best = v; k2 = k; }
+        }
+        const c: number[] = new Array(n).fill(0);
+        two.slice(0, k2).forEach(x => c[x[1]]++);
+        one.slice(0, capacity - 2 * k2).forEach(x => c[x[1]]++);
+        return c;
+    };
+
+    const starts: number[][] = [];
+    const byBonus = types.map((_, i) => i)
+        .sort((a, b) => types[b].bonus / types[b].size - types[a].bonus / types[a].size);
+    const steps = Math.min(n, 60);
+    for (let s = 0; s <= steps; s++) {
+        const allowedBonus = new Set(byBonus.slice(0, Math.round((s / Math.max(1, steps)) * n)));
+        const allowed = types.map((t, i) => t.bonus === 0 || allowedBonus.has(i));
+        let B = setBonus;
+        allowed.forEach((a, i) => { if (a) B += types[i].bonus; });
+        const limit = cap === Infinity ? Infinity : cap / (1 + B / 100);
+        starts.push(solveFixed(allowed, limit));
+        starts.push(solveFixed(allowed, Infinity));
+    }
+    const totalP = types.reduce((a, t) => a + t.power * t.items.length, 0);
+    starts.push(solveLambda(0));
+    for (let s = 0; s <= 120; s++) starts.push(solveLambda(totalP * Math.pow(10, -6 + (6 * s) / 120)));
+
+    // 3) Refino por trocas: adicionar, remover, 1x1, 1 por 2, 2 por 1, 2 por 2 (avaliação incremental)
+    const improve = (c: number[]) => {
+        for (let iter = 0; iter < 4000; iter++) {
+            const cur = evalC(c);
+            let best = cur.ok ? cur.value : -Infinity;
+            let move: [number[], number[]] | null = null;
+
+            const test = (out: number[], inn: number[]) => {
+                let valid = true, P = cur.P, B = cur.B, cells = cur.cells;
+                for (const i of out) {
+                    c[i]--; P -= types[i].power; cells -= types[i].size;
+                    if (c[i] < 0) valid = false;
+                    if (c[i] === 0) B -= types[i].bonus;
+                }
+                for (const i of inn) {
+                    if (c[i] === 0) B += types[i].bonus;
+                    c[i]++; P += types[i].power; cells += types[i].size;
+                    if (c[i] > types[i].items.length) valid = false;
+                }
+                for (const i of inn) c[i]--;
+                for (const i of out) c[i]++;
+                if (!valid || cells > capacity) return;
+                const real = P * (1 + B / 100);
+                if (real > cap) return;
+                const v = kind === 'power' ? P : real;
+                if (v > best * (1 + 1e-12)) { best = v; move = [out, inn]; }
+            };
+
+            const have: number[] = [], free: number[] = [];
+            for (let i = 0; i < n; i++) {
+                if (c[i] > 0) have.push(i);
+                if (c[i] < types[i].items.length) free.push(i);
+            }
+            for (const i of free) test([], [i]);
+            for (const o of have) test([o], []);
+            for (const o of have) for (const i of free) if (o !== i) test([o], [i]);
+
+            const dens = (i: number) => types[i].power / types[i].size;
+            const K = n > 100 ? 12 : 30;
+            const topFree = free.slice().sort((a, b) => dens(b) - dens(a)).slice(0, K);
+            const lowHave = have.slice().sort((a, b) => dens(a) - dens(b)).slice(0, K);
+            for (const o of have) for (const a of topFree) for (const b of topFree) test([o], [a, b]);
+            for (const i of topFree) for (const a of lowHave) for (const b of lowHave) test([a, b], [i]);
+            for (const o1 of lowHave) for (const o2 of lowHave) for (const i of topFree) test([o1, o2], [i, i]);
+            for (const o1 of lowHave) for (const o2 of lowHave) for (const a of topFree) for (const b of topFree) test([o1, o2], [a, b]);
+
+            if (!move) break;
+            const [out, inn] = move as [number[], number[]];
+            out.forEach(i => c[i]--);
+            inn.forEach(i => c[i]++);
+        }
+        return c;
+    };
+
+    const scored = starts.map(c => ({ c, e: evalC(c) })).filter(x => x.e.ok)
+        .sort((a, b) => b.e.value - a.e.value);
+    const seen = new Set<string>();
+    const top: number[][] = [];
+    for (const x of scored) {
+        const k = x.c.join(',');
+        if (!seen.has(k)) { seen.add(k); top.push(x.c.slice()); }
+        if (top.length >= 4) break;
+    }
+    if (top.length === 0) top.push(new Array(n).fill(0));
+
+    const results = top.map(improve).map(c => ({ c, e: evalC(c) }))
+        .filter(x => x.e.ok).sort((a, b) => b.e.value - a.e.value);
+    let win = results[0] ?? { c: new Array(n).fill(0) as number[], e: evalC(new Array(n).fill(0)) };
+
+    // 4) Chacoalhadas: tira e põe algumas máquinas ao acaso e refina de novo (mantém só se melhorar)
+    let rng = 123456789;
+    const rand = () => { rng = (rng * 1664525 + 1013904223) % 4294967296; return rng / 4294967296; };
+    const startedAt = Date.now();
+    const maxKicks = n <= 40 ? 400 : 40;
+    const budgetMs = 1200;
+    let cur = win.c.slice();
+    let curVal = evalC(cur).value;
+    for (let kick = 0; kick < maxKicks && n > 0 && Date.now() - startedAt < budgetMs; kick++) {
+        const c = cur.slice();
+        const removes = 1 + Math.floor(rand() * 3), adds = 1 + Math.floor(rand() * 3);
+        for (let r = 0; r < removes; r++) {
+            const have = c.map((v, i) => (v > 0 ? i : -1)).filter(i => i >= 0);
+            if (have.length) c[have[Math.floor(rand() * have.length)]]--;
+        }
+        for (let a = 0; a < adds; a++) {
+            const free = c.map((v, i) => (v < types[i].items.length ? i : -1)).filter(i => i >= 0);
+            if (free.length) c[free[Math.floor(rand() * free.length)]]++;
+        }
+        // repara: remove ao acaso até caber nas células e no teto
+        for (let guard = 0; guard < 5000 && !evalC(c).ok; guard++) {
+            const have = c.map((v, i) => (v > 0 ? i : -1)).filter(i => i >= 0);
+            if (!have.length) break;
+            c[have[Math.floor(rand() * have.length)]]--;
+        }
+        if (!evalC(c).ok) continue;
+        improve(c);
+        const e = evalC(c);
+        if (e.ok && e.value > curVal * (1 + 1e-12)) { cur = c; curVal = e.value; }
+    }
+    if (curVal > win.e.value) { win.c = cur; win.e = evalC(cur); }
+
+    // Cópias que já estão na sala têm prioridade para ficar (pool vem com a sala primeiro)
+    const inRoom: number[] = [], leftover: number[] = [];
+    types.forEach((t, i) => t.items.forEach((idx, k) => (k < win.c[i] ? inRoom : leftover).push(idx)));
+    return { inRoom, leftover, cells: win.e.cells, bruto: win.e.P, bonus: win.e.B, real: win.e.real };
+}
+
+// ============================================================================
+// MÁSCARA DO CAMPO DE TETO: só dígitos e UMA vírgula decimal (o ponto vira vírgula).
+// Bloqueia entradas ambíguas como "1.234,5" ou "23.999,9" (mais de um separador).
+// ============================================================================
+export const sanitizeCeilingInput = (raw: string): { value: string; blocked: boolean } => {
+    const cleaned = (raw || '').replace(/\s+/g, '').replace(/[^0-9.,]/g, '');
+    const separators = (cleaned.match(/[.,]/g) || []).length;
+    if (separators > 1) return { value: '', blocked: true };
+    const normalized = cleaned.replace('.', ',');
+    const [intPart = '', decPart] = normalized.split(',');
+    const intLimited = intPart.slice(0, 4);
+    if (decPart === undefined) return { value: intLimited, blocked: false };
+    return { value: `${intLimited},${decPart.slice(0, 4)}`, blocked: false };
+};
+
 export const RoomOrganizer: React.FC = () => {
     const hasRun = useRef(false);
 
@@ -349,6 +587,8 @@ export const RoomOrganizer: React.FC = () => {
     const [showOptimizeModal, setShowOptimizeModal] = useState(false);
     const [pendingOptimizeTarget, setPendingOptimizeTarget] = useState<AutoOptimizationTarget>('real_power');
     const [ceilingInput, setCeilingInput] = useState('');
+    const [ceilingBlockedWarning, setCeilingBlockedWarning] = useState(false);
+    const [showDiscardPrompt, setShowDiscardPrompt] = useState(false);
     const [ceilingUnit, setCeilingUnit] = useState<'GH' | 'TH' | 'PH' | 'EH' | 'ZH'>('EH');
 
     // Sincroniza o Teto Máximo de Poder Real quando o perfil é carregado com a Liga Atual
@@ -977,8 +1217,7 @@ export const RoomOrganizer: React.FC = () => {
         return val * (multipliers[unit] || 1e9);
     };
 
-    const openOptimizeModal = (target: AutoOptimizationTarget) => {
-        setPendingOptimizeTarget(target);
+    const openCeilingModal = () => {
         if (!ceilingInput.trim() && profileData?.league) {
             const suggested = resolveLeagueCap(profileData.league);
             if (suggested) {
@@ -986,7 +1225,56 @@ export const RoomOrganizer: React.FC = () => {
                 setCeilingUnit(suggested.unit);
             }
         }
+        setCeilingBlockedWarning(false);
         setShowOptimizeModal(true);
+    };
+
+    const openOptimizeModal = (target: AutoOptimizationTarget) => {
+        setPendingOptimizeTarget(target);
+        // Se houver máquinas no descarte, pergunta antes se devem ser consideradas
+        if (discardMiners.length > 0) {
+            setShowDiscardPrompt(true);
+            return;
+        }
+        openCeilingModal();
+    };
+
+    // Descarte: prosseguir ignorando as máquinas do descarte
+    const handleDiscardPromptIgnore = () => {
+        setShowDiscardPrompt(false);
+        openCeilingModal();
+    };
+
+    // Descarte: mover tudo para o Inventário para que entrem na otimização
+    const handleDiscardPromptConsider = () => {
+        const toMove = discardMiners;
+        setInventoryMiners(prev => {
+            const merged = prev.map(m => ({ ...m }));
+            toMove.forEach(item => {
+                const qty = item.quantity || 1;
+                const existing = merged.find(m =>
+                    normalizeMinerName(m.name) === normalizeMinerName(item.name) &&
+                    m.level === item.level &&
+                    m.power === item.power &&
+                    m.bonus_percent === item.bonus_percent &&
+                    m.size === item.size
+                );
+                if (existing) {
+                    existing.quantity = (existing.quantity || 1) + qty;
+                } else {
+                    merged.push({
+                        ...item,
+                        id: `inv_${item.filename}_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
+                        quantity: qty,
+                        source: 'inventory'
+                    });
+                }
+            });
+            return merged;
+        });
+        setDiscardMiners([]);
+        setShowDiscardPrompt(false);
+        openCeilingModal();
     };
 
     const handleConfirmOptimize = () => {
@@ -1026,201 +1314,33 @@ export const RoomOrganizer: React.FC = () => {
 
         projectUncatalogedMinerTiers(pool);
 
-        let finalRoom: OrganizerMiner[] = [];
-        let remainingPool = [...pool];
-
-        // MODO 1: FOCO EM PODER BRUTO (Densidade de força por célula)
-        if (target === 'power') {
-            if (maxRealPowerGhs) {
-                let currentRoomMiners: OrganizerMiner[] = [];
-                let occupiedCells = 0;
-                let candidates = [...remainingPool];
-                let currentPoderBruto = 0;
-                const tempSet = new Set<string>();
-                let currentBaseBonus = 0;
-
-                while (candidates.length > 0) {
-                    let bestIdx = -1;
-                    let bestScore = -Infinity;
-
-                    for (let i = 0; i < candidates.length; i++) {
-                        const cand = candidates[i];
-                        if (occupiedCells + cand.size > maxCapacity) continue;
-
-                        const givesNewBonus = !tempSet.has(getMinerKey(cand));
-                        const nextPoder = currentPoderBruto + cand.power;
-                        const nextBonus = currentBaseBonus + (givesNewBonus ? cand.bonus_percent : 0) + manualBonus;
-                        const nextReal = nextPoder * (1 + nextBonus / 100);
-
-                        // Teto Rígido: se ultrapassar o teto estipulado, ignora este candidato e busca outro
-                        if (nextReal > maxRealPowerGhs) continue;
-
-                        const effectiveBonus = givesNewBonus ? cand.bonus_percent : 0;
-                        const density = cand.power / cand.size;
-                        // Score de Custo-Benefício: valoriza densidade de poder bruto e prioriza máquinas com 0% ou pouco bônus
-                        // Evita que máquinas repetidas fracas tomem vagas de mineradoras únicas gigantescas
-                        const score = density / (1 + (effectiveBonus / 5));
-
-                        if (score > bestScore || (score === bestScore && cand.power > (candidates[bestIdx]?.power || 0))) {
-                            bestScore = score;
-                            bestIdx = i;
-                        }
-                    }
-
-                    if (bestIdx === -1) break;
-
-                    const chosen = candidates.splice(bestIdx, 1)[0];
-                    currentRoomMiners.push(chosen);
-                    occupiedCells += chosen.size;
-                    currentPoderBruto += chosen.power;
-                    if (!tempSet.has(getMinerKey(chosen))) {
-                        tempSet.add(getMinerKey(chosen));
-                        currentBaseBonus += chosen.bonus_percent;
-                    }
-                }
-
-                finalRoom = currentRoomMiners;
-                remainingPool = candidates;
-            } else {
-                remainingPool.sort((a, b) => {
-                    const densityA = a.power / a.size;
-                    const densityB = b.power / b.size;
-                    if (densityB !== densityA) return densityB - densityA;
-                    return a.bonus_percent - b.bonus_percent;
-                });
-
-                let occupiedCells = 0;
-                const newRoom: OrganizerMiner[] = [];
-                const newInv: OrganizerMiner[] = [];
-
-                for (const miner of remainingPool) {
-                    if (occupiedCells + miner.size > maxCapacity) {
-                        newInv.push(miner);
-                        continue;
-                    }
-                    newRoom.push(miner);
-                    occupiedCells += miner.size;
-                }
-                finalRoom = newRoom;
-                remainingPool = newInv;
+        // Chave de agrupamento: nome + nível (o bônus conta 1x por chave).
+        // Se o mesmo nome+nível aparecer com poder/bônus/tamanho diferentes, as variantes viram
+        // tipos separados (só deixa o cálculo mais conservador: nunca ultrapassa o teto).
+        const firstOfKey = new Map<string, OrganizerMiner>();
+        const keyForOpt = (m: OrganizerMiner): string => {
+            const k = getMinerKey(m);
+            const first = firstOfKey.get(k);
+            if (!first) {
+                firstOfKey.set(k, m);
+                return k;
             }
-        }
+            if (first.power === m.power && first.bonus_percent === m.bonus_percent && first.size === m.size) return k;
+            return `${k}|${m.power}|${m.bonus_percent}|${m.size}`;
+        };
 
-        // MODO 2: FOCO EM BÔNUS MÁXIMO (Máquinas únicas com bônus por célula)
-        else if (target === 'bonus') {
-            const seenKeys = new Set<string>();
-            const uniqueBonusMiners: OrganizerMiner[] = [];
-            const duplicatesOrZeroBonus: OrganizerMiner[] = [];
+        // A sala vem primeiro no pool: ao empatar, as cópias que já estão na sala têm prioridade
+        const result = optimizeRoomSelection(
+            pool,
+            keyForOpt,
+            maxCapacity,
+            manualBonus,
+            target,
+            maxRealPowerGhs
+        );
 
-            remainingPool.forEach(m => {
-                const key = getMinerKey(m);
-                if (!seenKeys.has(key) && m.bonus_percent > 0) {
-                    seenKeys.add(key);
-                    uniqueBonusMiners.push(m);
-                } else {
-                    duplicatesOrZeroBonus.push(m);
-                }
-            });
-
-            uniqueBonusMiners.sort((a, b) => (b.bonus_percent / b.size) - (a.bonus_percent / a.size));
-            duplicatesOrZeroBonus.sort((a, b) => (b.power / b.size) - (a.power / a.size));
-
-            const prioritizedList = [...uniqueBonusMiners, ...duplicatesOrZeroBonus];
-
-            let occupiedCells = 0;
-            const newRoom: OrganizerMiner[] = [];
-            const newInv: OrganizerMiner[] = [];
-
-            let currentPoderBruto = 0;
-            const tempSet = new Set<string>();
-            let currentBaseBonus = 0;
-
-            for (const miner of prioritizedList) {
-                if (occupiedCells + miner.size > maxCapacity) {
-                    newInv.push(miner);
-                    continue;
-                }
-
-                if (maxRealPowerGhs) {
-                    const givesNewBonus = !tempSet.has(getMinerKey(miner));
-                    const nextPoder = currentPoderBruto + miner.power;
-                    const nextBonus = currentBaseBonus + (givesNewBonus ? miner.bonus_percent : 0) + manualBonus;
-                    const nextReal = nextPoder * (1 + nextBonus / 100);
-
-                    // Teto Rígido: se ultrapassar o teto estipulado, não insere e avalia as próximas máquinas
-                    if (nextReal > maxRealPowerGhs) {
-                        newInv.push(miner);
-                        continue;
-                    }
-
-                    currentPoderBruto = nextPoder;
-                    if (givesNewBonus) {
-                        tempSet.add(getMinerKey(miner));
-                        currentBaseBonus += miner.bonus_percent;
-                    }
-                }
-
-                newRoom.push(miner);
-                occupiedCells += miner.size;
-            }
-            finalRoom = newRoom;
-            remainingPool = newInv;
-        }
-
-        // MODO 3: FOCO EM PODER REAL TOTAL (Maximiza Poder Bruto * [1 + Bônus Total])
-        else if (target === 'real_power') {
-            let currentRoomMiners: OrganizerMiner[] = [];
-            let occupiedCells = 0;
-            let candidates = [...remainingPool];
-
-            while (candidates.length > 0) {
-                const currentPoderBruto = currentRoomMiners.reduce((acc, m) => acc + m.power, 0);
-                const tempSet = new Set<string>();
-                let currentBaseBonus = 0;
-                currentRoomMiners.forEach(m => {
-                    const k = getMinerKey(m);
-                    if (!tempSet.has(k)) {
-                        tempSet.add(k);
-                        currentBaseBonus += m.bonus_percent;
-                    }
-                });
-
-                const currentTotalReal = currentPoderBruto * (1 + (currentBaseBonus + manualBonus) / 100);
-
-                let bestCandidateIdx = -1;
-                let bestImpactPerCell = -Infinity;
-
-                for (let i = 0; i < candidates.length; i++) {
-                    const cand = candidates[i];
-                    if (occupiedCells + cand.size > maxCapacity) continue;
-
-                    const givesNewBonus = !tempSet.has(getMinerKey(cand));
-                    const nextPoder = currentPoderBruto + cand.power;
-                    const nextBonus = currentBaseBonus + (givesNewBonus ? cand.bonus_percent : 0) + manualBonus;
-                    const nextReal = nextPoder * (1 + nextBonus / 100);
-
-                    // Teto Rígido: se ultrapassar o teto estipulado, ignora este candidato e busca outro
-                    if (maxRealPowerGhs && nextReal > maxRealPowerGhs) continue;
-
-                    const impact = nextReal - currentTotalReal;
-                    const impactPerCell = impact / cand.size;
-
-                    if (impactPerCell > bestImpactPerCell) {
-                        bestImpactPerCell = impactPerCell;
-                        bestCandidateIdx = i;
-                    }
-                }
-
-                if (bestCandidateIdx === -1) break;
-
-                const chosen = candidates.splice(bestCandidateIdx, 1)[0];
-                currentRoomMiners.push(chosen);
-                occupiedCells += chosen.size;
-            }
-
-            finalRoom = currentRoomMiners;
-            remainingPool = candidates;
-        }
+        const finalRoom: OrganizerMiner[] = result.inRoom.map(i => pool[i]);
+        const remainingPool: OrganizerMiner[] = result.leftover.map(i => pool[i]);
 
         // 2. Consolidar os mineradores excedentes de volta para o Inventário com quantidade
         const consolidatedInv: OrganizerMiner[] = [];
@@ -1247,7 +1367,6 @@ export const RoomOrganizer: React.FC = () => {
 
         const targetLabels: Record<AutoOptimizationTarget, string> = {
             power: 'Foco em Poder Bruto',
-            bonus: 'Foco em Bônus Máximo',
             real_power: 'Foco em Poder Real Total'
         };
 
@@ -2242,13 +2361,6 @@ export const RoomOrganizer: React.FC = () => {
                                 title="Preenche a sala com o máximo de poder bruto possível"
                             >
                                 <Zap size={13} /> Força
-                            </button>
-                            <button
-                                onClick={() => openOptimizeModal('bonus')}
-                                className="px-2 py-1.5 text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-cyan-500 rounded-lg transition-all flex items-center gap-1"
-                                title="Preenche a sala com o máximo de bônus único possível"
-                            >
-                                <Award size={13} /> Bônus
                             </button>
                         </div>
 
@@ -3396,6 +3508,56 @@ export const RoomOrganizer: React.FC = () => {
                 </div>
             )}
 
+            {/* MODAL: AVISO DE MÁQUINAS NO DESCARTE ANTES DE OTIMIZAR */}
+            {showDiscardPrompt && (
+                <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in">
+                    <div className="bg-white dark:bg-dark-800 rounded-3xl max-w-md w-full p-6 space-y-5 border border-slate-200 dark:border-slate-700 shadow-2xl animate-scale-up">
+                        <div className="flex items-center gap-3">
+                            <div className="p-2.5 rounded-2xl bg-red-500/10 text-red-500">
+                                <Trash2 size={24} />
+                            </div>
+                            <div>
+                                <h3 className="font-display font-black text-slate-900 dark:text-white uppercase tracking-tight text-base sm:text-lg">
+                                    Máquinas no Descarte
+                                </h3>
+                                <p className="text-xs text-slate-500 dark:text-slate-400">
+                                    Antes de otimizar, escolha o que fazer com elas.
+                                </p>
+                            </div>
+                        </div>
+
+                        <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+                            Você tem <strong>{discardMiners.reduce((acc, m) => acc + (m.quantity || 1), 0)} {discardMiners.reduce((acc, m) => acc + (m.quantity || 1), 0) === 1 ? 'máquina' : 'máquinas'}</strong> no descarte.
+                            Deseja prosseguir ignorando elas ou considerá-las? Se considerar, elas serão movidas para o Inventário e entram na otimização.
+                        </p>
+
+                        <div className="space-y-2">
+                            <button
+                                onClick={handleDiscardPromptIgnore}
+                                className="w-full px-4 py-3 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 rounded-2xl font-black text-xs uppercase tracking-wider transition-all active:scale-98"
+                            >
+                                Prosseguir ignorando o descarte
+                            </button>
+                            <button
+                                onClick={handleDiscardPromptConsider}
+                                className="w-full px-4 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl font-black text-xs uppercase tracking-wider shadow-lg shadow-emerald-600/20 transition-all active:scale-98"
+                            >
+                                Considerar (mover para o Inventário)
+                            </button>
+                        </div>
+
+                        <div className="text-center">
+                            <button
+                                onClick={() => setShowDiscardPrompt(false)}
+                                className="text-[11px] font-bold text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 underline"
+                            >
+                                Cancelar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             {/* MODAL DE OTIMIZAÇÃO COM TETO DE PODER REAL */}
             {showOptimizeModal && (
                 <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in">
@@ -3405,13 +3567,10 @@ export const RoomOrganizer: React.FC = () => {
                                 <div className={`p-2.5 rounded-2xl ${
                                     pendingOptimizeTarget === 'real_power'
                                         ? 'bg-emerald-500/10 text-emerald-500'
-                                        : pendingOptimizeTarget === 'power'
-                                            ? 'bg-blue-500/10 text-blue-500'
-                                            : 'bg-cyan-500/10 text-cyan-500'
+                                        : 'bg-blue-500/10 text-blue-500'
                                 }`}>
                                     {pendingOptimizeTarget === 'real_power' && <Wand2 size={24} />}
                                     {pendingOptimizeTarget === 'power' && <Zap size={24} />}
-                                    {pendingOptimizeTarget === 'bonus' && <Award size={24} />}
                                 </div>
                                 <div>
                                     <h3 className="font-display font-black text-slate-900 dark:text-white uppercase tracking-tight text-base sm:text-lg flex items-center gap-2">
@@ -3419,17 +3578,14 @@ export const RoomOrganizer: React.FC = () => {
                                         <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full ${
                                             pendingOptimizeTarget === 'real_power'
                                                 ? 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300'
-                                                : pendingOptimizeTarget === 'power'
-                                                    ? 'bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300'
-                                                    : 'bg-cyan-100 dark:bg-cyan-900/40 text-cyan-700 dark:text-cyan-300'
+                                                : 'bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300'
                                         }`}>
-                                            {pendingOptimizeTarget === 'real_power' ? 'Auto Real' : pendingOptimizeTarget === 'power' ? 'Força Bruta' : 'Bônus Máximo'}
+                                            {pendingOptimizeTarget === 'real_power' ? 'Auto Real' : 'Força Bruta'}
                                         </span>
                                     </h3>
                                     <p className="text-xs text-slate-500 dark:text-slate-400">
                                         {pendingOptimizeTarget === 'real_power' && 'Maximiza o Poder Real equilibrando força e bônus.'}
-                                        {pendingOptimizeTarget === 'power' && 'Maximiza o Poder Bruto por célula.'}
-                                        {pendingOptimizeTarget === 'bonus' && 'Maximiza o percentual de bônus único.'}
+                                        {pendingOptimizeTarget === 'power' && 'Maximiza o Poder Bruto chegando o mais perto possível do teto.'}
                                     </p>
                                 </div>
                             </div>
@@ -3455,14 +3611,24 @@ export const RoomOrganizer: React.FC = () => {
                                         <input
                                             type="text"
                                             value={ceilingInput}
-                                            onChange={(e) => setCeilingInput(e.target.value)}
+                                            onChange={(e) => {
+                                                const masked = sanitizeCeilingInput(e.target.value);
+                                                if (masked.blocked) {
+                                                    // Bloqueio: mantém o valor anterior (mais de um separador é ambíguo)
+                                                    setCeilingBlockedWarning(true);
+                                                    return;
+                                                }
+                                                setCeilingBlockedWarning(false);
+                                                setCeilingInput(masked.value);
+                                            }}
+                                            inputMode="decimal"
                                             onKeyDown={(e) => {
                                                 if (e.key === 'Enter') {
                                                     e.preventDefault();
                                                     handleConfirmOptimize();
                                                 }
                                             }}
-                                            placeholder="Ex: 3,999 ou 500 ph/s (em branco = sem teto)"
+                                            placeholder="Ex: 23,9999 (em branco = sem teto)"
                                             className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-mono text-sm outline-none focus:ring-2 focus:ring-emerald-500 transition-all placeholder:text-slate-400 placeholder:font-sans"
                                             autoFocus
                                         />
@@ -3480,6 +3646,17 @@ export const RoomOrganizer: React.FC = () => {
                                         <option value="GH">GH/s</option>
                                     </select>
                                 </div>
+
+                                {ceilingBlockedWarning && (
+                                    <p className="mt-1.5 text-[11px] font-bold text-red-500 flex items-center gap-1">
+                                        <AlertCircle size={12} /> Use apenas UMA vírgula como separador decimal (ex: 23,9999). Pontos e vírgulas misturados foram bloqueados.
+                                    </p>
+                                )}
+                                {ceilingInput.trim() && !ceilingBlockedWarning && (
+                                    <p className="mt-1.5 text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                                        Lido como: <strong className="text-slate-700 dark:text-slate-200">{ceilingInput.trim()} {ceilingUnit}/s</strong>
+                                    </p>
+                                )}
 
                                 <div className="space-y-2 mt-3">
                                     {(() => {
@@ -3626,14 +3803,11 @@ export const RoomOrganizer: React.FC = () => {
                                 className={`px-5 py-2.5 text-xs font-black uppercase tracking-wider rounded-xl text-white shadow-lg transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5 ${
                                     pendingOptimizeTarget === 'real_power'
                                         ? 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20'
-                                        : pendingOptimizeTarget === 'power'
-                                            ? 'bg-blue-600 hover:bg-blue-700 shadow-blue-600/20'
-                                            : 'bg-cyan-600 hover:bg-cyan-700 shadow-cyan-600/20'
+                                        : 'bg-blue-600 hover:bg-blue-700 shadow-blue-600/20'
                                 }`}
                             >
                                 {pendingOptimizeTarget === 'real_power' && <Wand2 size={14} />}
                                 {pendingOptimizeTarget === 'power' && <Zap size={14} />}
-                                {pendingOptimizeTarget === 'bonus' && <Award size={14} />}
                                 <span>Executar Otimização</span>
                             </button>
                         </div>
