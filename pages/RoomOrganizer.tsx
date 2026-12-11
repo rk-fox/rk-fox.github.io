@@ -271,14 +271,15 @@ export interface OptimizerResult {
     real: number;
 }
 
-export function optimizeRoomSelection<T extends OptimizerItem>(
+export async function optimizeRoomSelection<T extends OptimizerItem>(
     pool: T[],
     keyOf: (m: T) => string,
     capacity: number,
     setBonus: number,
     kind: 'power' | 'real_power',
-    ceiling?: number
-): OptimizerResult {
+    ceiling?: number,
+    opts: { moves?: number; restarts?: number; maxMs?: number; seed?: number; t0?: number; t1?: number; onProgress?: (pct: number) => void } = {}
+): Promise<OptimizerResult> {
     // 1) Agrupa cópias iguais: o que importa é quantas cópias de cada tipo entram
     type Type = { size: 1 | 2; power: number; bonus: number; items: number[] };
     const map = new Map<string, Type>();
@@ -295,6 +296,18 @@ export function optimizeRoomSelection<T extends OptimizerItem>(
     const n = types.length;
     // Teto estritamente rígido (com uma margem ínfima contra erro de ponto flutuante)
     const cap = ceiling && ceiling > 0 ? ceiling * (1 - 1e-12) : Infinity;
+
+    // Progresso (0-100) e cessão de tempo à tela. Isto NÃO altera nenhuma conta nem o resultado.
+    let progress = 0;
+    let lastYield = Date.now();
+    const report = (pct: number) => { progress = Math.max(progress, Math.min(100, pct)); };
+    const tick = async (force = false) => {
+        if (force || Date.now() - lastYield > 40) {
+            opts.onProgress?.(progress);
+            await new Promise<void>(r => setTimeout(r, 0));
+            lastYield = Date.now();
+        }
+    };
 
     const evalC = (c: number[]) => {
         let P = 0, B = setBonus, cells = 0;
@@ -366,8 +379,10 @@ export function optimizeRoomSelection<T extends OptimizerItem>(
     for (let s = 0; s <= 120; s++) starts.push(solveLambda(totalP * Math.pow(10, -6 + (6 * s) / 120)));
 
     // 3) Refino por trocas: adicionar, remover, 1x1, 1 por 2, 2 por 1, 2 por 2 (avaliação incremental)
-    const improve = (c: number[]) => {
+    const improve = async (c: number[], stage?: [number, number]) => {
         for (let iter = 0; iter < 4000; iter++) {
+            if (stage) report(stage[0] + (stage[1] - stage[0]) * (1 - Math.exp(-iter / 40)));
+            await tick();
             const cur = evalC(c);
             let best = cur.ok ? cur.value : -Infinity;
             let move: [number[], number[]] | null = null;
@@ -430,19 +445,30 @@ export function optimizeRoomSelection<T extends OptimizerItem>(
     }
     if (top.length === 0) top.push(new Array(n).fill(0));
 
-    const results = top.map(improve).map(c => ({ c, e: evalC(c) }))
+    report(5);
+    await tick(true);
+    const improved: number[][] = [];
+    for (let t = 0; t < top.length; t++) {
+        improved.push(await improve(top[t], [5 + (45 * t) / top.length, 5 + (45 * (t + 1)) / top.length]));
+        report(5 + (45 * (t + 1)) / top.length);
+    }
+    const results = improved.map(c => ({ c, e: evalC(c) }))
         .filter(x => x.e.ok).sort((a, b) => b.e.value - a.e.value);
     let win = results[0] ?? { c: new Array(n).fill(0) as number[], e: evalC(new Array(n).fill(0)) };
 
+    if (n <= 40) {
+        // Instâncias pequenas: busca por chacoalhadas completas (comprovadamente exata nos testes)
     // 4) Chacoalhadas: tira e põe algumas máquinas ao acaso e refina de novo (mantém só se melhorar)
     let rng = 123456789;
     const rand = () => { rng = (rng * 1664525 + 1013904223) % 4294967296; return rng / 4294967296; };
     const startedAt = Date.now();
-    const maxKicks = n <= 40 ? 400 : 40;
-    const budgetMs = 1200;
+    const maxKicks = 400;
+    const budgetMs = opts.maxMs ?? 20000;
     let cur = win.c.slice();
     let curVal = evalC(cur).value;
     for (let kick = 0; kick < maxKicks && n > 0 && Date.now() - startedAt < budgetMs; kick++) {
+        report(50 + (45 * kick) / maxKicks);
+        await tick();
         const c = cur.slice();
         const removes = 1 + Math.floor(rand() * 3), adds = 1 + Math.floor(rand() * 3);
         for (let r = 0; r < removes; r++) {
@@ -460,11 +486,106 @@ export function optimizeRoomSelection<T extends OptimizerItem>(
             c[have[Math.floor(rand() * have.length)]]--;
         }
         if (!evalC(c).ok) continue;
-        improve(c);
+        await improve(c);
         const e = evalC(c);
         if (e.ok && e.value > curVal * (1 + 1e-12)) { cur = c; curVal = e.value; }
     }
     if (curVal > win.e.value) { win.c = cur; win.e = evalC(cur); }
+
+    } else {
+    // 4) Recozimento simulado (simulated annealing): milhões de trocas baratas, com número FIXO de
+    //    movimentos e semente fixa => o resultado se repete em qualquer computador.
+    //    O tempo só entra como trava de segurança (se estourar, para e devolve o melhor até ali).
+    const moves = opts.moves ?? Math.min(1_000_000, Math.max(20_000, n * 1500));          // movimentos por tentativa
+    const restarts = opts.restarts ?? 6;            // tentativas independentes
+    const maxMs = opts.maxMs ?? 20000;
+    const startedAt = Date.now();
+    let rng = opts.seed ?? 123456789;
+    const rand = () => { rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0; return rng / 4294967296; };
+
+    const runAnneal = async (start: number[], round: number): Promise<number[]> => {
+        const c = start.slice();
+        const e0 = evalC(c);
+        let P = e0.P, B = e0.B, cells = e0.cells;
+        let val = kind === 'power' ? P : P * (1 + B / 100);
+        let best = c.slice(), bestVal = val;
+        // lista dos tipos presentes (c > 0) com remoção O(1)
+        const present: number[] = [], pos: number[] = new Array(n).fill(-1);
+        const addP = (i: number) => { pos[i] = present.length; present.push(i); };
+        const delP = (i: number) => { const p = pos[i], last = present.pop()!; if (last !== i) { present[p] = last; pos[last] = p; } pos[i] = -1; };
+        for (let i = 0; i < n; i++) if (c[i] > 0) addP(i);
+        // Temperatura calibrada pelo tamanho de uma máquina típica da montagem inicial
+        const copies = Math.max(1, c.reduce((a, v) => a + v, 0));
+        const unit = Math.max(1e-9, (P / copies) * (kind === 'power' ? 1 : 1 + B / 100));
+        const T0 = unit * (opts.t0 ?? 0.08), T1 = unit * (opts.t1 ?? 3e-5);
+        const cool = Math.pow(T1 / T0, 1 / moves);
+        let T = T0;
+        const outs: number[] = [], ins: number[] = [];
+        for (let m = 0; m < moves; m++, T *= cool) {
+            if ((m & 8191) === 0 && Date.now() - startedAt > maxMs) break;
+            if ((m & 16383) === 0) { report(50 + 45 * ((round + m / moves) / restarts)); await tick(); }
+            outs.length = 0; ins.length = 0;
+            const r = rand();
+            const nOut = r < 0.12 ? 0 : r < 0.30 ? (present.length ? 1 : 0) : r < 0.80 ? 1 : r < 0.90 ? 1 : 2;
+            const nIn = r < 0.12 ? 1 : r < 0.30 ? 0 : r < 0.80 ? 1 : r < 0.90 ? 2 : 1;
+            for (let k = 0; k < nOut; k++) { if (!present.length) break; outs.push(present[Math.floor(rand() * present.length)]); }
+            for (let k = 0; k < nIn; k++) ins.push(Math.floor(rand() * n));
+            // aplica provisoriamente
+            let nP = P, nB = B, nCells = cells, ok = true;
+            let appliedOuts = 0;
+            for (const i of outs) {
+                if (c[i] <= 0) { ok = false; break; }
+                c[i]--; nP -= types[i].power; nCells -= types[i].size; appliedOuts++;
+                if (c[i] === 0) nB -= types[i].bonus;
+            }
+            let appliedIns = 0;
+            if (ok) {
+                for (const i of ins) {
+                    if (c[i] >= types[i].items.length) { ok = false; break; }
+                    if (c[i] === 0) nB += types[i].bonus;
+                    c[i]++; nP += types[i].power; nCells += types[i].size; appliedIns++;
+                }
+            }
+            let accept = false;
+            let nVal = 0;
+            if (ok && nCells <= capacity) {
+                const real = nP * (1 + nB / 100);
+                if (real <= cap) {
+                    nVal = kind === 'power' ? nP : real;
+                    const d = nVal - val;
+                    accept = d >= 0 || rand() < Math.exp(d / T);
+                }
+            }
+            if (accept) {
+                // sincroniza a lista de presentes
+                for (const i of outs) if (c[i] === 0 && pos[i] >= 0) delP(i);
+                for (const i of ins) if (c[i] > 0 && pos[i] < 0) addP(i);
+                P = nP; B = nB; cells = nCells; val = nVal;
+                if (val > bestVal * (1 + 1e-13)) { bestVal = val; best = c.slice(); }
+            } else {
+                // desfaz
+                for (let k = 0; k < appliedIns; k++) c[ins[k]]--;
+                for (let k = 0; k < outs.length; k++) { if (k < appliedOuts) c[outs[k]]++; }
+            }
+        }
+        return best;
+    };
+
+    const cands: number[][] = [];
+    for (let r = 0; r < restarts; r++) cands.push(win.c.slice());
+    let polished = win.c;
+    let polishedVal = win.e.value;
+    for (let r = 0; r < cands.length; r++) {
+        const res = await improve(await runAnneal(cands[r], r));
+        const e = evalC(res);
+        if (e.ok && e.value > polishedVal * (1 + 1e-12)) { polished = res; polishedVal = e.value; }
+    }
+    if (polishedVal > win.e.value) { win.c = polished; win.e = evalC(polished); }
+
+    }
+
+    report(100);
+    await tick(true);
 
     // Cópias que já estão na sala têm prioridade para ficar (pool vem com a sala primeiro)
     const inRoom: number[] = [], leftover: number[] = [];
@@ -589,6 +710,7 @@ export const RoomOrganizer: React.FC = () => {
     const [ceilingInput, setCeilingInput] = useState('');
     const [ceilingBlockedWarning, setCeilingBlockedWarning] = useState(false);
     const [showDiscardPrompt, setShowDiscardPrompt] = useState(false);
+    const [optimizeProgress, setOptimizeProgress] = useState<number | null>(null);
     const [ceilingUnit, setCeilingUnit] = useState<'GH' | 'TH' | 'PH' | 'EH' | 'ZH'>('EH');
 
     // Sincroniza o Teto Máximo de Poder Real quando o perfil é carregado com a Liga Atual
@@ -1284,7 +1406,8 @@ export const RoomOrganizer: React.FC = () => {
     };
 
     // Ação: Otimizador Automático de Montagem de Sala (suporta teto máximo de poder real opcional)
-    const handleAutoOptimize = (target: AutoOptimizationTarget, maxRealPowerGhs?: number) => {
+    const handleAutoOptimize = async (target: AutoOptimizationTarget, maxRealPowerGhs?: number) => {
+        if (optimizeProgress !== null) return; // já existe uma otimização em andamento
         const maxCapacity = initialRoomState?.maxCellsCapacity || 528;
         const manualBonus = Number(customSetBonus) || 0;
 
@@ -1330,14 +1453,27 @@ export const RoomOrganizer: React.FC = () => {
         };
 
         // A sala vem primeiro no pool: ao empatar, as cópias que já estão na sala têm prioridade
-        const result = optimizeRoomSelection(
-            pool,
-            keyForOpt,
-            maxCapacity,
-            manualBonus,
-            target,
-            maxRealPowerGhs
-        );
+        // Barra de progresso: o otimizador cede a vez à tela entre os passos para a barra andar
+        setOptimizeProgress(0);
+        await new Promise<void>(resolve => setTimeout(resolve, 30));
+        let result: OptimizerResult;
+        try {
+            result = await optimizeRoomSelection(
+                pool,
+                keyForOpt,
+                maxCapacity,
+                manualBonus,
+                target,
+                maxRealPowerGhs,
+                { onProgress: (pct: number) => setOptimizeProgress(pct) }
+            );
+        } catch (err) {
+            console.error('Erro ao otimizar a sala:', err);
+            setOptimizeProgress(null);
+            setStatusMessage({ text: "Erro inesperado ao otimizar a sala. Nada foi alterado.", type: 'error' });
+            return;
+        }
+        setOptimizeProgress(null);
 
         const finalRoom: OrganizerMiner[] = result.inRoom.map(i => pool[i]);
         const remainingPool: OrganizerMiner[] = result.leftover.map(i => pool[i]);
@@ -3504,6 +3640,42 @@ export const RoomOrganizer: React.FC = () => {
                                 Ou copiar sala inteira em formato JSON (Backup)
                             </button>
                         </div>
+                    </div>
+                </div>
+            )}
+
+            {/* BARRA DE PROGRESSO DA OTIMIZAÇÃO */}
+            {optimizeProgress !== null && (
+                <div className="fixed inset-0 z-[60] bg-black/75 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in">
+                    <div className="bg-white dark:bg-dark-800 rounded-3xl max-w-sm w-full p-6 space-y-4 border border-slate-200 dark:border-slate-700 shadow-2xl animate-scale-up">
+                        <div className="flex items-center gap-3">
+                            <div className={`p-2.5 rounded-2xl ${pendingOptimizeTarget === 'real_power' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-blue-500/10 text-blue-500'}`}>
+                                <RefreshCw size={22} className="animate-spin" />
+                            </div>
+                            <div>
+                                <h3 className="font-display font-black text-slate-900 dark:text-white uppercase tracking-tight text-base">
+                                    Otimizando a sala...
+                                </h3>
+                                <p className="text-xs text-slate-500 dark:text-slate-400">
+                                    {pendingOptimizeTarget === 'real_power' ? 'Auto Real' : 'Força Bruta'} • aguarde, isso pode levar alguns segundos.
+                                </p>
+                            </div>
+                        </div>
+                        <div
+                            role="progressbar"
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            aria-valuenow={Math.round(optimizeProgress)}
+                            className="w-full h-3 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden"
+                        >
+                            <div
+                                className={`h-full rounded-full transition-all duration-150 ${pendingOptimizeTarget === 'real_power' ? 'bg-emerald-500' : 'bg-blue-500'}`}
+                                style={{ width: `${Math.max(2, Math.min(100, Math.round(optimizeProgress)))}%` }}
+                            />
+                        </div>
+                        <p className="text-center text-xs font-mono font-black text-slate-600 dark:text-slate-300">
+                            {Math.round(optimizeProgress)}%
+                        </p>
                     </div>
                 </div>
             )}
