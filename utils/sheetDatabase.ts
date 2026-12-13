@@ -213,7 +213,7 @@ export const loadSheetDatabase = async (forceFresh = false): Promise<SheetMinerD
             // Se cache ainda estiver vazio (ex: primeiro acesso absoluto), tenta ler o fallback local estático primeiro
             if (cachedDb.length === 0) {
                 try {
-                    const fallbackRes = await fetch('./sheet_miners_fallback.json');
+                    const fallbackRes = await fetch('/sheet_miners_fallback.json');
                     if (fallbackRes.ok) {
                         const rawFallback = await fallbackRes.json();
                         if (Array.isArray(rawFallback) && rawFallback.length > 0) {

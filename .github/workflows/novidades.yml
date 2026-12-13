@@ -1,0 +1,75 @@
+name: Novidades do RollerCoin
+
+# Uma vez por dia procura publicações novas no blog do RollerCoin, escreve o texto em
+# português com o Google Gemini e abre (ou atualiza) um pull request para revisão.
+# Nada vai para o site sem você aprovar o pull request.
+#
+# Para ligar:
+#   1. Crie uma chave gratuita no Google AI Studio.
+#   2. Em Settings > Secrets and variables > Actions, crie o segredo GEMINI_API_KEY.
+#   3. (Opcional) Na aba Variables, crie GEMINI_MODEL com o nome do modelo Flash gratuito.
+#   4. Em Settings > Actions > General, marque
+#      "Allow GitHub Actions to create and approve pull requests".
+# Sem o segredo, o workflow roda e termina sem fazer nada.
+
+on:
+  schedule:
+    - cron: '30 11 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: novidades
+  cancel-in-progress: false
+
+jobs:
+  novidades:
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.GEMINI_API_KEY != '' }}
+    steps:
+      - name: Sem chave do Gemini
+        if: env.HAS_KEY != 'true'
+        run: echo "::notice::GEMINI_API_KEY não configurada. Veja as instruções no topo deste arquivo."
+
+      - name: Checkout
+        if: env.HAS_KEY == 'true'
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        if: env.HAS_KEY == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Recuperar novidades ainda em revisão
+        if: env.HAS_KEY == 'true'
+        run: |
+          if git fetch --depth=1 origin novidades/auto 2>/dev/null; then
+            git checkout FETCH_HEAD -- content/novidades.json content/novidades-vistos.json || true
+          fi
+
+      - name: Buscar e escrever novidades
+        if: env.HAS_KEY == 'true'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+        run: node scripts/rollercoin-news.mjs
+
+      - name: Abrir pull request para revisão
+        if: env.HAS_KEY == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: novidades/auto
+          add-paths: |
+            content/novidades.json
+            content/novidades-vistos.json
+          commit-message: 'Novidades do RollerCoin'
+          title: 'Novidades do RollerCoin para revisar'
+          body: |
+            Textos gerados automaticamente a partir do blog do RollerCoin.
+            Revise e edite em `content/novidades.json` antes de aprovar. Ao aprovar, o site é publicado.
+          delete-branch: true
