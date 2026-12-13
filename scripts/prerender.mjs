@@ -34,6 +34,8 @@ const blocksToHtml = (blocks) =>
                     return `<h2>Perguntas frequentes</h2>${b.items
                         .map((i) => `<h3>${esc(i.q)}</h3><p>${esc(i.a)}</p>`)
                         .join('')}`;
+                case 'note':
+                    return `<aside><p><strong>${esc(b.title)}</strong></p><p>${esc(b.text)}</p></aside>`;
                 case 'links':
                     return `<p>${b.items.map((i) => `<a href="${esc(i.to)}">${esc(i.label)}</a>`).join(' · ')}</p>`;
                 default:

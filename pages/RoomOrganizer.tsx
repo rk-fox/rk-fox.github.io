@@ -42,6 +42,8 @@ import {
     X,
     Wand2
 } from 'lucide-react';
+// @ts-ignore - tetos das ligas compartilhados com o guia de ligas
+import { leagueCapTiers } from '../content/ligas.js';
 
 export interface OrganizerMiner {
     id: string; // ID único da instância
@@ -111,11 +113,7 @@ export const LEAGUE_CAP_PRESETS: LeagueCapPreset[] = [
         containerBg: 'bg-amber-950/5 dark:bg-amber-950/25 border-amber-800/25 dark:border-amber-800/40',
         activeBtn: 'bg-gradient-to-r from-amber-700 to-amber-600 text-white shadow-xs ring-1 ring-amber-400 font-black',
         idleBtn: 'bg-white/90 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200 border-amber-300/60 dark:border-amber-800/60 hover:bg-amber-100/70 dark:hover:bg-amber-900/40',
-        tiers: [
-            { name: 'Teto da Bronze 1', numeral: 'I', value: '24,999', unit: 'PH', tooltip: 'Teto da Bronze 1 (Bronze I: 24,999 PH/s)' },
-            { name: 'Teto da Bronze 2', numeral: 'II', value: '49,999', unit: 'PH', tooltip: 'Teto da Bronze 2 (Bronze II: 49,999 PH/s)' },
-            { name: 'Teto da Bronze 3', numeral: 'III', value: '99,999', unit: 'PH', tooltip: 'Teto da Bronze 3 (Bronze III: 99,999 PH/s)' },
-        ]
+        tiers: leagueCapTiers('bronze') as LeagueCapTier[]
     },
     {
         id: 'prata',
@@ -124,11 +122,7 @@ export const LEAGUE_CAP_PRESETS: LeagueCapPreset[] = [
         containerBg: 'bg-slate-100/60 dark:bg-slate-800/30 border-slate-300/70 dark:border-slate-700/50',
         activeBtn: 'bg-gradient-to-r from-slate-600 to-slate-500 text-white shadow-xs ring-1 ring-slate-300 font-black',
         idleBtn: 'bg-white/90 dark:bg-slate-800/70 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-600 hover:bg-slate-200/60 dark:hover:bg-slate-700/70',
-        tiers: [
-            { name: 'Teto da Prata 1', numeral: 'I', value: '149,999', unit: 'PH', tooltip: 'Teto da Prata 1 (Silver I: 149,999 PH/s)' },
-            { name: 'Teto da Prata 2', numeral: 'II', value: '249,999', unit: 'PH', tooltip: 'Teto da Prata 2 (Silver II: 249,999 PH/s)' },
-            { name: 'Teto da Prata 3', numeral: 'III', value: '799,999', unit: 'PH', tooltip: 'Teto da Prata 3 (Silver III: 799,999 PH/s)' },
-        ]
+        tiers: leagueCapTiers('prata') as LeagueCapTier[]
     },
     {
         id: 'ouro',
@@ -137,11 +131,7 @@ export const LEAGUE_CAP_PRESETS: LeagueCapPreset[] = [
         containerBg: 'bg-yellow-500/5 dark:bg-yellow-950/20 border-yellow-500/25 dark:border-yellow-700/30',
         activeBtn: 'bg-gradient-to-r from-yellow-500 to-amber-500 text-slate-950 shadow-xs ring-1 ring-yellow-300 font-black',
         idleBtn: 'bg-white/90 dark:bg-yellow-950/30 text-yellow-900 dark:text-yellow-200 border-yellow-400/60 dark:border-yellow-800/60 hover:bg-yellow-100/70 dark:hover:bg-yellow-900/40',
-        tiers: [
-            { name: 'Teto da Ouro 1', numeral: 'I', value: '1,799', unit: 'EH', tooltip: 'Teto da Ouro 1 (Gold I: 1,799 EH/s)' },
-            { name: 'Teto da Ouro 2', numeral: 'II', value: '5,999', unit: 'EH', tooltip: 'Teto da Ouro 2 (Gold II: 5,999 EH/s)' },
-            { name: 'Teto da Ouro 3', numeral: 'III', value: '19,999', unit: 'EH', tooltip: 'Teto da Ouro 3 (Gold III: 19,999 EH/s)' },
-        ]
+        tiers: leagueCapTiers('ouro') as LeagueCapTier[]
     },
     {
         id: 'platina',
@@ -150,11 +140,7 @@ export const LEAGUE_CAP_PRESETS: LeagueCapPreset[] = [
         containerBg: 'bg-cyan-50/50 dark:bg-cyan-950/20 border-cyan-200/60 dark:border-cyan-800/30',
         activeBtn: 'bg-gradient-to-r from-cyan-600 to-slate-600 text-white shadow-xs ring-1 ring-cyan-300 font-black',
         idleBtn: 'bg-white/90 dark:bg-slate-800/60 text-cyan-900 dark:text-cyan-200 border-cyan-300/60 dark:border-cyan-800/60 hover:bg-cyan-100/60 dark:hover:bg-cyan-900/30',
-        tiers: [
-            { name: 'Teto da Platina 1', numeral: 'I', value: '59,999', unit: 'EH', tooltip: 'Teto da Platina 1 (Platinum I: 59,999 EH/s)' },
-            { name: 'Teto da Platina 2', numeral: 'II', value: '89,999', unit: 'EH', tooltip: 'Teto da Platina 2 (Platinum II: 89,999 EH/s)' },
-            { name: 'Teto da Platina 3', numeral: 'III', value: '179,999', unit: 'EH', tooltip: 'Teto da Platina 3 (Platinum III: 179,999 EH/s)' },
-        ]
+        tiers: leagueCapTiers('platina') as LeagueCapTier[]
     },
     {
         id: 'diamante',
@@ -163,11 +149,7 @@ export const LEAGUE_CAP_PRESETS: LeagueCapPreset[] = [
         containerBg: 'bg-sky-500/5 dark:bg-sky-950/20 border-sky-400/25 dark:border-sky-700/30',
         activeBtn: 'bg-gradient-to-r from-sky-500 to-cyan-500 text-slate-950 shadow-xs ring-1 ring-sky-300 font-black',
         idleBtn: 'bg-white/90 dark:bg-sky-950/30 text-sky-900 dark:text-sky-200 border-sky-300/60 dark:border-sky-800/60 hover:bg-sky-100/60 dark:hover:bg-sky-900/40',
-        tiers: [
-            { name: 'Teto da Diamante 1', numeral: 'I', value: '349,999', unit: 'EH', tooltip: 'Teto da Diamante 1 (Diamond I: 349,999 EH/s)' },
-            { name: 'Teto da Diamante 2', numeral: 'II', value: '799,999', unit: 'EH', tooltip: 'Teto da Diamante 2 (Diamond II: 799,999 EH/s)' },
-            { name: 'Teto da Diamante 3', numeral: 'III', value: '1,599', unit: 'ZH', tooltip: 'Teto da Diamante 3 (Diamond III: 1,599 ZH/s)' },
-        ]
+        tiers: leagueCapTiers('diamante') as LeagueCapTier[]
     },
     {
         id: 'titan',
@@ -176,11 +158,7 @@ export const LEAGUE_CAP_PRESETS: LeagueCapPreset[] = [
         containerBg: 'bg-rose-500/5 dark:bg-rose-950/20 border-rose-500/25 dark:border-rose-700/30',
         activeBtn: 'bg-gradient-to-r from-rose-600 to-orange-500 text-white shadow-xs ring-1 ring-rose-300 font-black',
         idleBtn: 'bg-white/90 dark:bg-rose-950/30 text-rose-900 dark:text-rose-200 border-rose-300/60 dark:border-rose-800/60 hover:bg-rose-100/60 dark:hover:bg-rose-900/40',
-        tiers: [
-            { name: 'Teto da Titan 1', numeral: 'I', value: '2,799', unit: 'ZH', tooltip: 'Teto da Titan 1 (Titan I: 2,799 ZH/s)' },
-            { name: 'Teto da Titan 2', numeral: 'II', value: '4,999', unit: 'ZH', tooltip: 'Teto da Titan 2 (Titan II: 4,999 ZH/s)' },
-            { name: 'Teto da Titan 3', numeral: 'III', value: '23,999', unit: 'ZH', tooltip: 'Teto da Titan 3 (Titan III: 23,999 ZH/s)' },
-        ]
+        tiers: leagueCapTiers('titan') as LeagueCapTier[]
     },
     {
         id: 'esmeralda',
@@ -189,11 +167,7 @@ export const LEAGUE_CAP_PRESETS: LeagueCapPreset[] = [
         containerBg: 'bg-emerald-500/5 dark:bg-emerald-950/20 border-emerald-500/25 dark:border-emerald-700/30',
         activeBtn: 'bg-gradient-to-r from-emerald-600 to-teal-500 text-white shadow-xs ring-1 ring-emerald-300 font-black',
         idleBtn: 'bg-white/90 dark:bg-emerald-950/30 text-emerald-900 dark:text-emerald-200 border-emerald-300/60 dark:border-emerald-800/60 hover:bg-emerald-100/60 dark:hover:bg-emerald-900/40',
-        tiers: [
-            { name: 'Teto da Esmeralda 1', numeral: 'I', value: '149,999', unit: 'ZH', tooltip: 'Teto da Esmeralda 1 (Emerald I: 149,999 ZH/s)' },
-            { name: 'Teto da Esmeralda 2', numeral: 'II', value: '999,999', unit: 'ZH', tooltip: 'Teto da Esmeralda 2 (Emerald II: 999,999 ZH/s)' },
-            { name: 'Teto da Esmeralda 3', numeral: 'III', value: '99999,999', unit: 'ZH', tooltip: 'Teto da Esmeralda 3 / Teto pré-Lenda (Emerald III: 99999,999 ZH/s)' },
-        ]
+        tiers: leagueCapTiers('esmeralda') as LeagueCapTier[]
     }
 ];
 

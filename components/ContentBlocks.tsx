@@ -7,7 +7,8 @@ export type Block =
     | { type: 'ul'; items: string[] }
     | { type: 'ol'; items: string[] }
     | { type: 'faq'; items: { q: string; a: string }[] }
-    | { type: 'links'; items: { label: string; to: string }[] };
+    | { type: 'links'; items: { label: string; to: string }[] }
+    | { type: 'note'; title: string; text: string };
 
 // Mostra os blocos de texto definidos em content/site.js e content/novidades.json.
 export const ContentBlocks: React.FC<{ blocks: Block[] }> = ({ blocks }) => (
@@ -43,6 +44,13 @@ export const ContentBlocks: React.FC<{ blocks: Block[] }> = ({ blocks }) => (
                                 </div>
                             ))}
                         </div>
+                    );
+                case 'note':
+                    return (
+                        <aside key={i} className="my-2 p-4 rounded-xl border-l-4 border-amber-500 bg-amber-50 dark:bg-amber-950/30 text-slate-800 dark:text-slate-200">
+                            <p className="font-bold text-amber-800 dark:text-amber-300 mb-1">{b.title}</p>
+                            <p>{b.text}</p>
+                        </aside>
                     );
                 case 'links':
                     return (

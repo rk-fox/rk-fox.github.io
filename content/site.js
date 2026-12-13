@@ -11,6 +11,9 @@
 //   { type: 'ol', items: [] }      lista numerada (passo a passo)
 //   { type: 'faq', items: [{ q, a }] }  perguntas frequentes
 //   { type: 'links', items: [{ label, to }] }  links internos
+//   { type: 'note', title, text }  caixa de destaque
+
+import { leagueCapLines } from './ligas.js';
 
 export const SITE = {
     url: 'https://rk-fox.github.io',
@@ -21,6 +24,12 @@ export const SITE = {
     email: 'canalrkfox@gmail.com',
     youtube: 'https://www.youtube.com/@RKFox',
     telegram: 'https://t.me/+alVozn_qNRAxZmNh',
+};
+
+const DESTAQUE_LIGA = {
+    type: 'note',
+    title: 'Se liga: mais poder nem sempre é mais ganho',
+    text: 'Cada liga divide as recompensas só entre os jogadores dela. Se uma troca leva o seu poder acima do teto da sua divisão, você sobe para uma divisão com mais poder na rede, e a sua fatia de cada bloco pode encolher. Antes de passar de um teto, compare quanto ganha quem está no topo da sua liga com quanto ganha quem está na base da liga seguinte: dá para subir de poder e piorar o farm.',
 };
 
 const AVISO_INDEPENDENTE =
@@ -610,13 +619,27 @@ export const guides = [
                 type: 'p',
                 text: 'Cada moeda tem um valor mínimo para saque. Dividindo esse mínimo pelo seu ganho diário, você tem uma ideia de quantos dias leva para poder retirar. Isso ajuda a escolher entre uma moeda que rende um pouco mais e outra que chega ao saque bem antes.',
             },
+            { type: 'h2', text: 'A sua liga define com quem você divide o bloco' },
+            {
+                type: 'p',
+                text: 'O poder da rede que entra na conta não é o do jogo inteiro: é o da sua liga. A Calculadora de Farm busca, para a liga do seu perfil, o poder da rede, a recompensa e a duração do bloco de cada moeda. Ou seja, você só disputa cada bloco com os jogadores que estão na mesma liga e minerando a mesma moeda.',
+            },
+            {
+                type: 'p',
+                text: 'A liga também decide quais moedas você pode minerar. Na lista que a calculadora usa hoje, a Bronze 1 começa com poucas moedas e cada divisão acima libera outras. A partir da Diamante a lista muda de novo, e o RLT deixa de aparecer. Por isso duas pessoas com o mesmo poder, em ligas diferentes, podem ter ganhos bem diferentes.',
+            },
+            {
+                type: 'p',
+                text: 'Quando o seu poder passa do teto da sua divisão, você muda de liga, e todos esses números mudam juntos: rede, recompensas e moedas. O guia de ligas explica como isso funciona e quando vale a pena segurar o poder abaixo do teto.',
+            },
+            { type: 'links', items: [{ label: 'Ler o guia de ligas', to: '/guias/ligas-do-rollercoin' }] },
             { type: 'h2', text: 'Por que o resultado muda todo dia' },
             {
                 type: 'ul',
                 items: [
                     'O poder da rede de cada moeda sobe e desce conforme os jogadores mudam a distribuição.',
                     'O preço das moedas varia, então o valor em dólar e real também.',
-                    'As moedas disponíveis dependem da sua liga.',
+                    'As moedas disponíveis e a rede com quem você divide dependem da sua liga.',
                 ],
             },
             {
@@ -659,6 +682,24 @@ export const guides = [
                 type: 'p',
                 text: 'Na Calculadora de Eficiência, o RK FOX usa estas faixas de referência: até 1,30 RLT por EH/s é excelente, até 2,10 é ok e acima disso é caro. Elas servem para comparar opções, não são uma regra do jogo, e podem mudar com o mercado.',
             },
+            { type: 'h2', text: 'Cuidado com a mudança de liga' },
+            DESTAQUE_LIGA,
+            {
+                type: 'p',
+                text: 'Um exemplo com números inventados, só para mostrar o efeito. Numa certa moeda, imagine que a rede da Ouro 3 some 1.000 EH/s e a da Platina 1 some 4.000 EH/s, com a mesma recompensa por bloco. Com 19,9 EH/s na Ouro 3, a sua parte é cerca de 2% de cada bloco (19,9 ÷ 1.019,9). Se uma troca leva você a 20,5 EH/s e você passa para a Platina 1, a sua parte cai para cerca de 0,5% (20,5 ÷ 4.020,5). O poder subiu 3%, e o ganho naquela moeda caiu para perto de um quarto.',
+            },
+            {
+                type: 'p',
+                text: 'Na vida real a recompensa do bloco e as moedas também podem mudar de uma liga para outra, então o resultado pode ser melhor ou pior que o do exemplo. Para comparar, rode a Calculadora de Farm com o seu perfil e depois com o perfil público de um jogador que já está na base da liga seguinte. Se não compensar, use o teto de liga do Organizador de Sala para montar a melhor sala sem passar do limite.',
+            },
+            {
+                type: 'links',
+                items: [
+                    { label: 'Abrir a Calculadora de Farm', to: '/farm' },
+                    { label: 'Abrir o Organizador de Sala', to: '/organizer' },
+                    { label: 'Ler o guia de ligas', to: '/guias/ligas-do-rollercoin' },
+                ],
+            },
             { type: 'h2', text: 'Erros comuns' },
             {
                 type: 'ul',
@@ -666,9 +707,93 @@ export const guides = [
                     'Vender uma máquina com bônus alto para comprar outra com mais poder e menos bônus, e acabar com menos poder total.',
                     'Esquecer que a máquina vendida fazia parte de um set e perder o bônus do conjunto.',
                     'Comparar trocas pelo preço total, e não pelo custo de cada EH/s ganho.',
+                    'Passar do teto da liga sem conferir se a liga seguinte paga mais.',
                 ],
             },
             { type: 'links', items: [{ label: 'Abrir a Calculadora de Eficiência', to: '/efficiency' }] },
+        ],
+    },
+    {
+        slug: 'ligas-do-rollercoin',
+        path: '/guias/ligas-do-rollercoin',
+        date: '2026-12-13',
+        title: 'Ligas do RollerCoin: tetos de poder, recompensas e quando subir | RK FOX',
+        description:
+            'Como as ligas do RollerCoin funcionam: divisões por poder, tetos de cada liga, divisão das recompensas e por que subir de liga pode diminuir o seu farm.',
+        heading: 'Ligas do RollerCoin: tetos, recompensas e quando vale subir',
+        summary: 'Divisões por poder, o teto de cada uma e por que subir de liga nem sempre aumenta o ganho.',
+        blocks: [
+            {
+                type: 'p',
+                text: 'No RollerCoin, os jogadores são separados em ligas de acordo com o poder total. Cada liga tem a própria mineração: as próprias moedas, o próprio poder de rede e as próprias recompensas. Entender em que liga você está, e quanto falta para o teto dela, muda a forma de planejar compras e trocas.',
+            },
+            { type: 'h2', text: 'As ligas e as divisões' },
+            {
+                type: 'p',
+                text: 'Há sete ligas, da mais baixa para a mais alta: Bronze, Prata, Ouro, Platina, Diamante, Titan e Esmeralda, cada uma com três divisões (I, II e III). Acima da Esmeralda fica a Lenda. Cada divisão tem um teto de poder: passando dele, você sobe para a divisão seguinte.',
+            },
+            { type: 'h2', text: 'Tetos de poder de cada divisão' },
+            { type: 'p', text: 'Estes são os tetos que o RK FOX usa hoje no Organizador de Sala. Os números usam vírgula decimal: 24,999 PH/s é quase 25 PH/s.' },
+            { type: 'ul', items: leagueCapLines() },
+            {
+                type: 'p',
+                text: 'O RollerCoin pode mudar esses limites. Se o número do jogo for diferente, vale o do jogo, e a tabela daqui será atualizada.',
+            },
+            { type: 'h2', text: 'Como as recompensas são divididas' },
+            {
+                type: 'p',
+                text: 'Cada moeda tem blocos com uma recompensa fixa. Dentro de uma liga, essa recompensa é dividida entre os jogadores daquela liga que estão minerando a moeda, na proporção do poder de cada um. A Calculadora de Farm faz exatamente essa conta: busca o poder da rede, a recompensa e a duração do bloco da sua liga e calcula a sua parte.',
+            },
+            {
+                type: 'p',
+                text: 'As moedas também mudam com a liga. Na lista que a calculadora usa hoje, a Bronze 1 tem poucas moedas e cada divisão acima libera mais algumas. A partir da Diamante a lista muda, e o RLT deixa de aparecer.',
+            },
+            { type: 'h2', text: 'Subir de liga pode diminuir o seu ganho' },
+            DESTAQUE_LIGA,
+            {
+                type: 'p',
+                text: 'Quem acabou de subir fica na base da nova liga, com pouco poder perto dos outros jogadores dela. Quem está logo abaixo do teto fica no topo da liga anterior, entre jogadores mais fracos. Dependendo da rede e da recompensa de cada liga, o topo da liga de baixo pode render mais do que a base da liga de cima. Na prática, muitos jogadores seguram o poder um pouco abaixo do teto até terem poder suficiente para chegar bem na liga seguinte.',
+            },
+            {
+                type: 'p',
+                text: 'Exemplo com números inventados: numa moeda em que a rede da Ouro 3 soma 1.000 EH/s e a da Platina 1 soma 4.000 EH/s, com a mesma recompensa por bloco, quem tem 19,9 EH/s na Ouro 3 fica com cerca de 2% de cada bloco. Com 20,5 EH/s na Platina 1, a parte cai para cerca de 0,5%.',
+            },
+            { type: 'h2', text: 'Como usar as ferramentas para decidir' },
+            {
+                type: 'ol',
+                items: [
+                    'Rode a Calculadora de Farm com o seu perfil para ver quanto você ganha hoje na sua liga.',
+                    'Rode a mesma calculadora com o perfil público de um jogador que está na base da liga seguinte, para ver as moedas e a rede de lá.',
+                    'Compare o ganho por dia nas moedas que você costuma minerar.',
+                    'Se a liga de cima não compensar ainda, use o teto de liga do Organizador de Sala para montar a melhor sala sem passar do limite.',
+                    'Antes de cada troca, confira na Calculadora de Eficiência se o poder ganho vale o custo.',
+                ],
+            },
+            {
+                type: 'links',
+                items: [
+                    { label: 'Abrir a Calculadora de Farm', to: '/farm' },
+                    { label: 'Abrir o Organizador de Sala', to: '/organizer' },
+                    { label: 'Abrir a Calculadora de Eficiência', to: '/efficiency' },
+                ],
+            },
+            {
+                type: 'faq',
+                items: [
+                    {
+                        q: 'Em quanto tempo eu mudo de liga depois de passar do teto?',
+                        a: 'Isso depende das regras do RollerCoin, que podem mudar. Confira no próprio jogo quando a sua liga é atualizada.',
+                    },
+                    {
+                        q: 'Se o meu poder cair, eu volto para a liga de baixo?',
+                        a: 'A liga acompanha o poder total, então uma queda grande pode levar você de volta. Confira no jogo como e quando isso acontece.',
+                    },
+                    {
+                        q: 'Por que o Organizador de Sala sugere um teto?',
+                        a: 'Quando você carrega o perfil, o Organizador lê a sua liga e sugere o teto dela. Assim a otimização monta a melhor sala sem passar do limite, para você não subir de liga sem querer.',
+                    },
+                ],
+            },
         ],
     },
     {
