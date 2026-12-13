@@ -127,7 +127,7 @@ export const LEAGUE_CAP_PRESETS: LeagueCapPreset[] = [
         tiers: [
             { name: 'Teto da Prata 1', numeral: 'I', value: '149,999', unit: 'PH', tooltip: 'Teto da Prata 1 (Silver I: 149,999 PH/s)' },
             { name: 'Teto da Prata 2', numeral: 'II', value: '249,999', unit: 'PH', tooltip: 'Teto da Prata 2 (Silver II: 249,999 PH/s)' },
-            { name: 'Teto da Prata 3', numeral: 'III', value: '799,999', unit: 'PH', tooltip: 'Teto da Prata 3 (Silver III: 799,999 PH/s)' },
+            { name: 'Teto da Prata 3', numeral: 'III', value: '649,999', unit: 'PH', tooltip: 'Teto da Prata 3 (Silver III: 649,999 PH/s)' },
         ]
     },
     {
@@ -138,9 +138,9 @@ export const LEAGUE_CAP_PRESETS: LeagueCapPreset[] = [
         activeBtn: 'bg-gradient-to-r from-yellow-500 to-amber-500 text-slate-950 shadow-xs ring-1 ring-yellow-300 font-black',
         idleBtn: 'bg-white/90 dark:bg-yellow-950/30 text-yellow-900 dark:text-yellow-200 border-yellow-400/60 dark:border-yellow-800/60 hover:bg-yellow-100/70 dark:hover:bg-yellow-900/40',
         tiers: [
-            { name: 'Teto da Ouro 1', numeral: 'I', value: '1,799', unit: 'EH', tooltip: 'Teto da Ouro 1 (Gold I: 1,799 EH/s)' },
-            { name: 'Teto da Ouro 2', numeral: 'II', value: '5,999', unit: 'EH', tooltip: 'Teto da Ouro 2 (Gold II: 5,999 EH/s)' },
-            { name: 'Teto da Ouro 3', numeral: 'III', value: '19,999', unit: 'EH', tooltip: 'Teto da Ouro 3 (Gold III: 19,999 EH/s)' },
+            { name: 'Teto da Ouro 1', numeral: 'I', value: '1,499', unit: 'EH', tooltip: 'Teto da Ouro 1 (Gold I: 1,499 EH/s)' },
+            { name: 'Teto da Ouro 2', numeral: 'II', value: '3,499', unit: 'EH', tooltip: 'Teto da Ouro 2 (Gold II: 3,499 EH/s)' },
+            { name: 'Teto da Ouro 3', numeral: 'III', value: '15,999', unit: 'EH', tooltip: 'Teto da Ouro 3 (Gold III: 15,999 EH/s)' },
         ]
     },
     {
@@ -151,9 +151,9 @@ export const LEAGUE_CAP_PRESETS: LeagueCapPreset[] = [
         activeBtn: 'bg-gradient-to-r from-cyan-600 to-slate-600 text-white shadow-xs ring-1 ring-cyan-300 font-black',
         idleBtn: 'bg-white/90 dark:bg-slate-800/60 text-cyan-900 dark:text-cyan-200 border-cyan-300/60 dark:border-cyan-800/60 hover:bg-cyan-100/60 dark:hover:bg-cyan-900/30',
         tiers: [
-            { name: 'Teto da Platina 1', numeral: 'I', value: '59,999', unit: 'EH', tooltip: 'Teto da Platina 1 (Platinum I: 59,999 EH/s)' },
-            { name: 'Teto da Platina 2', numeral: 'II', value: '89,999', unit: 'EH', tooltip: 'Teto da Platina 2 (Platinum II: 89,999 EH/s)' },
-            { name: 'Teto da Platina 3', numeral: 'III', value: '179,999', unit: 'EH', tooltip: 'Teto da Platina 3 (Platinum III: 179,999 EH/s)' },
+            { name: 'Teto da Platina 1', numeral: 'I', value: '49,999', unit: 'EH', tooltip: 'Teto da Platina 1 (Platinum I: 49,999 EH/s)' },
+            { name: 'Teto da Platina 2', numeral: 'II', value: '99,999', unit: 'EH', tooltip: 'Teto da Platina 2 (Platinum II: 99,999 EH/s)' },
+            { name: 'Teto da Platina 3', numeral: 'III', value: '199,999', unit: 'EH', tooltip: 'Teto da Platina 3 (Platinum III: 199,999 EH/s)' },
         ]
     },
     {
@@ -164,9 +164,9 @@ export const LEAGUE_CAP_PRESETS: LeagueCapPreset[] = [
         activeBtn: 'bg-gradient-to-r from-sky-500 to-cyan-500 text-slate-950 shadow-xs ring-1 ring-sky-300 font-black',
         idleBtn: 'bg-white/90 dark:bg-sky-950/30 text-sky-900 dark:text-sky-200 border-sky-300/60 dark:border-sky-800/60 hover:bg-sky-100/60 dark:hover:bg-sky-900/40',
         tiers: [
-            { name: 'Teto da Diamante 1', numeral: 'I', value: '349,999', unit: 'EH', tooltip: 'Teto da Diamante 1 (Diamond I: 349,999 EH/s)' },
-            { name: 'Teto da Diamante 2', numeral: 'II', value: '799,999', unit: 'EH', tooltip: 'Teto da Diamante 2 (Diamond II: 799,999 EH/s)' },
-            { name: 'Teto da Diamante 3', numeral: 'III', value: '1,599', unit: 'ZH', tooltip: 'Teto da Diamante 3 (Diamond III: 1,599 ZH/s)' },
+            { name: 'Teto da Diamante 1', numeral: 'I', value: '374,999', unit: 'EH', tooltip: 'Teto da Diamante 1 (Diamond I: 374,999 EH/s)' },
+            { name: 'Teto da Diamante 2', numeral: 'II', value: '649,999', unit: 'EH', tooltip: 'Teto da Diamante 2 (Diamond II: 649,999 EH/s)' },
+            { name: 'Teto da Diamante 3', numeral: 'III', value: '1,149', unit: 'ZH', tooltip: 'Teto da Diamante 3 (Diamond III: 1,149 ZH/s)' },
         ]
     },
     {
@@ -177,9 +177,9 @@ export const LEAGUE_CAP_PRESETS: LeagueCapPreset[] = [
         activeBtn: 'bg-gradient-to-r from-rose-600 to-orange-500 text-white shadow-xs ring-1 ring-rose-300 font-black',
         idleBtn: 'bg-white/90 dark:bg-rose-950/30 text-rose-900 dark:text-rose-200 border-rose-300/60 dark:border-rose-800/60 hover:bg-rose-100/60 dark:hover:bg-rose-900/40',
         tiers: [
-            { name: 'Teto da Titan 1', numeral: 'I', value: '2,799', unit: 'ZH', tooltip: 'Teto da Titan 1 (Titan I: 2,799 ZH/s)' },
-            { name: 'Teto da Titan 2', numeral: 'II', value: '4,999', unit: 'ZH', tooltip: 'Teto da Titan 2 (Titan II: 4,999 ZH/s)' },
-            { name: 'Teto da Titan 3', numeral: 'III', value: '23,999', unit: 'ZH', tooltip: 'Teto da Titan 3 (Titan III: 23,999 ZH/s)' },
+            { name: 'Teto da Titan 1', numeral: 'I', value: '2,159', unit: 'ZH', tooltip: 'Teto da Titan 1 (Titan I: 2,159 ZH/s)' },
+            { name: 'Teto da Titan 2', numeral: 'II', value: '3,999', unit: 'ZH', tooltip: 'Teto da Titan 2 (Titan II: 3,999 ZH/s)' },
+            { name: 'Teto da Titan 3', numeral: 'III', value: '12,999', unit: 'ZH', tooltip: 'Teto da Titan 3 (Titan III: 12,999 ZH/s)' },
         ]
     },
     {
@@ -190,9 +190,9 @@ export const LEAGUE_CAP_PRESETS: LeagueCapPreset[] = [
         activeBtn: 'bg-gradient-to-r from-emerald-600 to-teal-500 text-white shadow-xs ring-1 ring-emerald-300 font-black',
         idleBtn: 'bg-white/90 dark:bg-emerald-950/30 text-emerald-900 dark:text-emerald-200 border-emerald-300/60 dark:border-emerald-800/60 hover:bg-emerald-100/60 dark:hover:bg-emerald-900/40',
         tiers: [
-            { name: 'Teto da Esmeralda 1', numeral: 'I', value: '149,999', unit: 'ZH', tooltip: 'Teto da Esmeralda 1 (Emerald I: 149,999 ZH/s)' },
-            { name: 'Teto da Esmeralda 2', numeral: 'II', value: '999,999', unit: 'ZH', tooltip: 'Teto da Esmeralda 2 (Emerald II: 999,999 ZH/s)' },
-            { name: 'Teto da Esmeralda 3', numeral: 'III', value: '99999,999', unit: 'ZH', tooltip: 'Teto da Esmeralda 3 / Teto pré-Lenda (Emerald III: 99999,999 ZH/s)' },
+            { name: 'Teto da Esmeralda 1', numeral: 'I', value: '24,999', unit: 'ZH', tooltip: 'Teto da Esmeralda 1 (Emerald I: 24,999 ZH/s)' },
+            { name: 'Teto da Esmeralda 2', numeral: 'II', value: '69,999', unit: 'ZH', tooltip: 'Teto da Esmeralda 2 (Emerald II: 69,999 ZH/s)' },
+            { name: 'Teto da Esmeralda 3', numeral: 'III', value: '99,999', unit: 'ZH', tooltip: 'Teto da Esmeralda 3 / Teto pré-Lenda (Emerald III: 99,999 ZH/s)' },
         ]
     }
 ];
@@ -2094,9 +2094,43 @@ export const RoomOrganizer: React.FC = () => {
         const initialMiners = initialRoomState?.miners || [];
         const currentMiners = salaMiners;
         projectUncatalogedMinerTiers([...initialMiners, ...currentMiners, ...inventoryMiners]);
-        const removed = initialMiners.filter(initM => !currentMiners.some(s => s.id === initM.id));
-        const added = currentMiners.filter(s => !initialMiners.some(initM => initM.id === s.id));
-        const intermediate = initialMiners.filter(initM => currentMiners.some(s => s.id === initM.id));
+        const currentIds = new Set(currentMiners.map(s => s.id));
+        const initialIds = new Set(initialMiners.map(m => m.id));
+        const removedById = initialMiners.filter(initM => !currentIds.has(initM.id));
+        const addedById = currentMiners.filter(s => !initialIds.has(s.id));
+
+        // Uma máquina que saiu e voltou para a sala (pelo otimizador ou manualmente) ganha um id novo.
+        // Para não mandar retirar e recolocar a MESMA máquina, cancelamos os pares idênticos
+        // (mesmo nome, nível, poder, bônus e tamanho): ela simplesmente fica onde está.
+        const minerSignature = (m: OrganizerMiner): string =>
+            `${normalizeMinerName(m.name)}|${m.level ?? 0}|${Math.round(m.power || 0)}|${Math.round((m.bonus_percent || 0) * 100)}|${m.size === 1 ? 1 : 2}`;
+
+        const addedBySignature = new Map<string, OrganizerMiner[]>();
+        addedById.forEach(m => {
+            const sig = minerSignature(m);
+            if (!addedBySignature.has(sig)) addedBySignature.set(sig, []);
+            addedBySignature.get(sig)!.push(m);
+        });
+
+        const matchedAddedIds = new Set<string>();
+        const unchangedRemoved: OrganizerMiner[] = [];
+        const removed: OrganizerMiner[] = [];
+        removedById.forEach(m => {
+            const candidates = addedBySignature.get(minerSignature(m));
+            const twin = candidates && candidates.shift();
+            if (twin) {
+                matchedAddedIds.add(twin.id);
+                unchangedRemoved.push(m); // continua na sala, na posição original
+            } else {
+                removed.push(m);
+            }
+        });
+        const added = addedById.filter(s => !matchedAddedIds.has(s.id));
+
+        const intermediate = [
+            ...initialMiners.filter(initM => currentIds.has(initM.id)),
+            ...unchangedRemoved
+        ];
         return { removed, added, intermediate };
     };
 
