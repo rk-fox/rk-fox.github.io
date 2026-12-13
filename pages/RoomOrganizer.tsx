@@ -603,7 +603,7 @@ export const sanitizeCeilingInput = (raw: string): { value: string; blocked: boo
     if (separators > 1) return { value: '', blocked: true };
     const normalized = cleaned.replace('.', ',');
     const [intPart = '', decPart] = normalized.split(',');
-    const intLimited = intPart.slice(0, 4);
+    const intLimited = intPart.slice(0, 6);
     if (decPart === undefined) return { value: intLimited, blocked: false };
     return { value: `${intLimited},${decPart.slice(0, 4)}`, blocked: false };
 };
@@ -709,6 +709,8 @@ export const RoomOrganizer: React.FC = () => {
     const [pendingOptimizeTarget, setPendingOptimizeTarget] = useState<AutoOptimizationTarget>('real_power');
     const [ceilingInput, setCeilingInput] = useState('');
     const [ceilingBlockedWarning, setCeilingBlockedWarning] = useState(false);
+    // Poder mínimo (em PH/s) para uma máquina do inventário entrar na otimização
+    const [minInsertPowerPh, setMinInsertPowerPh] = useState('10');
     const [showDiscardPrompt, setShowDiscardPrompt] = useState(false);
     const [optimizeProgress, setOptimizeProgress] = useState<number | null>(null);
     const [ceilingUnit, setCeilingUnit] = useState<'GH' | 'TH' | 'PH' | 'EH' | 'ZH'>('EH');
@@ -1418,8 +1420,18 @@ export const RoomOrganizer: React.FC = () => {
             pool.push({ ...m, quantity: 1, source: 'room' });
         });
 
+        // Máquinas do inventário abaixo do poder mínimo não entram na otimização (ficam no inventário).
+        // Evita dezenas de movimentos para ganhar uma fração insignificante de poder.
+        const minInsertPowerParsed = parseFloat((minInsertPowerPh || '').replace(',', '.'));
+        const minInsertPowerGhs = isNaN(minInsertPowerParsed) || minInsertPowerParsed <= 0 ? 0 : minInsertPowerParsed * 1e6;
+        const ignoredInventoryUnits: OrganizerMiner[] = [];
+
         inventoryMiners.forEach(m => {
             const qty = m.quantity || 1;
+            if (minInsertPowerGhs > 0 && (m.power || 0) < minInsertPowerGhs) {
+                for (let i = 0; i < qty; i++) ignoredInventoryUnits.push({ ...m, quantity: 1, source: 'inventory' });
+                return;
+            }
             for (let i = 0; i < qty; i++) {
                 pool.push({
                     ...m,
@@ -1476,7 +1488,7 @@ export const RoomOrganizer: React.FC = () => {
         setOptimizeProgress(null);
 
         const finalRoom: OrganizerMiner[] = result.inRoom.map(i => pool[i]);
-        const remainingPool: OrganizerMiner[] = result.leftover.map(i => pool[i]);
+        const remainingPool: OrganizerMiner[] = [...result.leftover.map(i => pool[i]), ...ignoredInventoryUnits];
 
         // 2. Consolidar os mineradores excedentes de volta para o Inventário com quantidade
         const consolidatedInv: OrganizerMiner[] = [];
@@ -1526,7 +1538,7 @@ export const RoomOrganizer: React.FC = () => {
             : '';
 
         setStatusMessage({
-            text: `Otimização concluída! Modo: ${targetLabels[target]}${ceilingMsg}. ${finalRoom.length} máquinas instaladas na sala.`,
+            text: `Otimização concluída! Modo: ${targetLabels[target]}${ceilingMsg}. ${finalRoom.length} máquinas instaladas na sala.${ignoredInventoryUnits.length > 0 ? ` ${ignoredInventoryUnits.length} máquina(s) do inventário abaixo de ${minInsertPowerParsed} PH/s foram ignoradas.` : ''}`,
             type: 'success'
         });
     };
@@ -3994,6 +4006,31 @@ export const RoomOrganizer: React.FC = () => {
                                     </div>
                                 );
                             })()}
+
+                            {/* PODER MÍNIMO PARA INSERIR MÁQUINAS DO INVENTÁRIO */}
+                            <div>
+                                <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                                    Ignorar máquinas do inventário com poder abaixo de
+                                </label>
+                                <div className="flex items-center gap-2">
+                                    <input
+                                        type="text"
+                                        inputMode="decimal"
+                                        value={minInsertPowerPh}
+                                        onChange={(e) => {
+                                            const cleaned = e.target.value.replace(/[^0-9.,]/g, '').replace('.', ',');
+                                            if ((cleaned.match(/,/g) || []).length > 1) return;
+                                            setMinInsertPowerPh(cleaned);
+                                        }}
+                                        placeholder="10"
+                                        className="w-28 px-3 py-2 text-sm font-mono rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+                                    />
+                                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400">PH/s</span>
+                                </div>
+                                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
+                                    Máquinas pequenas somam quase nada e geram muitos movimentos. Elas continuam no inventário. As que já estão na sala sempre podem ficar. Use 0 para considerar todas.
+                                </p>
+                            </div>
                         </div>
 
                         <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-700">
