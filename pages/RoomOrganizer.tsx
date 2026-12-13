@@ -603,7 +603,7 @@ export const sanitizeCeilingInput = (raw: string): { value: string; blocked: boo
     if (separators > 1) return { value: '', blocked: true };
     const normalized = cleaned.replace('.', ',');
     const [intPart = '', decPart] = normalized.split(',');
-    const intLimited = intPart.slice(0, 4);
+    const intLimited = intPart.slice(0, 6);
     if (decPart === undefined) return { value: intLimited, blocked: false };
     return { value: `${intLimited},${decPart.slice(0, 4)}`, blocked: false };
 };
