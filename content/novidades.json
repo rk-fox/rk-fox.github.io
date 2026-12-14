@@ -97,7 +97,199 @@
         "type": "p",
         "text": "Se expedição é parte importante da sua conta, o Hamageddon chama atenção, principalmente pelo Rest Skipper. Mas segura a ansiedade: espera sair o preço e pensa em quantos ratos você realmente tem pra aproveitar a habilidade. E se o seu foco é mineração, o evento de queima de 15 a 21 pode ser o ponto mais útil da semana pra você."
       }
-    ]
+    ],
+    "en": {
+      "title": "Hamageddon is here: a new rat and a week of Dunesday",
+      "description": "New 3rd generation hamster focused on expeditions, new skills and Dunesday from December 15 to 21. Is it worth it? Let's see.",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Hey, folks, RK Fox here, bringing you another update! This time it is about the rats: there is a new hamster coming. RollerCoin presented Hamageddon, a level 50 third generation hamster, and along with it comes Dunesday, a whole week of events from December 15 to 21. If expeditions are part of your game, pay attention, because this one directly affects loot and rest time."
+        },
+        {
+          "type": "h2",
+          "text": "Hamageddon's numbers"
+        },
+        {
+          "type": "p",
+          "text": "Strength 100, Health 90 and Luck 60. In other words, it is a strong and tough critter, with luck somewhere in the middle. But what really stands out are the new skills that come with it."
+        },
+        {
+          "type": "p",
+          "text": "For those who play with Freon there is one more detail: the announcement says that, with Freon active and with everything upgraded to the max, it can reach 1,250% bonus. Notice the \"up to\": that is the ceiling, with all the upgrades done, and the post does not explain which upgrades those are. So do not count on that number right away."
+        },
+        {
+          "type": "h2",
+          "text": "Lucky Haul: the loot lottery"
+        },
+        {
+          "type": "p",
+          "text": "It is passive and kicks in when the expedition succeeds, at the moment you receive the reward. You choose the style: 10% chance of multiplying the loot by 5, or 1% chance of multiplying it by 45. When it triggers, the game lets you know."
+        },
+        {
+          "type": "p",
+          "text": "I did the math real quick and, on average, the two are very similar. The difference is the profile: the 10% one pays out more often and makes the result more predictable, the 1% one is that bet that almost never hits, but when it hits... it hits big. Those who send lots of expeditions per day tend to do better with the 10% one. Now, is it better for everyone? It depends on how many rats you have running."
+        },
+        {
+          "type": "h2",
+          "text": "Rest Skipper: no more rest queue"
+        },
+        {
+          "type": "p",
+          "text": "This is its ultimate. After you collect the reward of an expedition, it resets the rest time of several hamsters in your inventory at once, starting with the ones that still had the most time to wait. Just so you do not get confused: the relax time is the fixed time of each rat on the expedition (the normal is 24h, and some rats have a reduction). The rest time is the rest that keeps counting down on the other rats after they finish the expedition, whether it succeeded or not. That is the clock the ultimate resets. Level I clears 3 hamsters, level II clears 8 and level III clears 20, with a charge of 20, 30 and 42 points. Once you use it, the charge goes back to zero."
+        },
+        {
+          "type": "p",
+          "text": "In practice, those who have a big team of rats gain a lot from this, because they get to send everyone back out much faster. The post does not explain how this charge goes up, so it is not possible to know the real pace yet."
+        },
+        {
+          "type": "h2",
+          "text": "The skill builder"
+        },
+        {
+          "type": "p",
+          "text": "Third generation hamsters get a builder with three slots, and in each one you choose between two options. The first is Lucky Haul, in the 10% or 1% version. The other two are trade-offs: you gain on one side and lose on the other."
+        },
+        {
+          "type": "ul",
+          "items": [
+            "Second slot: +50% extra loot paying 25% more rest, or 50% less rest paying 30% less extra loot.",
+            "Third slot: expedition 30% shorter with 8% less survive chance, or 8% more survive chance with an expedition 30% longer."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "There is no one-size-fits-all recipe here. With few rats, holding on to survival and loot usually makes more sense. With many, cycling fast (less rest, shorter expedition) can yield more at the end of the day. Think about your case before building."
+        },
+        {
+          "type": "h2",
+          "text": "Dunesday calendar"
+        },
+        {
+          "type": "ul",
+          "items": [
+            "December 15 to 18: The Spice Must Flow progression.",
+            "December 15 to 21: Burn It All burn event.",
+            "December 18 to 20: No Fear puzzle.",
+            "December 18 to 21: Last-Minute Heroes progression.",
+            "December 18 to 21: Hamageddon sale and the Hamageddon Box, which gives a chance to get another Hamageddon."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "The events start at noon Brasília time (3 PM UTC), which is the usual time for RollerCoin launches. The announcement also says that the Snowlit Avenue and Tousland maps come back with big expedition rewards."
+        },
+        {
+          "type": "note",
+          "title": "What the announcement does not make clear",
+          "text": "Price and currency of the sale. The box odds too, but that is already normal. Will there be a freon box in Burn It All?"
+        },
+        {
+          "type": "h2",
+          "text": "So, is it worth it?"
+        },
+        {
+          "type": "p",
+          "text": "If expeditions are an important part of your account, Hamageddon stands out, mainly because of Rest Skipper. But hold your horses: wait for the price to come out and think about how many rats you really have to take advantage of the skill. And if your focus is mining, the burn event from the 15th to the 21st may be the most useful part of the week for you."
+        }
+      ]
+    },
+    "es": {
+      "title": "Llegó Hamageddon: rata nueva y una semana de Dunesday",
+      "description": "Nuevo hámster de 3.ª generación enfocado en expediciones, habilidades nuevas y el Dunesday del 15 al 21 de diciembre. ¿Vale la pena? Vamos a ver.",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "¡Qué tal, gente, RK Fox por aquí, trayéndoles una novedad más! Esta vez es sobre las ratas: viene un hámster nuevo. RollerCoin presentó a Hamageddon, un hámster de nivel 50 de la tercera generación, y junto con él llega el Dunesday, una semana entera de eventos del 15 al 21 de diciembre. Si las expediciones forman parte de tu juego, presta atención, porque este toca directamente el botín y el tiempo de descanso."
+        },
+        {
+          "type": "h2",
+          "text": "Los números de Hamageddon"
+        },
+        {
+          "type": "p",
+          "text": "Fuerza 100, Vida 90 y Suerte 60. O sea, es un bicho fuerte y resistente, con la suerte a medio camino. Pero lo que llama la atención de verdad son las habilidades nuevas que vienen con él."
+        },
+        {
+          "type": "p",
+          "text": "Para quien juega con Freon hay un detalle más: el anuncio dice que, con el Freon activo y con todo mejorado al máximo, puede llegar a un 1.250% de bono. Fíjate en el \"hasta\": ese es el techo, con todas las mejoras hechas, y el post no explica cuáles son esas mejoras. Así que no cuentes con ese número de entrada."
+        },
+        {
+          "type": "h2",
+          "text": "Lucky Haul: la lotería del botín"
+        },
+        {
+          "type": "p",
+          "text": "Es pasiva y entra cuando la expedición sale bien, al momento de recibir la recompensa. Tú eliges el estilo: 10% de probabilidad de multiplicar el botín por 5, o 1% de probabilidad de multiplicarlo por 45. Cuando se activa, el juego te avisa."
+        },
+        {
+          "type": "p",
+          "text": "Hice la cuenta rapidito y, en promedio, las dos quedan muy parecidas. La diferencia es el perfil: la del 10% paga con más frecuencia y deja el resultado más previsible, la del 1% es esa apuesta que casi nunca sale, pero cuando sale... sale bonito. Quien manda muchas expediciones por día tiende a irle mejor con la del 10%. Ahora, ¿es mejor para todo el mundo? Depende de cuántas ratas tengas funcionando."
+        },
+        {
+          "type": "h2",
+          "text": "Rest Skipper: se acabó la fila de descanso"
+        },
+        {
+          "type": "p",
+          "text": "Esta es su suprema. Después de que recoges la recompensa de una expedición, pone a cero el rest time de varios hámsteres de tu inventario de una vez, empezando por los que todavía tenían más tiempo de espera. Solo para no confundir: el relax time es el tiempo fijo de cada rata en la expedición (lo normal es 24h, y algunas ratas tienen reducción). El rest time es el descanso que se queda contando en las otras ratas después de que terminan la expedición, haya salido bien o no. Es ese reloj el que la suprema pone a cero. El nivel I limpia 3 hámsteres, el nivel II limpia 8 y el nivel III limpia 20, con carga de 20, 30 y 42 puntos. Una vez usada, la carga vuelve a cero."
+        },
+        {
+          "type": "p",
+          "text": "En la práctica, quien tiene un equipo grande de ratas gana mucho con esto, porque vuelve a mandar a todo el mundo a la calle mucho más rápido. El post no explica cómo sube esa carga, así que todavía no se puede saber el ritmo real."
+        },
+        {
+          "type": "h2",
+          "text": "El constructor de habilidades"
+        },
+        {
+          "type": "p",
+          "text": "Los hámsteres de tercera generación ganan un constructor con tres espacios, y en cada uno eliges entre dos opciones. El primero es el Lucky Haul, en la versión del 10% o del 1%. Los otros dos son intercambios: ganas por un lado y pierdes por el otro."
+        },
+        {
+          "type": "ul",
+          "items": [
+            "Segundo espacio: +50% de botín extra pagando un 25% más de descanso, o un 50% menos de descanso pagando un 30% menos de botín extra.",
+            "Tercer espacio: expedición un 30% más corta con un 8% menos de probabilidad de sobrevivir, o un 8% más de probabilidad de sobrevivir con una expedición un 30% más larga."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Aquí no hay receta mágica. Con pocas ratas, mantener supervivencia y botín suele tener más sentido. Con muchas, rotar rápido (menos descanso, expedición más corta) puede rendir más al final del día. Piensa en tu caso antes de montarlo."
+        },
+        {
+          "type": "h2",
+          "text": "Calendario del Dunesday"
+        },
+        {
+          "type": "ul",
+          "items": [
+            "15 al 18 de diciembre: progresión The Spice Must Flow.",
+            "15 al 21 de diciembre: evento de quema Burn It All.",
+            "18 al 20 de diciembre: puzzle No Fear.",
+            "18 al 21 de diciembre: progresión Last-Minute Heroes.",
+            "18 al 21 de diciembre: venta de Hamageddon y la caja Hamageddon Box, que da la posibilidad de sacar otro Hamageddon."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Los eventos empiezan al mediodía de Brasilia (15h UTC), que es el horario de siempre de los lanzamientos de RollerCoin. El anuncio también dice que los mapas Snowlit Avenue y Tousland vuelven con recompensas grandes de expedición."
+        },
+        {
+          "type": "note",
+          "title": "Lo que el anuncio no deja claro",
+          "text": "Precio y moneda de la venta. Las probabilidades de la caja también, pero eso ya es normal. ¿Vendrá caja de freon en el Burn It All?"
+        },
+        {
+          "type": "h2",
+          "text": "Y entonces, ¿vale la pena?"
+        },
+        {
+          "type": "p",
+          "text": "Si las expediciones son una parte importante de tu cuenta, Hamageddon llama la atención, principalmente por el Rest Skipper. Pero calma la ansiedad: espera a que salga el precio y piensa en cuántas ratas tienes de verdad para aprovechar la habilidad. Y si tu foco es la minería, el evento de quema del 15 al 21 puede ser lo más útil de la semana para ti."
+        }
+      ]
+    }
   },
   {
     "slug": "chance-de-sobrevivencia-expedicao",
@@ -168,7 +360,141 @@
         "type": "p",
         "text": "O post fala que vai sair um anúncio separado com a data. Quando sair, a gente atualiza por aqui."
       }
-    ]
+    ],
+    "en": {
+      "title": "New expedition survive chance: who wins and who loses",
+      "description": "The survival formula is going to change. Up to 250 points nothing changes; from 275 to 400 it is a little below today; with 450 it goes above 90%.",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Hey, folks, RK Fox here, bringing you another update! This time it is about the rats' expeditions. RollerCoin announced that it is going to change the formula for the hamsters' survive chance on expeditions. And it is worth reading this calmly, because there are two different comparisons in this story: how the chance goes up within the new formula, and how it compares to what we have today."
+        },
+        {
+          "type": "h2",
+          "text": "What survival depends on"
+        },
+        {
+          "type": "p",
+          "text": "The base chance comes from the sum of your hamster's Strength, Health and Luck. On top of it come the expedition difficulty (the easier ones help, the harder ones hurt), the hamster's skills and the training at the Hamster Academy, which lets you go past the old stat limits. The post does not say how much each of these things weighs."
+        },
+        {
+          "type": "h2",
+          "text": "Within the new formula"
+        },
+        {
+          "type": "p",
+          "text": "In the new formula, the chance keeps going up as you add stats. Up to 250 points it is the same as today (about 66.5% with 250). From 251 to 300 it keeps rising until it reaches 85% with 300 points. From 301 to 450 it keeps rising, more slowly, up to 92% with 450. That is what the announcement calls a gradual increase: the chance grows along the range."
+        },
+        {
+          "type": "h2",
+          "text": "Comparing with today's formula"
+        },
+        {
+          "type": "p",
+          "text": "Today the base chance also goes up with the stats, but it locks at 90%, and you already reach that ceiling with 300 points. Putting them side by side:"
+        },
+        {
+          "type": "ul",
+          "items": [
+            "Up to 250 points: the same, nothing changes.",
+            "275 points: today 77.6%, in the new one 75.7%. Loses about 2 points.",
+            "300 points: today 90%, in the new one 85%. Loses 5 points, the biggest drop in the table.",
+            "325 points: today 90%, in the new one 86.2%. Loses about 4 points.",
+            "350 points: today 90%, in the new one 87.3%. Loses about 3 points.",
+            "400 points: today 90%, in the new one 89.7%. Practically a tie.",
+            "450 points: today 90%, in the new one 92%. Gains 2 points and goes past the old ceiling."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "In other words: the 300-point rat goes up a lot within the new formula, but compared with today it loses a little. Those who have a hamster with up to 250 points can relax. Those who were between 275 and 400 are going to lose a little bit of chance. And those who manage to take the rat up to 450 (with training at the academy, for example) get a base chance that does not exist today."
+        },
+        {
+          "type": "note",
+          "title": "What the announcement does not make clear",
+          "text": "There is no date for when the change goes live (they say they will announce it), the table only brings a few points and does not show the formula for the values in between, and the post does not say how much the expedition difficulty and the skills move the chance. Check in the game when the change arrives."
+        },
+        {
+          "type": "h2",
+          "text": "What I would do now"
+        },
+        {
+          "type": "p",
+          "text": "Take a look at the stat sum of your rats. If your team is all in that 300 to 400 range, count on a little more risk on the hard expeditions and think twice before sending your best hamster on a heavy mission. And if you were already thinking about training one at the academy, aiming for 450 makes more sense now than before."
+        },
+        {
+          "type": "p",
+          "text": "The post says a separate announcement with the date will come out. When it does, we will update it here."
+        }
+      ]
+    },
+    "es": {
+      "title": "Nueva probabilidad de supervivencia en la expedición: quién gana y quién pierde",
+      "description": "La fórmula de supervivencia va a cambiar. Hasta 250 puntos nada cambia; de 275 a 400 queda un poco por debajo de hoy; con 450 pasa del 90%.",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "¡Qué tal, gente, RK Fox por aquí, trayéndoles una novedad más! Esta vez es sobre las expediciones de las ratas. RollerCoin avisó que va a cambiar la fórmula de la probabilidad de supervivencia de los hámsteres en las expediciones. Y aquí conviene leer con calma, porque hay dos comparaciones diferentes en esta historia: cómo sube la probabilidad dentro de la fórmula nueva, y cómo queda frente a lo que tenemos hoy."
+        },
+        {
+          "type": "h2",
+          "text": "De qué depende la supervivencia"
+        },
+        {
+          "type": "p",
+          "text": "La probabilidad base viene de la suma de Fuerza, Vida y Suerte de tu hámster. Encima de ella entran la dificultad de la expedición (las más fáciles ayudan, las más difíciles estorban), las habilidades del hámster y el entrenamiento en la Academia de Hámsteres, que permite pasar los límites antiguos de atributo. El post no dice cuánto pesa cada una de estas cosas."
+        },
+        {
+          "type": "h2",
+          "text": "Dentro de la fórmula nueva"
+        },
+        {
+          "type": "p",
+          "text": "En la fórmula nueva, la probabilidad sigue subiendo a medida que sumas atributos. Hasta 250 puntos es igual a la de hoy (cerca del 66,5% con 250). De 251 a 300 va subiendo hasta llegar al 85% con 300 puntos. De 301 a 450 sigue subiendo, más despacio, hasta el 92% con 450. Eso es lo que el anuncio llama aumento gradual: la probabilidad crece a lo largo del rango."
+        },
+        {
+          "type": "h2",
+          "text": "Comparando con la fórmula de hoy"
+        },
+        {
+          "type": "p",
+          "text": "Hoy la probabilidad base también sube con los atributos, pero se traba en el 90%, y ya llegas a ese techo con 300 puntos. Poniéndolas lado a lado:"
+        },
+        {
+          "type": "ul",
+          "items": [
+            "Hasta 250 puntos: igual, nada cambia.",
+            "275 puntos: hoy 77,6%, en la nueva 75,7%. Pierde cerca de 2 puntos.",
+            "300 puntos: hoy 90%, en la nueva 85%. Pierde 5 puntos, la mayor caída de la tabla.",
+            "325 puntos: hoy 90%, en la nueva 86,2%. Pierde cerca de 4 puntos.",
+            "350 puntos: hoy 90%, en la nueva 87,3%. Pierde cerca de 3 puntos.",
+            "400 puntos: hoy 90%, en la nueva 89,7%. Prácticamente empata.",
+            "450 puntos: hoy 90%, en la nueva 92%. Gana 2 puntos y pasa del techo antiguo."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "O sea: la rata de 300 puntos sube bastante dentro de la fórmula nueva, pero comparada con hoy pierde un poco. Quien tiene un hámster de hasta 250 puntos puede estar tranquilo. Quien estaba entre 275 y 400 va a perder un poquito de probabilidad. Y quien consiga llevar la rata hasta 450 (con entrenamiento en la academia, por ejemplo) pasa a tener una probabilidad base que hoy no existe."
+        },
+        {
+          "type": "note",
+          "title": "Lo que el anuncio no deja claro",
+          "text": "No hay fecha de cuándo entra el cambio (dicen que van a avisar), la tabla solo trae algunos puntos y no muestra la fórmula para los valores intermedios, y el post no dice cuánto mueven la probabilidad la dificultad de la expedición y las habilidades. Compruébalo en el juego cuando llegue el cambio."
+        },
+        {
+          "type": "h2",
+          "text": "Lo que yo haría ahora"
+        },
+        {
+          "type": "p",
+          "text": "Échale un vistazo a la suma de atributos de tus ratas. Si tu equipo está todo en esa franja de 300 a 400, cuenta con un poco más de riesgo en las expediciones difíciles y piénsalo dos veces antes de mandar al mejor hámster a una misión pesada. Y si ya estabas pensando en entrenar alguno en la academia, apuntar a los 450 ahora tiene más sentido que antes."
+        },
+        {
+          "type": "p",
+          "text": "El post dice que saldrá un anuncio aparte con la fecha. Cuando salga, lo actualizamos por aquí."
+        }
+      ]
+    }
   },
   {
     "slug": "novas-faixas-de-liga",
@@ -252,6 +578,166 @@
           }
         ]
       }
-    ]
+    ],
+    "en": {
+      "title": "New league ranges: what changed starting December 8",
+      "description": "Together with the new season, RollerCoin changed the power ranges of almost every league. See who may move up, who may drop and what to do.",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Hey, folks, RK Fox here, bringing you another update! This time it is about the leagues, which changed together with the new season. RollerCoin changed the power ranges of almost all of them. The change has been in effect since December 8 and affects practically everyone from Silver 3 up. And since the league directly affects how much you earn, it is worth understanding what happened."
+        },
+        {
+          "type": "h2",
+          "text": "Who did not change"
+        },
+        {
+          "type": "p",
+          "text": "Bronze 1, 2 and 3 and Silver 1 and 2 stayed exactly as they were. If you are around there, you can carry on."
+        },
+        {
+          "type": "h2",
+          "text": "The new ranges"
+        },
+        {
+          "type": "ul",
+          "items": [
+            "Silver 3: from 250 PH/s up to 800 PH/s (it used to go up to 650 PH/s).",
+            "Gold 1: 800 PH/s to 1.8 EH/s. Gold 2: 1.8 to 6 EH/s. Gold 3: 6 to 20 EH/s.",
+            "Platinum 1: 20 to 60 EH/s. Platinum 2: 60 to 90 EH/s. Platinum 3: 90 to 180 EH/s.",
+            "Diamond 1: 180 to 350 EH/s. Diamond 2: 350 to 800 EH/s. Diamond 3: 800 EH/s to 1.6 ZH/s.",
+            "Titan 1: 1.6 to 2.8 ZH/s. Titan 2: 2.8 to 5 ZH/s. Titan 3: 5 to 24 ZH/s.",
+            "Emerald 1: 24 to 150 ZH/s. Emerald 2: 150 ZH/s to 1 YH/s. Emerald 3: 1 to 100 YH/s.",
+            "Legend: from 100 YH/s (it used to start at 1 YH/s)."
+          ]
+        },
+        {
+          "type": "h2",
+          "text": "Notice the detail"
+        },
+        {
+          "type": "p",
+          "text": "Not everything went up. From Silver 3 to Platinum 1, and from Diamond 2 on, the ranges got wider and higher, so many people who were close to the cap now have more room before moving up. In Platinum 2, Platinum 3 and Diamond 1, however, the limits went down. Example: those who had 95 EH/s were in Platinum 2 and now fall within the Platinum 3 range."
+        },
+        {
+          "type": "p",
+          "text": "According to the announcement, the league adjustment is automatic at the turn of the season, and you only drop a league if the maximum power of your room is below the new minimum of the league you are in. The change takes effect together with the turn of the season, at noon Brasília time (3 PM UTC), the usual time for RollerCoin launches. The post does not explain whether those who now fit in a higher league move up automatically."
+        },
+        {
+          "type": "note",
+          "title": "Heads up: moving up a league is not always good",
+          "text": "The range changed, so the math changes. Sometimes staying at the top of a league yields more than being at the bottom of the next one, because in the upper league you share the reward with much stronger people. Before buying that miner that throws you into the upper league, compare how much you earn in both scenarios."
+        },
+        {
+          "type": "p",
+          "text": "The announcement also mentions an update to the block rewards together with the season, but without any numbers. Keep an eye on that, because it directly affects your farm."
+        },
+        {
+          "type": "h2",
+          "text": "What I would do now"
+        },
+        {
+          "type": "p",
+          "text": "Check which league you ended up in, see how far you are from the cap of your new range and use that to plan your room. The Room Organizer here on the site already has the new caps, and the leagues guide calmly explains how to compare the top of one league with the bottom of the next."
+        },
+        {
+          "type": "links",
+          "items": [
+            {
+              "label": "Leagues guide",
+              "to": "/guias/ligas-do-rollercoin"
+            },
+            {
+              "label": "Room Organizer",
+              "to": "/organizer"
+            },
+            {
+              "label": "Earnings calculator",
+              "to": "/farm"
+            }
+          ]
+        }
+      ]
+    },
+    "es": {
+      "title": "Nuevos rangos de liga: qué cambió a partir del 8 de diciembre",
+      "description": "Junto con la nueva temporada, RollerCoin cambió los rangos de poder de casi todas las ligas. Mira quién puede subir, quién puede bajar y qué hacer.",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "¡Qué tal, gente, RK Fox por aquí, trayéndoles una novedad más! Esta vez es sobre las ligas, que cambiaron junto con la temporada nueva. RollerCoin tocó los rangos de poder de casi todas. El cambio vale desde el 8 de diciembre y afecta prácticamente a todo el mundo de Silver 3 para arriba. Y como la liga influye directamente en cuánto ganas, conviene entender lo que pasó."
+        },
+        {
+          "type": "h2",
+          "text": "Quién no cambió"
+        },
+        {
+          "type": "p",
+          "text": "Bronze 1, 2 y 3 y Silver 1 y 2 quedaron exactamente como estaban. Si estás por ahí, puedes seguir con lo tuyo."
+        },
+        {
+          "type": "h2",
+          "text": "Los rangos nuevos"
+        },
+        {
+          "type": "ul",
+          "items": [
+            "Silver 3: de 250 PH/s hasta 800 PH/s (antes iba hasta 650 PH/s).",
+            "Gold 1: 800 PH/s a 1,8 EH/s. Gold 2: 1,8 a 6 EH/s. Gold 3: 6 a 20 EH/s.",
+            "Platinum 1: 20 a 60 EH/s. Platinum 2: 60 a 90 EH/s. Platinum 3: 90 a 180 EH/s.",
+            "Diamond 1: 180 a 350 EH/s. Diamond 2: 350 a 800 EH/s. Diamond 3: 800 EH/s a 1,6 ZH/s.",
+            "Titan 1: 1,6 a 2,8 ZH/s. Titan 2: 2,8 a 5 ZH/s. Titan 3: 5 a 24 ZH/s.",
+            "Emerald 1: 24 a 150 ZH/s. Emerald 2: 150 ZH/s a 1 YH/s. Emerald 3: 1 a 100 YH/s.",
+            "Legend: a partir de 100 YH/s (antes empezaba en 1 YH/s)."
+          ]
+        },
+        {
+          "type": "h2",
+          "text": "Fíjate en el detalle"
+        },
+        {
+          "type": "p",
+          "text": "No todo subió. De Silver 3 a Platinum 1, y de Diamond 2 en adelante, los rangos quedaron más anchos y más altos, así que mucha gente que estaba cerca del techo ahora tiene más espacio antes de subir. En cambio, en Platinum 2, Platinum 3 y Diamond 1 los límites bajaron. Ejemplo: quien tenía 95 EH/s estaba en Platinum 2 y ahora cae dentro del rango de Platinum 3."
+        },
+        {
+          "type": "p",
+          "text": "Según el anuncio, el ajuste de las ligas es automático en el cambio de temporada, y solo bajas de liga si el poder máximo de tu sala queda por debajo del nuevo mínimo de la liga en la que estás. El cambio entra junto con el cambio de temporada, al mediodía de Brasilia (15h UTC), el horario de siempre de los lanzamientos de RollerCoin. El post no explica si quien pasó a caber en una liga superior sube automáticamente."
+        },
+        {
+          "type": "note",
+          "title": "Ojo: subir de liga no siempre es bueno",
+          "text": "Cambió el rango, cambia la cuenta. A veces quedarse en la cima de una liga rinde más que quedarse en la base de la siguiente, porque en la liga de arriba repartes la recompensa con gente mucho más fuerte. Antes de comprar ese minero que te lanza a la liga de arriba, compara cuánto ganas en los dos escenarios."
+        },
+        {
+          "type": "p",
+          "text": "El anuncio también menciona una actualización en el premio de los bloques junto con la temporada, pero sin ningún número. Estate atento a eso, porque toca directamente tu farm."
+        },
+        {
+          "type": "h2",
+          "text": "Lo que yo haría ahora"
+        },
+        {
+          "type": "p",
+          "text": "Comprueba en qué liga quedaste, mira cuánto te falta para el techo de tu rango nuevo y usa eso para planificar la sala. El Organizador de Sala de este sitio ya tiene los techos nuevos, y la guía de ligas explica con calma cómo comparar la cima de una liga con la base de la siguiente."
+        },
+        {
+          "type": "links",
+          "items": [
+            {
+              "label": "Guía de las ligas",
+              "to": "/guias/ligas-do-rollercoin"
+            },
+            {
+              "label": "Organizador de Sala",
+              "to": "/organizer"
+            },
+            {
+              "label": "Calculadora de ganancias",
+              "to": "/farm"
+            }
+          ]
+        }
+      ]
+    }
   }
 ]

@@ -889,25 +889,6 @@ export const hamsterMeta = (h) => ({
     description: `${h.nome}, hamster de ${h.geracao}ª geração do RollerCoin. Vida ${h.vida}, Força ${h.forca}, Sorte ${h.sorte}. ${h.resumo}`.slice(0, 300),
 });
 
-// Normaliza um caminho ("/farm/" -> "/farm").
-export const normalizePath = (p) => {
-    if (!p) return '/';
-    const clean = p.replace(/\/+$/, '');
-    return clean === '' ? '/' : clean;
-};
-
-// Título e descrição de uma rota (usado para atualizar o <head> no navegador).
-export const findMeta = (path, news = [], hamsters = []) => {
-    const p = normalizePath(path);
-    if (p === '/') return home;
-    if (p === '/room-organizer') return tools.find((t) => t.path === '/organizer');
-    const all = [...tools, ...pages, guidesIndex, ...guides, newsIndex];
-    const hit = all.find((x) => x.path === p);
-    if (hit) return hit;
-    if (p === hamstersIndex.path) return hamstersIndex;
-    const h = hamsters.find((x) => `/hamsters/${x.slug}` === p);
-    if (h) return hamsterMeta(h);
-    const n = news.find((x) => `/novidades/${x.slug}` === p);
-    if (n) return { title: `${n.title} | RK FOX`, description: n.description };
-    return null;
-};
+// Título e descrição de uma notícia e da página do Passe de Evento.
+export const newsPostMeta = (n) => ({ title: `${n.title} | RK FOX`, description: n.description });
+export const eventMeta = { title: 'Passe de Evento | RK FOX', description: SITE.defaultDescription, heading: 'Passe de Evento' };

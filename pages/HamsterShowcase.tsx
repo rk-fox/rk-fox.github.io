@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import { Link, t } from '../components/i18n';
 import { Search, AlertTriangle, ArrowLeft, Sparkles, Layers, Wrench } from 'lucide-react';
-import { HAMSTERS, SETS, GLOSSARIO, GERACOES, HamsterInfo, setsOf, totalStats, hamsterBySlug, CREDITO_IMAGENS } from '../utils/hamsters';
+import { hamsterData, HamsterInfo, setsOf, totalStats, hamsterBySlug } from '../utils/hamsters';
 import { NotFound } from './ContentPages';
 
 const card = 'bg-white dark:bg-dark-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm';
@@ -10,7 +11,8 @@ const corGeracao: Record<number, string> = {
     2: 'from-sky-400 to-indigo-500',
     3: 'from-fuchsia-500 to-purple-600',
 };
-const nomeTipo = (tipo: string) => GLOSSARIO.find((g) => g.tipo === tipo)?.nome || tipo;
+const nomeTipo = (tipo: string) => hamsterData().glossario.find((g) => g.tipo === tipo)?.nome || tipo;
+const geracaoLabel = (n: number) => t('{n}ª geração', { n });
 
 // Imagem oficial do hamster (servida pela própria RollerCoin). Se não houver imagem
 // ou ela não carregar, fica o quadrado colorido com as iniciais.
@@ -26,8 +28,8 @@ const Avatar: React.FC<{ h: HamsterInfo; grande?: boolean }> = ({ h, grande }) =
             {h.imagem && !falhou && (
                 <img
                     src={h.imagem}
-                    alt={`Imagem do hamster ${h.nome}`}
-                    title={CREDITO_IMAGENS.credito}
+                    alt={t('Imagem do hamster {nome}', { nome: h.nome })}
+                    title={hamsterData().imagens.credito}
                     loading="lazy"
                     decoding="async"
                     referrerPolicy="no-referrer"
@@ -43,11 +45,11 @@ const Avatar: React.FC<{ h: HamsterInfo; grande?: boolean }> = ({ h, grande }) =
 
 const Credito: React.FC = () => (
     <p className="text-xs text-slate-400 dark:text-slate-500">
-        {CREDITO_IMAGENS.credito}, do{' '}
-        <a href={CREDITO_IMAGENS.fonte} target="_blank" rel="noopener noreferrer" className="underline hover:text-amber-500">
-            Bestiário oficial
+        {hamsterData().imagens.credito}, {t('do')}{' '}
+        <a href={hamsterData().imagens.fonte} target="_blank" rel="noopener noreferrer" className="underline hover:text-amber-500">
+            {t('Bestiário oficial')}
         </a>
-        . Os hamsters sem imagem oficial publicada aparecem com as iniciais.
+        . {t('Os hamsters sem imagem oficial publicada aparecem com as iniciais.')}
     </p>
 );
 
@@ -66,9 +68,9 @@ const BarraStat: React.FC<{ nome: string; valor: number; max?: number; cor: stri
 
 const Stats: React.FC<{ h: HamsterInfo }> = ({ h }) => (
     <div className="space-y-1">
-        <BarraStat nome="Vida" valor={h.vida} max={h.max?.vida} cor="bg-rose-500" />
-        <BarraStat nome="Força" valor={h.forca} max={h.max?.forca} cor="bg-amber-500" />
-        <BarraStat nome="Sorte" valor={h.sorte} max={h.max?.sorte} cor="bg-emerald-500" />
+        <BarraStat nome={t('Vida')} valor={h.vida} max={h.max?.vida} cor="bg-rose-500" />
+        <BarraStat nome={t('Força')} valor={h.forca} max={h.max?.forca} cor="bg-amber-500" />
+        <BarraStat nome={t('Sorte')} valor={h.sorte} max={h.max?.sorte} cor="bg-emerald-500" />
     </div>
 );
 
@@ -80,6 +82,7 @@ export const HamsterShowcase: React.FC = () => {
     const [setId, setSetId] = useState('');
     const [ordem, setOrdem] = useState<Ordem>('soma');
 
+    const { hamsters: HAMSTERS, sets: SETS, glossario: GLOSSARIO, geracoes: GERACOES } = hamsterData();
     const lista = useMemo(() => {
         const q = busca.trim().toLowerCase();
         return HAMSTERS.filter((h) => !geracao || h.geracao === geracao)
@@ -96,23 +99,23 @@ export const HamsterShowcase: React.FC = () => {
                 if (ordem === 'soma') return totalStats(b) - totalStats(a);
                 return b[ordem] - a[ordem];
             });
-    }, [busca, geracao, setId, ordem]);
+    }, [busca, geracao, setId, ordem, HAMSTERS]);
 
     const input = 'px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm';
 
     return (
         <div className="max-w-6xl mx-auto space-y-8">
             <div className="text-center space-y-3">
-                <h1 className="font-display text-3xl md:text-4xl font-black text-slate-900 dark:text-white">Vitrine de Hamsters do RollerCoin</h1>
+                <h1 className="font-display text-3xl md:text-4xl font-black text-slate-900 dark:text-white">{t('Vitrine de Hamsters do RollerCoin')}</h1>
                 <p className="text-slate-600 dark:text-slate-300 max-w-2xl mx-auto">
-                    Todos os {HAMSTERS.length} hamsters de expedição lançados até agora, com atributos, habilidades explicadas em português e os sets de cada um.
+                    {t('Todos os {n} hamsters de expedição lançados até agora, com atributos, habilidades explicadas em português e os sets de cada um.', { n: HAMSTERS.length })}
                 </p>
                 <div className="flex flex-wrap justify-center gap-2">
                     <a href="#sets" className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-sm">
-                        <Layers size={16} /> Sets
+                        <Layers size={16} /> {t('Sets')}
                     </a>
                     <a href="#glossario" className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-sm">
-                        <Sparkles size={16} /> O que cada habilidade faz
+                        <Sparkles size={16} /> {t('O que cada habilidade faz')}
                     </a>
                 </div>
                 <Credito />
@@ -120,23 +123,23 @@ export const HamsterShowcase: React.FC = () => {
 
             <div className={`${card} p-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4`}>
                 <label className="text-xs font-bold text-slate-600 dark:text-slate-300 relative">
-                    Buscar
+                    {t('Buscar')}
                     <Search size={14} className="absolute left-3 top-[34px] text-slate-400" />
-                    <input className={`${input} w-full mt-1 pl-8`} placeholder="Nome ou habilidade" value={busca} onChange={(e) => setBusca(e.target.value)} />
+                    <input className={`${input} w-full mt-1 pl-8`} placeholder={t('Nome ou habilidade')} value={busca} onChange={(e) => setBusca(e.target.value)} />
                 </label>
                 <label className="text-xs font-bold text-slate-600 dark:text-slate-300">
-                    Geração
+                    {t('Geração')}
                     <select className={`${input} w-full mt-1`} value={geracao} onChange={(e) => setGeracao(parseInt(e.target.value, 10))}>
-                        <option value={0}>Todas</option>
-                        <option value={1}>1ª geração</option>
-                        <option value={2}>2ª geração</option>
-                        <option value={3}>3ª geração</option>
+                        <option value={0}>{t('Todas')}</option>
+                        <option value={1}>{geracaoLabel(1)}</option>
+                        <option value={2}>{geracaoLabel(2)}</option>
+                        <option value={3}>{geracaoLabel(3)}</option>
                     </select>
                 </label>
                 <label className="text-xs font-bold text-slate-600 dark:text-slate-300">
-                    Set
+                    {t('Set')}
                     <select className={`${input} w-full mt-1`} value={setId} onChange={(e) => setSetId(e.target.value)}>
-                        <option value="">Todos</option>
+                        <option value="">{t('Todos')}</option>
                         {SETS.map((s) => (
                             <option key={s.id} value={s.id}>
                                 {s.nome}
@@ -145,18 +148,18 @@ export const HamsterShowcase: React.FC = () => {
                     </select>
                 </label>
                 <label className="text-xs font-bold text-slate-600 dark:text-slate-300">
-                    Ordenar por
+                    {t('Ordenar por')}
                     <select className={`${input} w-full mt-1`} value={ordem} onChange={(e) => setOrdem(e.target.value as Ordem)}>
-                        <option value="soma">Soma dos atributos</option>
-                        <option value="vida">Vida</option>
-                        <option value="forca">Força</option>
-                        <option value="sorte">Sorte</option>
-                        <option value="nome">Nome</option>
+                        <option value="soma">{t('Soma dos atributos')}</option>
+                        <option value="vida">{t('Vida')}</option>
+                        <option value="forca">{t('Força')}</option>
+                        <option value="sorte">{t('Sorte')}</option>
+                        <option value="nome">{t('Nome')}</option>
                     </select>
                 </label>
             </div>
 
-            <p className="text-sm text-slate-500 dark:text-slate-400 -mt-4">{lista.length} hamsters</p>
+            <p className="text-sm text-slate-500 dark:text-slate-400 -mt-4">{t('{n} hamsters', { n: lista.length })}</p>
 
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {lista.map((h) => (
@@ -166,7 +169,7 @@ export const HamsterShowcase: React.FC = () => {
                             <div className="min-w-0">
                                 <p className="font-display font-bold text-slate-900 dark:text-white truncate">{h.nome}</p>
                                 <p className="text-xs text-slate-500">
-                                    {h.geracao}ª geração · soma {totalStats(h)}
+                                    {geracaoLabel(h.geracao)} · {t('soma')} {totalStats(h)}
                                 </p>
                             </div>
                         </div>
@@ -177,10 +180,10 @@ export const HamsterShowcase: React.FC = () => {
                                     <b>{nomeTipo(x.tipo)}</b> {x.valor !== x.tipo ? x.valor : ''}
                                 </li>
                             ))}
-                            {h.construtor && <li><b>Construtor de Habilidades</b> com 3 espaços</li>}
+                            {h.construtor && <li><b>{t('Construtor de Habilidades')}</b> {t('com 3 espaços')}</li>}
                             {h.ultimate && (
                                 <li>
-                                    <b>Suprema:</b> {h.ultimate.nome}
+                                    <b>{t('Suprema:')}</b> {h.ultimate.nome}
                                 </li>
                             )}
                         </ul>
@@ -198,9 +201,9 @@ export const HamsterShowcase: React.FC = () => {
             </div>
 
             <section id="sets" className="space-y-4 scroll-mt-24">
-                <h2 className="font-display text-2xl font-black text-slate-900 dark:text-white">Sets de hamsters</h2>
+                <h2 className="font-display text-2xl font-black text-slate-900 dark:text-white">{t('Sets de hamsters')}</h2>
                 <p className="text-slate-600 dark:text-slate-300 text-sm">
-                    Ter hamsters diferentes do mesmo set ativa um bônus para todos os membros. Com 2 membros o set fica no nível 1; com os 3, no nível 2. O bônus vale para os hamsters do set, e nenhum bônus percentual passa de 80% por hamster.
+                    {t('Ter hamsters diferentes do mesmo set ativa um bônus para todos os membros. Com 2 membros o set fica no nível 1; com os 3, no nível 2. O bônus vale para os hamsters do set, e nenhum bônus percentual passa de 80% por hamster.')}
                 </p>
                 <div className="grid gap-4 md:grid-cols-2">
                     {SETS.map((s) => (
@@ -219,7 +222,7 @@ export const HamsterShowcase: React.FC = () => {
                             <ul className="text-sm text-slate-600 dark:text-slate-300 space-y-1">
                                 {s.niveis.map((n, i) => (
                                     <li key={i}>
-                                        <b>Nível {i + 1} ({n.qtd} membros):</b> {n.texto}
+                                        <b>{t('Nível {nivel} ({qtd} membros):', { nivel: i + 1, qtd: n.qtd })}</b> {n.texto}
                                     </li>
                                 ))}
                             </ul>
@@ -230,7 +233,7 @@ export const HamsterShowcase: React.FC = () => {
             </section>
 
             <section id="glossario" className="space-y-4 scroll-mt-24">
-                <h2 className="font-display text-2xl font-black text-slate-900 dark:text-white">O que cada habilidade faz</h2>
+                <h2 className="font-display text-2xl font-black text-slate-900 dark:text-white">{t('O que cada habilidade faz')}</h2>
                 <div className="grid gap-3 md:grid-cols-2">
                     {GLOSSARIO.map((g) => (
                         <div key={g.tipo} className={`${card} p-4`}>
@@ -240,7 +243,7 @@ export const HamsterShowcase: React.FC = () => {
                     ))}
                 </div>
                 <div className={`${card} p-4 space-y-1`}>
-                    <p className="font-bold text-slate-900 dark:text-white">As três gerações</p>
+                    <p className="font-bold text-slate-900 dark:text-white">{t('As três gerações')}</p>
                     {Object.entries(GERACOES).map(([k, v]) => (
                         <p key={k} className="text-sm text-slate-600 dark:text-slate-300">
                             {v}
@@ -262,6 +265,8 @@ const Aviso: React.FC<{ texto: string }> = ({ texto }) => (
 export const HamsterDetail: React.FC = () => {
     const { slug } = useParams();
     const h = slug ? hamsterBySlug(slug) : undefined;
+    const HAMSTERS = hamsterData().hamsters;
+    const CREDITO_IMAGENS = hamsterData().imagens;
     if (!h) return <NotFound />;
     const sets = setsOf(h.slug);
     const idx = HAMSTERS.findIndex((x) => x.slug === h.slug);
@@ -271,14 +276,14 @@ export const HamsterDetail: React.FC = () => {
     return (
         <article className="max-w-3xl mx-auto space-y-6">
             <Link to="/hamsters" className="inline-flex items-center gap-1 text-sm font-semibold text-amber-600 dark:text-amber-400 hover:underline">
-                <ArrowLeft size={16} /> Todos os hamsters
+                <ArrowLeft size={16} /> {t('Todos os hamsters')}
             </Link>
             <div className="flex items-center gap-4">
                 <Avatar key={h.slug} h={h} grande />
                 <div>
                     <h1 className="font-display text-3xl md:text-4xl font-black text-slate-900 dark:text-white">{h.nome}</h1>
                     <p className="text-slate-500 dark:text-slate-400">
-                        {h.geracao}ª geração · soma dos atributos {totalStats(h)}
+                        {geracaoLabel(h.geracao)} · {t('soma dos atributos')} {totalStats(h)}
                     </p>
                 </div>
             </div>
@@ -287,20 +292,20 @@ export const HamsterDetail: React.FC = () => {
                 <p className="text-xs text-slate-400 dark:text-slate-500">
                     {CREDITO_IMAGENS.credito}.{' '}
                     <a href={CREDITO_IMAGENS.fonte} target="_blank" rel="noopener noreferrer" className="underline hover:text-amber-500">
-                        Ver no Bestiário oficial
+                        {t('Ver no Bestiário oficial')}
                     </a>
                 </p>
             )}
 
             <div className={`${card} p-4 space-y-2`}>
-                <h2 className="font-bold text-slate-900 dark:text-white">Atributos</h2>
+                <h2 className="font-bold text-slate-900 dark:text-white">{t('Atributos')}</h2>
                 <Stats h={h} />
-                {h.max && <p className="text-xs text-slate-500">O segundo número é o máximo que o atributo alcança com treino.</p>}
+                {h.max && <p className="text-xs text-slate-500">{t('O segundo número é o máximo que o atributo alcança com treino.')}</p>}
             </div>
 
             {h.habilidades.length > 0 && (
                 <div className={`${card} p-4 space-y-3`}>
-                    <h2 className="font-bold text-slate-900 dark:text-white">Habilidades</h2>
+                    <h2 className="font-bold text-slate-900 dark:text-white">{t('Habilidades')}</h2>
                     {h.habilidades.map((x, i) => (
                         <div key={i}>
                             <p className="font-semibold text-slate-800 dark:text-slate-100">
@@ -315,12 +320,12 @@ export const HamsterDetail: React.FC = () => {
             {h.construtor && (
                 <div className={`${card} p-4 space-y-3`}>
                     <h2 className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                        <Wrench size={18} /> Construtor de Habilidades
+                        <Wrench size={18} /> {t('Construtor de Habilidades')}
                     </h2>
-                    <p className="text-sm text-slate-600 dark:text-slate-300">Em cada espaço você escolhe uma das duas opções. A troca só pode ser feita com o hamster parado.</p>
+                    <p className="text-sm text-slate-600 dark:text-slate-300">{t('Em cada espaço você escolhe uma das duas opções. A troca só pode ser feita com o hamster parado.')}</p>
                     {h.construtor.map((s) => (
                         <div key={s.espaco}>
-                            <p className="font-semibold text-slate-800 dark:text-slate-100">Espaço {s.espaco}</p>
+                            <p className="font-semibold text-slate-800 dark:text-slate-100">{t('Espaço {n}', { n: s.espaco })}</p>
                             <ul className="list-disc pl-5 text-sm text-slate-600 dark:text-slate-300">
                                 {s.opcoes.map((o, i) => (
                                     <li key={i}>{o.texto}</li>
@@ -334,9 +339,9 @@ export const HamsterDetail: React.FC = () => {
             {h.ultimate && (
                 <div className={`${card} p-4 space-y-1`}>
                     <h2 className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                        <Sparkles size={18} /> Habilidade Suprema: {h.ultimate.nome}
+                        <Sparkles size={18} /> {t('Habilidade Suprema:')} {h.ultimate.nome}
                     </h2>
-                    {h.ultimate.carga ? <p className="text-xs text-slate-500">Carga necessária: {h.ultimate.carga} pontos (cerca de 1 ponto por hora de expedição).</p> : null}
+                    {h.ultimate.carga ? <p className="text-xs text-slate-500">{t('Carga necessária: {n} pontos (cerca de 1 ponto por hora de expedição).', { n: h.ultimate.carga })}</p> : null}
                     <p className="text-sm text-slate-600 dark:text-slate-300">{h.ultimate.texto}</p>
                 </div>
             )}
@@ -347,7 +352,7 @@ export const HamsterDetail: React.FC = () => {
                         <Layers size={18} /> {s.nome}
                     </h2>
                     <p className="text-sm text-slate-600 dark:text-slate-300">
-                        Membros:{' '}
+                        {t('Membros:')}{' '}
                         {s.membros.map((m, i) => (
                             <React.Fragment key={m}>
                                 {i > 0 && ', '}
@@ -364,7 +369,7 @@ export const HamsterDetail: React.FC = () => {
                     <ul className="text-sm text-slate-600 dark:text-slate-300 space-y-1">
                         {s.niveis.map((n, i) => (
                             <li key={i}>
-                                <b>Nível {i + 1} ({n.qtd} membros):</b> {n.texto}
+                                <b>{t('Nível {nivel} ({qtd} membros):', { nivel: i + 1, qtd: n.qtd })}</b> {n.texto}
                             </li>
                         ))}
                     </ul>
@@ -373,13 +378,13 @@ export const HamsterDetail: React.FC = () => {
             ))}
 
             <div className={`${card} p-4 space-y-1`}>
-                <h2 className="font-bold text-slate-900 dark:text-white">Como conseguir</h2>
+                <h2 className="font-bold text-slate-900 dark:text-white">{t('Como conseguir')}</h2>
                 <p className="text-sm text-slate-600 dark:text-slate-300">{h.origem}</p>
             </div>
 
             {h.aviso && (
                 <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-900/20 border border-amber-300 dark:border-amber-700">
-                    <Aviso texto={`Ainda não confirmado: ${h.aviso}`} />
+                    <Aviso texto={`${t('Ainda não confirmado:')} ${h.aviso}`} />
                 </div>
             )}
 
@@ -388,7 +393,7 @@ export const HamsterDetail: React.FC = () => {
                     ← {anterior.nome}
                 </Link>
                 <Link to="/hamsters" className="text-slate-600 dark:text-slate-300 hover:underline">
-                    Todos os hamsters
+                    {t('Todos os hamsters')}
                 </Link>
                 <Link to={`/hamsters/${proximo.slug}`} className="text-amber-600 dark:text-amber-400 hover:underline">
                     {proximo.nome} →

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { t, decSep, locale } from '../components/i18n';
 import { Calculator, Award, Wallet, RefreshCw, Zap } from 'lucide-react';
 
 interface CryptoPrice {
@@ -79,10 +80,10 @@ export const FarmCalc: React.FC = () => {
     const ligaMoedasMap: any = { "68af01ce48490927df92d687": moedasb1, "68af01ce48490927df92d686": moedasb2, "68af01ce48490927df92d685": moedasb3, "68af01ce48490927df92d684": moedasp1, "68af01ce48490927df92d683": moedasp2, "68af01ce48490927df92d682": moedasp3, "68af01ce48490927df92d681": moedaso1, "68af01ce48490927df92d680": moedaso2, "68af01ce48490927df92d67f": moedaso2, "68af01ce48490927df92d67e": moedaspl1, "68af01ce48490927df92d67d": moedaspl1, "68af01ce48490927df92d67c": moedaspl1, "68af01ce48490927df92d67b": moedasd, "68af01ce48490927df92d67a": moedasd, "68af01ce48490927df92d679": moedasd };
 
     const formatPower = (value: number) => {
-        if (value >= 1e9) return (value / 1e9).toFixed(3).replace('.', ',') + ' EH/s';
-        if (value >= 1e6) return (value / 1e6).toFixed(3).replace('.', ',') + ' PH/s';
-        if (value >= 1e3) return (value / 1e3).toFixed(3).replace('.', ',') + ' TH/s';
-        return value.toFixed(3).replace('.', ',') + ' GH/s';
+        if (value >= 1e9) return (value / 1e9).toFixed(3).replace('.', decSep()) + ' EH/s';
+        if (value >= 1e6) return (value / 1e6).toFixed(3).replace('.', decSep()) + ' PH/s';
+        if (value >= 1e3) return (value / 1e3).toFixed(3).replace('.', decSep()) + ' TH/s';
+        return value.toFixed(3).replace('.', decSep()) + ' GH/s';
     };
 
     const handleCalculate = async () => {
@@ -163,7 +164,7 @@ export const FarmCalc: React.FC = () => {
 
         } catch (e) {
             console.error(e);
-            alert("Erro ao calcular farm. Verifique o link e tente novamente.");
+            alert(t("Erro ao calcular farm. Verifique o link e tente novamente."));
         } finally {
             setLoading(false);
         }
@@ -189,7 +190,7 @@ export const FarmCalc: React.FC = () => {
             if (!["RLT", "RST", "HMT", "ALGO", "USDT"].includes(item.moeda)) {
                 if (minimo > 0 && fblk > 0 && tempoSec > 0) {
                     const dias = ((minimo / fblk) * (tempoSec / 60)) / 1440;
-                    withdraw = `${dias.toFixed(2).replace('.', ',')} dias`;
+                    withdraw = t('{n} dias', { n: dias.toFixed(2).replace('.', decSep()) });
                     rawWithdrawDays = dias;
                 } else {
                     withdraw = "-";
@@ -211,9 +212,9 @@ export const FarmCalc: React.FC = () => {
                 usdBlock: pricesForMoeda ? (fblk * pricesForMoeda.usd).toLocaleString('en-US', { style: 'currency', currency: 'USD' }) : undefined,
                 usdDay: pricesForMoeda ? (fdia * pricesForMoeda.usd).toLocaleString('en-US', { style: 'currency', currency: 'USD' }) : undefined,
                 usdMonth: pricesForMoeda ? (fmes * pricesForMoeda.usd).toLocaleString('en-US', { style: 'currency', currency: 'USD' }) : undefined,
-                fiatBlock: pricesForMoeda ? (fblk * pricesForMoeda.brl).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : undefined,
-                fiatDay: pricesForMoeda ? (fdia * pricesForMoeda.brl).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : undefined,
-                fiatMonth: pricesForMoeda ? (fmes * pricesForMoeda.brl).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : undefined,
+                fiatBlock: pricesForMoeda ? (fblk * pricesForMoeda.brl).toLocaleString(locale(), { style: 'currency', currency: 'BRL' }) : undefined,
+                fiatDay: pricesForMoeda ? (fdia * pricesForMoeda.brl).toLocaleString(locale(), { style: 'currency', currency: 'BRL' }) : undefined,
+                fiatMonth: pricesForMoeda ? (fmes * pricesForMoeda.brl).toLocaleString(locale(), { style: 'currency', currency: 'BRL' }) : undefined,
                 rawUsdDay,
                 rawWithdrawDays,
             };
@@ -251,22 +252,22 @@ export const FarmCalc: React.FC = () => {
     return (
         <div className="space-y-8 animate-fade-in max-w-7xl mx-auto px-4 pb-20">
             <div className="text-center mb-12">
-                <h2 className="font-display text-4xl font-black text-slate-800 dark:text-white uppercase tracking-tighter">Calculadora de Farm</h2>
-                <p className="text-slate-500 dark:text-slate-400 max-w-md mx-auto">Estime seus rendimentos reais com base no seu poder e na rede RollerCoin</p>
+                <h2 className="font-display text-4xl font-black text-slate-800 dark:text-white uppercase tracking-tighter">{t('Calculadora de Farm')}</h2>
+                <p className="text-slate-500 dark:text-slate-400 max-w-md mx-auto">{t('Estime seus rendimentos reais com base no seu poder e na rede RollerCoin')}</p>
             </div>
 
             {/* Input Section */}
             <div className="bg-white dark:bg-dark-800 p-6 md:p-8 rounded-3xl shadow-xl border border-slate-200 dark:border-slate-700">
                 <div className="flex flex-col md:flex-row gap-4 items-end">
                     <div className="flex-grow w-full">
-                        <label className="block text-xs font-black uppercase tracking-wider text-slate-500 mb-2 px-1 text-left">Link do Perfil RollerCoin</label>
+                        <label className="block text-xs font-black uppercase tracking-wider text-slate-500 mb-2 px-1 text-left">{t('Link do Perfil RollerCoin')}</label>
                         <input
                             type="text"
                             value={profileLink}
                             onChange={(e) => setProfileLink(e.target.value)}
                             onKeyDown={(e) => e.key === 'Enter' && handleCalculate()}
                             className="w-full px-4 py-4 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-blue-500 outline-none transition-all dark:text-white font-bold"
-                            placeholder="https://rollercoin.com/p/..."
+                            placeholder={t('https://rollercoin.com/p/...')}
                         />
                     </div>
                     <button
@@ -274,7 +275,7 @@ export const FarmCalc: React.FC = () => {
                         disabled={loading || !profileLink}
                         className="w-full md:w-auto px-10 py-4 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-black uppercase tracking-widest rounded-2xl transition-all shadow-lg shadow-blue-500/20 flex items-center justify-center gap-2 h-[58px]"
                     >
-                        {loading ? <RefreshCw size={20} className="animate-spin" /> : <><Calculator size={20} /> CALCULAR</>}
+                        {loading ? <RefreshCw size={20} className="animate-spin" /> : <><Calculator size={20} /> {t('CALCULAR')}</>}
                     </button>
                 </div>
             </div>
@@ -288,7 +289,7 @@ export const FarmCalc: React.FC = () => {
                                 <img src={`https://avatars.rollercoin.com/static/avatars/thumbnails/50/${profileData.avatar_id}.png`} className="w-full h-full object-cover" alt="" />
                             </div>
                             <div>
-                                <p className="text-[10px] text-slate-400 uppercase font-black">Jogador</p>
+                                <p className="text-[10px] text-slate-400 uppercase font-black">{t('Jogador')}</p>
                                 <p className="font-display font-black text-xl dark:text-white uppercase leading-tight">{profileData.name}</p>
                             </div>
                         </div>
@@ -297,7 +298,7 @@ export const FarmCalc: React.FC = () => {
                                 <Award size={24} />
                             </div>
                             <div>
-                                <p className="text-[10px] text-slate-400 uppercase font-black">Liga Atual</p>
+                                <p className="text-[10px] text-slate-400 uppercase font-black">{t('Liga Atual')}</p>
                                 <p className="font-display font-black text-xl dark:text-white uppercase leading-tight">{profileData.league.title.en}</p>
                             </div>
                         </div>
@@ -306,7 +307,7 @@ export const FarmCalc: React.FC = () => {
                                 <Zap size={24} />
                             </div>
                             <div>
-                                <p className="text-[10px] text-slate-400 uppercase font-black">Poder Total</p>
+                                <p className="text-[10px] text-slate-400 uppercase font-black">{t('Poder Total')}</p>
                                 <p className="font-display font-black text-xl dark:text-white uppercase leading-tight">{formatPower(userPower)}</p>
                             </div>
                         </div>
@@ -316,7 +317,7 @@ export const FarmCalc: React.FC = () => {
                     <div className="bg-white dark:bg-dark-800 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
                         <div className="bg-blue-600 px-6 md:px-8 py-4 flex items-center justify-between gap-4">
                             <h3 className="text-white font-black uppercase tracking-widest text-sm flex items-center gap-2">
-                                <Wallet size={18} className="text-blue-200" /> Rendimentos Estimados
+                                <Wallet size={18} className="text-blue-200" /> {t('Rendimentos Estimados')}
                             </h3>
 
                             <div className="flex items-center gap-3">
@@ -328,14 +329,14 @@ export const FarmCalc: React.FC = () => {
                                             ? 'bg-emerald-500 text-white border-emerald-400 shadow-emerald-950/20'
                                             : 'bg-white/15 hover:bg-white/25 text-white border-white/20'
                                         }`}
-                                    title={force10Min ? 'Modo Ativo: Bloco fixado em 10:00 min. Clique para usar tempo real.' : 'Clique para fixar o tempo de bloco em 10:00 min.'}
+                                    title={force10Min ? t('Modo Ativo: Bloco fixado em 10:00 min. Clique para usar tempo real.') : t('Clique para fixar o tempo de bloco em 10:00 min.')}
                                 >
                                     <div className={`w-7 h-4 rounded-full p-0.5 transition-colors flex items-center ${force10Min ? 'bg-white' : 'bg-black/40'
                                         }`}>
                                         <div className={`w-3 h-3 rounded-full transition-transform transform shadow-xs ${force10Min ? 'translate-x-3 bg-emerald-600' : 'translate-x-0 bg-white'
                                             }`} />
                                     </div>
-                                    <span className="whitespace-nowrap">Forçar Bloco em 10 min</span>
+                                    <span className="whitespace-nowrap">{t('Forçar Bloco em 10 min')}</span>
                                 </button>
                             </div>
                         </div>
@@ -343,17 +344,17 @@ export const FarmCalc: React.FC = () => {
                             <table className="w-full text-left border-collapse">
                                 <thead>
                                     <tr className="bg-slate-50 dark:bg-slate-900/50 border-b border-slate-100 dark:border-slate-800 text-[10px] font-black uppercase text-slate-500 dark:text-slate-400 tracking-wider">
-                                        <th className="px-8 py-4 border-r border-slate-100 dark:border-slate-800" rowSpan={2}>Token</th>
-                                        <th className="hidden md:table-cell px-8 py-4 text-center border-r border-slate-100 dark:border-slate-800" rowSpan={2}>Tempo</th>
-                                        <th className="hidden md:table-cell px-8 py-4 text-center border-r border-slate-100 dark:border-slate-800" rowSpan={2}>Bloco</th>
-                                        <th className="hidden md:table-cell px-8 py-2 text-center border-b border-slate-100 dark:border-slate-800 bg-slate-100/30 dark:bg-slate-800/20" colSpan={3}>Seu Ganho</th>
-                                        <th className="md:hidden px-8 py-2 text-center border-b border-slate-100 dark:border-slate-800 bg-slate-100/30 dark:bg-slate-800/20" colSpan={1}>Seu Ganho</th>
-                                        <th className="px-8 py-4 text-center" rowSpan={2}>Saque em</th>
+                                        <th className="px-8 py-4 border-r border-slate-100 dark:border-slate-800" rowSpan={2}>{t('Token')}</th>
+                                        <th className="hidden md:table-cell px-8 py-4 text-center border-r border-slate-100 dark:border-slate-800" rowSpan={2}>{t('Tempo')}</th>
+                                        <th className="hidden md:table-cell px-8 py-4 text-center border-r border-slate-100 dark:border-slate-800" rowSpan={2}>{t('Bloco')}</th>
+                                        <th className="hidden md:table-cell px-8 py-2 text-center border-b border-slate-100 dark:border-slate-800 bg-slate-100/30 dark:bg-slate-800/20" colSpan={3}>{t('Seu Ganho')}</th>
+                                        <th className="md:hidden px-8 py-2 text-center border-b border-slate-100 dark:border-slate-800 bg-slate-100/30 dark:bg-slate-800/20" colSpan={1}>{t('Seu Ganho')}</th>
+                                        <th className="px-8 py-4 text-center" rowSpan={2}>{t('Saque em')}</th>
                                     </tr>
                                     <tr className="bg-slate-50 dark:bg-slate-900/50 border-b border-slate-100 dark:border-slate-800 text-[10px] font-black uppercase text-slate-500 dark:text-slate-400 tracking-wider">
-                                        <th className="hidden md:table-cell px-8 py-2 text-center border-r border-slate-100 dark:border-slate-800 min-w-[140px]">Por Bloco</th>
-                                        <th className="px-8 py-2 text-center border-r border-slate-100 dark:border-slate-800 min-w-[140px]">Por Dia</th>
-                                        <th className="hidden md:table-cell px-8 py-2 text-center border-r border-slate-100 dark:border-slate-800 min-w-[140px]">Por Mês</th>
+                                        <th className="hidden md:table-cell px-8 py-2 text-center border-r border-slate-100 dark:border-slate-800 min-w-[140px]">{t('Por Bloco')}</th>
+                                        <th className="px-8 py-2 text-center border-r border-slate-100 dark:border-slate-800 min-w-[140px]">{t('Por Dia')}</th>
+                                        <th className="hidden md:table-cell px-8 py-2 text-center border-r border-slate-100 dark:border-slate-800 min-w-[140px]">{t('Por Mês')}</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">

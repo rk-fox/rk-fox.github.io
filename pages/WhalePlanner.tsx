@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { t, decSep } from '../components/i18n';
 import { Search, Info, TrendingDown, TrendingUp, Zap, Award, LayoutGrid, RefreshCw, Trophy, X } from 'lucide-react';
 import { useSheetDatabase, isMinerSellable } from '../utils/sheetDatabase';
 
@@ -76,10 +77,10 @@ export const WhalePlanner: React.FC = () => {
     const convertPower = (value: number) => {
         const absValue = Math.abs(value);
         const sign = value < 0 ? '-' : '';
-        if (absValue >= 1e9) return sign + (absValue / 1e9).toFixed(3).replace('.', ',') + ' EH/s';
-        if (absValue >= 1e6) return sign + (absValue / 1e6).toFixed(3).replace('.', ',') + ' PH/s';
-        if (absValue >= 1e3) return sign + (absValue / 1e3).toFixed(3).replace('.', ',') + ' TH/s';
-        return sign + absValue.toFixed(3).replace('.', ',') + ' GH/s';
+        if (absValue >= 1e9) return sign + (absValue / 1e9).toFixed(3).replace('.', decSep()) + ' EH/s';
+        if (absValue >= 1e6) return sign + (absValue / 1e6).toFixed(3).replace('.', decSep()) + ' PH/s';
+        if (absValue >= 1e3) return sign + (absValue / 1e3).toFixed(3).replace('.', decSep()) + ' TH/s';
+        return sign + absValue.toFixed(3).replace('.', decSep()) + ' GH/s';
     };
 
     // Helper to load external scripts
@@ -204,7 +205,7 @@ export const WhalePlanner: React.FC = () => {
                     filename: m.filename,
                     bonus_percent: isFirst ? m.bonus_percent / 100 : 0,
                     is_in_set: m.is_in_set,
-                    repetitions: isFirst ? "Não" : minerCount[key],
+                    repetitions: isFirst ? t("Não") : minerCount[key],
                     setImpact: 0,
                     setBonus: 0,
                     type: m.type,
@@ -305,7 +306,7 @@ export const WhalePlanner: React.FC = () => {
 
         } catch (e) {
             console.error(e);
-            alert("Erro ao buscar dados do jogador.");
+            alert(t("Erro ao buscar dados do jogador."));
         } finally {
             setLoading(false);
         }
@@ -365,27 +366,27 @@ export const WhalePlanner: React.FC = () => {
         switch (criterionFilter) {
             case 'menor_eficiencia':
                 return {
-                    title: 'Top 10 Menor Eficiência',
+                    title: t('Top 10 Menor Eficiência'),
                     icon: <TrendingDown size={20} className="text-red-500" />
                 };
             case 'maior_eficiencia':
                 return {
-                    title: 'Top 10 Maior Eficiência',
+                    title: t('Top 10 Maior Eficiência'),
                     icon: <TrendingUp size={20} className="text-emerald-500" />
                 };
             case 'mais_poder_menos_bonus':
                 return {
-                    title: 'Top 10 +Poder / -Bônus',
+                    title: t('Top 10 +Poder / -Bônus'),
                     icon: <Zap size={20} className="text-amber-500" />
                 };
             case 'mais_bonus_menos_poder':
                 return {
-                    title: 'Top 10 +Bônus / -Poder',
+                    title: t('Top 10 +Bônus / -Poder'),
                     icon: <Award size={20} className="text-blue-500" />
                 };
             default:
                 return {
-                    title: 'Top 10 Menor Eficiência',
+                    title: t('Top 10 Menor Eficiência'),
                     icon: <TrendingDown size={20} className="text-red-500" />
                 };
         }
@@ -443,18 +444,18 @@ export const WhalePlanner: React.FC = () => {
                     <div className="flex items-center gap-4 mb-4">
                         <img src={`https://static.rollercoin.com/static/img/market/miners/${selectedWhale.filename}.gif?v=1`} className="w-16 h-16 object-contain" alt="" />
                         <div>
-                            <p className="text-[10px] font-black text-slate-400 uppercase">Miner Atual</p>
+                            <p className="text-[10px] font-black text-slate-400 uppercase">{t('Miner Atual')}</p>
                             <p className="font-black text-slate-800 dark:text-white leading-tight uppercase">{selectedWhale.name}</p>
-                            <p className="text-[10px] font-bold text-blue-500">+{selectedWhale.bonus_percent.toFixed(2)}% Bônus</p>
+                            <p className="text-[10px] font-bold text-blue-500">+{selectedWhale.bonus_percent.toFixed(2)}{t('% Bônus')}</p>
                         </div>
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                         <div className="bg-white dark:bg-dark-800 p-2 rounded-xl text-center border border-slate-200 dark:border-slate-700">
-                            <p className="text-[8px] font-bold text-slate-400 uppercase">Poder</p>
+                            <p className="text-[8px] font-bold text-slate-400 uppercase">{t('Poder')}</p>
                             <p className="text-xs font-black dark:text-white">{convertPower(selectedWhale.power)}</p>
                         </div>
                         <div className="bg-white dark:bg-dark-800 p-2 rounded-xl text-center border border-slate-200 dark:border-slate-700">
-                            <p className="text-[8px] font-bold text-slate-400 uppercase">Impacto</p>
+                            <p className="text-[8px] font-bold text-slate-400 uppercase">{t('Impacto')}</p>
                             <p className="text-xs font-black text-red-500">-{convertPower(Math.abs(selectedWhale.impact))}</p>
                         </div>
                     </div>
@@ -465,25 +466,25 @@ export const WhalePlanner: React.FC = () => {
                         <div className="flex items-center gap-4 mb-4">
                             <img src={`https://static.rollercoin.com/static/img/market/miners/${selectedNewMiner.item.name.toLowerCase().replace(/\s+/g, '_')}.gif?v=1`} className="w-16 h-16 object-contain" alt="" />
                             <div>
-                                <p className="text-[10px] font-black text-slate-400 uppercase">Simulação Nova</p>
+                                <p className="text-[10px] font-black text-slate-400 uppercase">{t('Simulação Nova')}</p>
                                 <p className="font-black text-slate-800 dark:text-white leading-tight uppercase text-xs">{selectedNewMiner.item.name}</p>
                                 <div className="flex items-center gap-2 mt-0.5">
                                     <p className="text-[10px] font-black text-emerald-500 uppercase">{selectedNewMiner.level}</p>
                                     <p className="text-[10px] font-bold text-blue-500">
-                                        +{((selectedNewMiner.item[selectedNewMiner.level.toLowerCase() as keyof DBItem] as { power: number; bonus: number })?.bonus || 0).toFixed(2)}% Bônus
+                                        +{((selectedNewMiner.item[selectedNewMiner.level.toLowerCase() as keyof DBItem] as { power: number; bonus: number })?.bonus || 0).toFixed(2)}{t('% Bônus')}
                                     </p>
                                 </div>
                             </div>
                         </div>
                         <div className="grid grid-cols-2 gap-2">
                             <div className="bg-white dark:bg-dark-800 p-2 rounded-xl text-center border border-slate-200 dark:border-slate-700">
-                                <p className="text-[8px] font-bold text-slate-400 uppercase">Poder</p>
+                                <p className="text-[8px] font-bold text-slate-400 uppercase">{t('Poder')}</p>
                                 <p className="text-xs font-black dark:text-white">{convertPower(selectedNewMiner.item[selectedNewMiner.level.toLowerCase() as keyof DBItem]?.power || 0)}</p>
                             </div>
                             <div className="bg-white dark:bg-dark-800 p-2 rounded-xl text-center border border-slate-200 dark:border-slate-700">
-                                <p className="text-[8px] font-bold text-slate-400 uppercase">Impacto Final</p>
+                                <p className="text-[8px] font-bold text-slate-400 uppercase">{t('Impacto Final')}</p>
                                 <p className={`text-xs font-black ${simulationResult?.impact && simulationResult.impact < 0 ? 'text-red-500' : 'text-emerald-500'}`}>
-                                    {simulationResult?.formatted || '0,000 PH/s'}
+                                    {simulationResult?.formatted || `0${decSep()}000 PH/s`}
                                 </p>
                             </div>
                         </div>
@@ -491,7 +492,7 @@ export const WhalePlanner: React.FC = () => {
                 )}
 
                 <div className="space-y-4 relative">
-                    <p className="text-[10px] font-black text-slate-400 uppercase text-center">Simular substituição por:</p>
+                    <p className="text-[10px] font-black text-slate-400 uppercase text-center">{t('Simular substituição por:')}</p>
                     <div className="relative">
                         <input
                             type="text"
@@ -502,7 +503,7 @@ export const WhalePlanner: React.FC = () => {
                             }}
                             onFocus={() => setIsDropdownOpen(true)}
                             className="w-full pl-4 pr-10 py-3 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl outline-none font-bold text-sm dark:text-white focus:ring-2 focus:ring-blue-500"
-                            placeholder="Pesquisar minerador..."
+                            placeholder={t('Pesquisar minerador...')}
                         />
                         <LayoutGrid size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
 
@@ -538,10 +539,10 @@ export const WhalePlanner: React.FC = () => {
 
                     <div className="p-4 bg-orange-50 dark:bg-orange-900/10 rounded-xl border border-orange-100 dark:border-orange-900/30">
                         <p className="text-[10px] font-black text-orange-600 uppercase mb-1 flex items-center gap-1">
-                            <Info size={10} /> Dica de Baleia
+                            <Info size={10} /> {t('Dica de Baleia')}
                         </p>
                         <p className="text-[10px] text-slate-600 dark:text-slate-400 font-medium leading-relaxed">
-                            Ao remover um minerador com bônus alto, o impacto negativo pode ser maior que o ganho bruto do novo minerador.
+                            {t('Ao remover um minerador com bônus alto, o impacto negativo pode ser maior que o ganho bruto do novo minerador.')}
                         </p>
                     </div>
                 </div>
@@ -552,8 +553,8 @@ export const WhalePlanner: React.FC = () => {
     return (
         <div className="space-y-8 animate-fade-in max-w-7xl mx-auto px-4">
             <div className="text-center mb-12">
-                <h2 className="font-display text-4xl font-black text-slate-800 dark:text-white uppercase tracking-tighter">Planejador de Baleias</h2>
-                <p className="text-slate-500 dark:text-slate-400 max-w-md mx-auto">Identifique os mineradores de menor impacto e planeje substituições estratégicas</p>
+                <h2 className="font-display text-4xl font-black text-slate-800 dark:text-white uppercase tracking-tighter">{t('Planejador de Baleias')}</h2>
+                <p className="text-slate-500 dark:text-slate-400 max-w-md mx-auto">{t('Identifique os mineradores de menor impacto e planeje substituições estratégicas')}</p>
             </div>
 
             {/* Filters and Search Bar Container */}
@@ -562,12 +563,12 @@ export const WhalePlanner: React.FC = () => {
                 <div className="flex flex-wrap gap-8 items-center px-4">
                     {/* Slots Filter */}
                     <div className="space-y-3">
-                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Slots</label>
+                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{t('Slots')}</label>
                         <div className="flex gap-4">
                             {[
-                                { id: '1', label: '1 slot' },
-                                { id: '2', label: '2 slots' },
-                                { id: 'both', label: 'Ambos' }
+                                { id: '1', label: t('1 slot') },
+                                { id: '2', label: t('2 slots') },
+                                { id: 'both', label: t('Ambos') }
                             ].map((opt) => (
                                 <label key={opt.id} className="flex items-center gap-2 cursor-pointer group">
                                     <div className="relative flex items-center justify-center">
@@ -589,12 +590,12 @@ export const WhalePlanner: React.FC = () => {
 
                     {/* Market Filter */}
                     <div className="space-y-3">
-                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Mercado</label>
+                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{t('Mercado')}</label>
                         <div className="flex gap-4">
                             {[
-                                { id: 'sellable', label: 'Negociável' },
-                                { id: 'not_sellable', label: 'Inegociável' },
-                                { id: 'both', label: 'Ambos' }
+                                { id: 'sellable', label: t('Negociável') },
+                                { id: 'not_sellable', label: t('Inegociável') },
+                                { id: 'both', label: t('Ambos') }
                             ].map((opt) => (
                                 <label key={opt.id} className="flex items-center gap-2 cursor-pointer group">
                                     <div className="relative flex items-center justify-center">
@@ -616,13 +617,13 @@ export const WhalePlanner: React.FC = () => {
 
                     {/* Criterion Filter */}
                     <div className="space-y-3">
-                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Critério</label>
+                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{t('Critério')}</label>
                         <div className="flex flex-wrap gap-4">
                             {[
-                                { id: 'menor_eficiencia', label: 'Menor Eficiência' },
-                                { id: 'maior_eficiencia', label: 'Maior Eficiência' },
-                                { id: 'mais_poder_menos_bonus', label: '+Poder / -Bônus' },
-                                { id: 'mais_bonus_menos_poder', label: '+Bônus / -Poder' }
+                                { id: 'menor_eficiencia', label: t('Menor Eficiência') },
+                                { id: 'maior_eficiencia', label: t('Maior Eficiência') },
+                                { id: 'mais_poder_menos_bonus', label: t('+Poder / -Bônus') },
+                                { id: 'mais_bonus_menos_poder', label: t('+Bônus / -Poder') }
                             ].map((opt) => (
                                 <label key={opt.id} className="flex items-center gap-2 cursor-pointer group">
                                     <div className="relative flex items-center justify-center">
@@ -651,7 +652,7 @@ export const WhalePlanner: React.FC = () => {
                             onChange={(e) => setUserLink(e.target.value)}
                             onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
                             className="w-full py-4 bg-transparent outline-none text-slate-900 dark:text-white font-bold"
-                            placeholder="Digite o Link da Sala (após /p/)"
+                            placeholder={t('Digite o Link da Sala (após /p/)')}
                         />
                     </div>
                     <button
@@ -659,7 +660,7 @@ export const WhalePlanner: React.FC = () => {
                         disabled={loading}
                         className="px-8 py-4 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-black uppercase tracking-widest rounded-xl transition-all shadow-lg shadow-blue-500/20"
                     >
-                        {loading ? 'ANALISANDO...' : 'BUSCAR'}
+                        {loading ? t('ANALISANDO...') : 'BUSCAR'}
                     </button>
                 </div>
             </div>
@@ -688,7 +689,7 @@ export const WhalePlanner: React.FC = () => {
                                 <div className="flex flex-col md:flex-row gap-6">
                                     {/* Rank and Image Container */}
                                     <div className="flex flex-col items-center gap-2 w-full md:w-40 bg-slate-50 dark:bg-slate-900/50 p-5 rounded-[2rem] border border-slate-100 dark:border-slate-800">
-                                        <span className="text-[10px] font-black uppercase text-slate-400 tracking-widest">{idx + 1}º Lugar</span>
+                                        <span className="text-[10px] font-black uppercase text-slate-400 tracking-widest">{t('{n}º Lugar', { n: idx + 1 })}</span>
                                         <div className="w-20 h-20 bg-white dark:bg-slate-800 rounded-2xl flex-shrink-0 p-2 shadow-inner border border-slate-100 dark:border-slate-700">
                                             <img src={`https://static.rollercoin.com/static/img/market/miners/${m.filename}.gif?v=1`} alt="" className="w-full h-full object-contain" />
                                         </div>
@@ -696,7 +697,7 @@ export const WhalePlanner: React.FC = () => {
                                             <span className={`text-[9px] font-black uppercase tracking-widest ${levelInfo.color}`}>{levelInfo.text}</span>
                                             <div className="font-black text-xs dark:text-white uppercase leading-tight mt-1 tracking-tight">{m.name}</div>
                                             <div className={`text-[9px] font-black mt-2 uppercase px-2 py-0.5 rounded-full border ${m.sellable ? 'text-blue-500 border-blue-500/20 bg-blue-500/5' : 'text-red-500 border-red-500/20 bg-red-500/5'}`}>
-                                                {m.sellable ? 'Negociável' : 'Inegociável'}
+                                                {m.sellable ? t('Negociável') : t('Inegociável')}
                                             </div>
                                         </div>
                                     </div>
@@ -704,37 +705,37 @@ export const WhalePlanner: React.FC = () => {
                                     {/* Stats Grid */}
                                     <div className="flex-grow grid grid-cols-2 md:grid-cols-4 gap-3">
                                         <div className="bg-slate-50 dark:bg-slate-900/50 p-4 rounded-[1.5rem] border border-slate-100 dark:border-slate-800">
-                                            <p className="text-[9px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1">Poder</p>
+                                            <p className="text-[9px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1">{t('Poder')}</p>
                                             <p className="text-sm font-bold dark:text-white">{convertPower(m.power)}</p>
                                         </div>
                                         <div className="bg-slate-50 dark:bg-slate-900/50 p-4 rounded-[1.5rem] border border-slate-100 dark:border-slate-800">
-                                            <p className="text-[9px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1">Bônus</p>
+                                            <p className="text-[9px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1">{t('Bônus')}</p>
                                             <p className="text-sm font-bold text-blue-500">{m.bonus_percent.toFixed(2)}%</p>
                                         </div>
                                         <div className="bg-slate-50 dark:bg-slate-900/50 p-4 rounded-[1.5rem] border border-slate-100 dark:border-slate-800">
-                                            <p className="text-[9px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1">Impacto Total</p>
+                                            <p className="text-[9px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1">{t('Impacto Total')}</p>
                                             <p className="text-sm font-bold text-red-500">-{convertPower(Math.abs(m.impact))}</p>
                                         </div>
                                         <div className="bg-slate-50 dark:bg-slate-900/50 p-4 rounded-[1.5rem] border border-slate-100 dark:border-slate-800">
                                             <p className="text-[9px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1">
-                                                Localização
+                                                {t('Localização')}
                                             </p>
                                             <p className="text-[11px] font-black dark:text-slate-300">
-                                                Sala: {m.room_level + 1} <br />
-                                                Linha: {m.rack_y + 1} <br />
-                                                Rack: {m.rack_x + 1}
+                                                {t('Sala:')} {m.room_level + 1} <br />
+                                                {t('Linha:')} {m.rack_y + 1} <br />
+                                                {t('Rack:')} {m.rack_x + 1}
                                             </p>
                                         </div>
                                         <div className="bg-slate-50 dark:bg-slate-900/50 p-4 rounded-[1.5rem] border border-slate-100 dark:border-slate-800">
-                                            <p className="text-[9px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1">Faz parte de Set?</p>
-                                            <p className="text-xs font-black dark:text-white">{m.setBonus > 0 || m.is_in_set ? 'Sim' : 'Não'}</p>
+                                            <p className="text-[9px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1">{t('Faz parte de Set?')}</p>
+                                            <p className="text-xs font-black dark:text-white">{m.setBonus > 0 || m.is_in_set ? t('Sim') : t('Não')}</p>
                                         </div>
                                         <div className="bg-slate-50 dark:bg-slate-900/50 p-4 rounded-[1.5rem] border border-slate-100 dark:border-slate-800">
-                                            <p className="text-[9px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1">Repetida/Merge</p>
+                                            <p className="text-[9px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1">{t('Repetida/Merge')}</p>
                                             <p className="text-xs font-black dark:text-white">{m.repetitions}</p>
                                         </div>
                                         <div className="bg-slate-50 dark:bg-slate-900/50 p-4 rounded-[1.5rem] border border-slate-100 dark:border-slate-800 col-span-2">
-                                            <p className="text-[9px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1">Bônus de Set</p>
+                                            <p className="text-[9px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1">{t('Bônus de Set')}</p>
                                             <p className="text-sm font-bold text-emerald-500">{m.setBonus > 0 ? `+${m.setBonus}%` : (m.setImpact > 0 ? `+${convertPower(m.setImpact)}` : '0%')}</p>
                                         </div>
                                     </div>
@@ -746,7 +747,7 @@ export const WhalePlanner: React.FC = () => {
                     {minerImpacts.length === 0 && !loading && (
                         <div className="bg-white dark:bg-dark-800 rounded-[2.5rem] border border-slate-200 dark:border-slate-700 py-20 text-center text-slate-300 dark:text-slate-600 shadow-sm">
                             <Search size={48} strokeWidth={1} className="mx-auto mb-4 opacity-20" />
-                            <p className="text-xs font-black uppercase tracking-widest">Busque um jogador para ver os impactos</p>
+                            <p className="text-xs font-black uppercase tracking-widest">{t('Busque um jogador para ver os impactos')}</p>
                         </div>
                     )}
                 </div>
@@ -755,14 +756,14 @@ export const WhalePlanner: React.FC = () => {
                 <div className="hidden lg:block lg:col-span-1 space-y-6">
                     {selectedWhale ? (
                         <div className="bg-white dark:bg-dark-800 rounded-3xl p-6 border border-slate-200 dark:border-slate-700 shadow-2xl shadow-blue-500/5 sticky top-8">
-                            <h3 className="text-center font-black uppercase text-sm mb-6 dark:text-white">Simulador de Troca</h3>
+                            <h3 className="text-center font-black uppercase text-sm mb-6 dark:text-white">{t('Simulador de Troca')}</h3>
                             {renderSimulatorBody()}
                         </div>
                     ) : (
                         <div className="bg-blue-50 dark:bg-blue-900/10 p-8 rounded-3xl border-2 border-dashed border-blue-200 dark:border-blue-900/50 text-center flex flex-col items-center justify-center min-h-[400px]">
                             <Info size={32} className="text-blue-400 mb-4" />
-                            <h4 className="font-display font-black text-slate-800 dark:text-white uppercase mb-2">Simulação de Troca</h4>
-                            <p className="text-xs text-slate-500 dark:text-slate-400">Selecione um minerador da lista para ver os detalhes e simular trocas</p>
+                            <h4 className="font-display font-black text-slate-800 dark:text-white uppercase mb-2">{t('Simulação de Troca')}</h4>
+                            <p className="text-xs text-slate-500 dark:text-slate-400">{t('Selecione um minerador da lista para ver os detalhes e simular trocas')}</p>
                         </div>
                     )}
                 </div>
@@ -779,12 +780,12 @@ export const WhalePlanner: React.FC = () => {
                         <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-100 dark:border-slate-700">
                             <div className="flex items-center gap-2">
                                 <LayoutGrid size={18} className="text-blue-500" />
-                                <h3 className="font-black uppercase text-sm dark:text-white">Simulador de Troca</h3>
+                                <h3 className="font-black uppercase text-sm dark:text-white">{t('Simulador de Troca')}</h3>
                             </div>
                             <button
                                 onClick={() => setIsMobileModalOpen(false)}
                                 className="p-2 rounded-xl bg-slate-100 dark:bg-slate-700/50 text-slate-500 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
-                                aria-label="Fechar"
+                                aria-label={t('Fechar')}
                             >
                                 <X size={18} />
                             </button>
@@ -802,7 +803,7 @@ export const WhalePlanner: React.FC = () => {
                         className="flex items-center gap-2 px-5 py-3.5 bg-blue-600 hover:bg-blue-700 text-white font-black text-xs uppercase tracking-wider rounded-full shadow-2xl shadow-blue-500/50 border-2 border-white/20 active:scale-95 transition-all"
                     >
                         <LayoutGrid size={16} />
-                        <span>Simulador</span>
+                        <span>{t('Simulador')}</span>
                         <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
                     </button>
                 </div>

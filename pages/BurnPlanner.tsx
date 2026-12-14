@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { t, locale } from '../components/i18n';
 import { Link2, LayoutList, RefreshCcw, Calculator, Flame, Info, ChevronDown, ChevronUp, CheckSquare, Square, Search } from 'lucide-react';
 import { useSheetDatabase, isMinerSellable, isSellableStatus } from '../utils/sheetDatabase';
 
@@ -83,13 +84,13 @@ const CollapsibleTable = ({
                     <div>
                         <h3 className="text-sm font-black uppercase text-slate-700 dark:text-white">{title}</h3>
                         <div className="flex gap-3 text-[10px] font-bold text-slate-400 uppercase mt-0.5">
-                            <span>{miners.length} Tipos</span>
+                            <span>{miners.length} {t('Tipos')}</span>
                             <span>•</span>
-                            <span>{totalQty} Qtd</span>
+                            <span>{totalQty} {t('Qtd')}</span>
                             <span>•</span>
                             <span>{formatPower(totalPower)}</span>
                             <span>•</span>
-                            <span className="text-orange-500">{Math.floor(totalPoints).toLocaleString()} Pts</span>
+                            <span className="text-orange-500">{Math.floor(totalPoints).toLocaleString(locale())} {t('Pts')}</span>
                         </div>
                     </div>
                 </div>
@@ -111,12 +112,12 @@ const CollapsibleTable = ({
                                         {allSelected ? <CheckSquare size={16} /> : <Square size={16} />}
                                     </button>
                                 </th>
-                                <th className="px-6 py-3">Minerador</th>
-                                <th className="px-6 py-3 text-center">Poder</th>
-                                <th className="px-6 py-3 text-center">Bônus</th>
-                                <th className="px-6 py-3 text-center">Unitário (Pts)</th>
-                                <th className="px-6 py-3 text-center">Total (Pts)</th>
-                                <th className="px-6 py-3 text-right">Qtd</th>
+                                <th className="px-6 py-3">{t('Minerador')}</th>
+                                <th className="px-6 py-3 text-center">{t('Poder')}</th>
+                                <th className="px-6 py-3 text-center">{t('Bônus')}</th>
+                                <th className="px-6 py-3 text-center">{t('Unitário (Pts)')}</th>
+                                <th className="px-6 py-3 text-center">{t('Total (Pts)')}</th>
+                                <th className="px-6 py-3 text-right">{t('Qtd')}</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-50 dark:divide-slate-800/50">
@@ -153,10 +154,10 @@ const CollapsibleTable = ({
                                             <div className="text-xs font-bold text-blue-500">+{miner.bonus}%</div>
                                         </td>
                                         <td className="px-6 py-3 text-center">
-                                            <div className="text-xs font-bold text-orange-500">{Math.floor(miner.unitario).toLocaleString()}</div>
+                                            <div className="text-xs font-bold text-orange-500">{Math.floor(miner.unitario).toLocaleString(locale())}</div>
                                         </td>
                                         <td className="px-6 py-3 text-center">
-                                            <div className="text-xs font-black text-orange-600">{Math.floor(miner.total).toLocaleString()}</div>
+                                            <div className="text-xs font-black text-orange-600">{Math.floor(miner.total).toLocaleString(locale())}</div>
                                         </td>
                                         <td className="px-6 py-3 text-right">
                                             <span className="inline-flex items-center justify-center min-w-[24px] px-2 py-1 bg-slate-100 dark:bg-slate-700 rounded-md text-[10px] font-black dark:text-white">
@@ -328,7 +329,7 @@ export const BurnPlanner: React.FC = () => {
 
     const handleOrganize = async () => {
         if (!userLink && !inventoryData) {
-            alert("Por favor, insira o link do perfil ou os dados do inventário.");
+            alert(t("Por favor, insira o link do perfil ou os dados do inventário."));
             return;
         }
 
@@ -458,7 +459,7 @@ export const BurnPlanner: React.FC = () => {
 
         } catch (error) {
             console.error(error);
-            alert("Erro ao processar dados.");
+            alert(t("Erro ao processar dados."));
         } finally {
             setLoading(false);
         }
@@ -505,8 +506,8 @@ export const BurnPlanner: React.FC = () => {
     return (
         <div className="space-y-8 animate-fade-in max-w-7xl mx-auto px-4 pb-24">
             <div className="text-center mb-12">
-                <h2 className="font-display text-4xl font-black text-slate-800 dark:text-white uppercase tracking-tighter">Planejador de Queima</h2>
-                <p className="text-slate-500 dark:text-slate-400 max-w-md mx-auto">Sincronize sua sala e inventário para maximizar seus pontos no evento</p>
+                <h2 className="font-display text-4xl font-black text-slate-800 dark:text-white uppercase tracking-tighter">{t('Planejador de Queima')}</h2>
+                <p className="text-slate-500 dark:text-slate-400 max-w-md mx-auto">{t('Sincronize sua sala e inventário para maximizar seus pontos no evento')}</p>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -514,44 +515,44 @@ export const BurnPlanner: React.FC = () => {
                 <div className="lg:col-span-1 space-y-6">
                     <div className="bg-white dark:bg-dark-800 p-6 rounded-2xl shadow-xl shadow-slate-200/50 dark:shadow-none border border-slate-200 dark:border-slate-700">
                         <h3 className="text-xs font-black uppercase text-slate-400 mb-6 flex items-center gap-2">
-                            <Calculator size={14} /> Configuração de Entrada
+                            <Calculator size={14} /> {t('Configuração de Entrada')}
                         </h3>
 
                         <div className="space-y-5">
                             <div>
                                 <label className="flex items-center gap-2 text-xs font-black uppercase text-slate-500 mb-2">
-                                    <Link2 size={14} /> ID do Perfil / Link
+                                    <Link2 size={14} /> {t('ID do Perfil / Link')}
                                 </label>
                                 <input
                                     value={userLink}
                                     onChange={(e) => setUserLink(e.target.value)}
                                     onKeyDown={(e) => e.key === 'Enter' && handleOrganize()}
                                     className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-orange-500 outline-none transition-all"
-                                    placeholder="Ex: RKFox ou Link Completo"
+                                    placeholder={t('Ex: RKFox ou Link Completo')}
                                 />
                             </div>
 
                             <div>
                                 <label className="flex items-center gap-2 text-xs font-black uppercase text-slate-500 mb-2">
-                                    <LayoutList size={14} /> Dados do Inventário
+                                    <LayoutList size={14} /> {t('Dados do Inventário')}
                                 </label>
                                 <textarea
                                     value={inventoryData}
                                     onChange={(e) => setInventoryData(e.target.value)}
                                     rows={4}
                                     className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-orange-500 outline-none resize-none text-xs font-mono"
-                                    placeholder="Copie e cole os dados do inventário aqui..."
+                                    placeholder={t('Copie e cole os dados do inventário aqui...')}
                                 />
                             </div>
 
                             <div className="bg-orange-50 dark:bg-orange-900/10 p-4 rounded-2xl border border-orange-200/50 dark:border-orange-900/30">
                                 <div className="flex items-center justify-between mb-4">
-                                    <h4 className="text-[10px] font-black uppercase text-orange-600">Pontuação do Evento</h4>
+                                    <h4 className="text-[10px] font-black uppercase text-orange-600">{t('Pontuação do Evento')}</h4>
                                     <Info size={12} className="text-orange-400 cursor-help" />
                                 </div>
                                 <div className="grid grid-cols-2 gap-3">
                                     <div>
-                                        <label className="block text-[8px] font-black uppercase text-slate-400 mb-1">Pts / THs</label>
+                                        <label className="block text-[8px] font-black uppercase text-slate-400 mb-1">{t('Pts / THs')}</label>
                                         <input
                                             type="number"
                                             value={ptsTHs}
@@ -560,7 +561,7 @@ export const BurnPlanner: React.FC = () => {
                                         />
                                     </div>
                                     <div>
-                                        <label className="block text-[8px] font-black uppercase text-slate-400 mb-1">Pts / % Bônus</label>
+                                        <label className="block text-[8px] font-black uppercase text-slate-400 mb-1">{t('Pts / % Bônus')}</label>
                                         <input
                                             type="number"
                                             value={ptsBonus}
@@ -576,7 +577,7 @@ export const BurnPlanner: React.FC = () => {
                                 disabled={loading}
                                 className="w-full py-4 bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 disabled:opacity-50 text-white font-black text-sm uppercase tracking-widest rounded-xl shadow-xl shadow-orange-500/20 transition-all active:scale-[0.98]"
                             >
-                                {loading ? 'Processando...' : 'ORGANIZAR QUEIMA'}
+                                {loading ? t('Processando...') : t('ORGANIZAR QUEIMA')}
                             </button>
                         </div>
                     </div>
@@ -587,7 +588,7 @@ export const BurnPlanner: React.FC = () => {
                     {/* Tables */}
                     <div className="space-y-4">
                         <CollapsibleTable
-                            title="Miners NEGOCIÁVEIS da Sala"
+                            title={t('Miners NEGOCIÁVEIS da Sala')}
                             miners={roomSellable}
                             selectedIds={selectedIds}
                             onToggleSelect={toggleSelect}
@@ -597,7 +598,7 @@ export const BurnPlanner: React.FC = () => {
                             colorClass="text-green-500"
                         />
                         <CollapsibleTable
-                            title="Miners INEGOCIÁVEIS da Sala"
+                            title={t('Miners INEGOCIÁVEIS da Sala')}
                             miners={roomUns}
                             selectedIds={selectedIds}
                             onToggleSelect={toggleSelect}
@@ -607,7 +608,7 @@ export const BurnPlanner: React.FC = () => {
                             colorClass="text-red-500"
                         />
                         <CollapsibleTable
-                            title="Miners NEGOCIÁVEIS do Inventário"
+                            title={t('Miners NEGOCIÁVEIS do Inventário')}
                             miners={invSellable}
                             selectedIds={selectedIds}
                             onToggleSelect={toggleSelect}
@@ -617,7 +618,7 @@ export const BurnPlanner: React.FC = () => {
                             colorClass="text-green-500"
                         />
                         <CollapsibleTable
-                            title="Miners INEGOCIÁVEIS do Inventário"
+                            title={t('Miners INEGOCIÁVEIS do Inventário')}
                             miners={invUns}
                             selectedIds={selectedIds}
                             onToggleSelect={toggleSelect}
@@ -630,8 +631,8 @@ export const BurnPlanner: React.FC = () => {
                         {roomSellable.length === 0 && roomUns.length === 0 && invSellable.length === 0 && invUns.length === 0 && !loading && (
                             <div className="flex flex-col items-center justify-center py-20 text-slate-300 dark:text-slate-600 bg-white dark:bg-dark-800 rounded-2xl border border-slate-200 dark:border-slate-700">
                                 <Flame size={48} strokeWidth={1} className="mb-4 opacity-20" />
-                                <p className="text-sm font-bold uppercase tracking-widest">Nenhum dado processado</p>
-                                <p className="text-xs">Insira os dados à esquerda para começar</p>
+                                <p className="text-sm font-bold uppercase tracking-widest">{t('Nenhum dado processado')}</p>
+                                <p className="text-xs">{t('Insira os dados à esquerda para começar')}</p>
                             </div>
                         )}
                     </div>
@@ -642,16 +643,16 @@ export const BurnPlanner: React.FC = () => {
             {selectedStats.count > 0 && (
                 <div className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900/90 dark:bg-black/90 backdrop-blur-md text-white px-8 py-4 rounded-full shadow-2xl flex items-center gap-8 z-50 border border-white/10 animate-fade-in-up">
                     <div>
-                        <p className="text-[9px] font-black uppercase text-slate-400">Selecionados</p>
+                        <p className="text-[9px] font-black uppercase text-slate-400">{t('Selecionados')}</p>
                         <p className="text-lg font-black">{selectedStats.count}</p>
                     </div>
                     <div>
-                        <p className="text-[9px] font-black uppercase text-slate-400">Poder Total</p>
+                        <p className="text-[9px] font-black uppercase text-slate-400">{t('Poder Total')}</p>
                         <p className="text-lg font-black">{formatPower(selectedStats.power)}</p>
                     </div>
                     <div>
-                        <p className="text-[9px] font-black uppercase text-slate-400">Total Pontos</p>
-                        <p className="text-lg font-black text-orange-500">{Math.floor(selectedStats.points).toLocaleString()}</p>
+                        <p className="text-[9px] font-black uppercase text-slate-400">{t('Total Pontos')}</p>
+                        <p className="text-lg font-black text-orange-500">{Math.floor(selectedStats.points).toLocaleString(locale())}</p>
                     </div>
                     <button
                         onClick={handleReset}
