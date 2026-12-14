@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 // @ts-ignore - arquivo JS compartilhado com o script de pré-renderização
 import { SITE, findMeta, normalizePath, notFound } from '../content/site.js';
 import news from '../content/novidades.json';
+import hamsterData from '../content/hamsters.json';
 
 const setMeta = (selector: string, attr: string, value: string) => {
     let el = document.head.querySelector(selector) as HTMLMetaElement | HTMLLinkElement | null;
@@ -25,7 +26,7 @@ export const Seo: React.FC = () => {
     const { pathname } = useLocation();
     useEffect(() => {
         const path = normalizePath(pathname);
-        const meta = findMeta(path, news) || notFound;
+        const meta = findMeta(path, news, hamsterData.hamsters) || notFound;
         // O GitHub Pages usa barra no fim (/farm/), então o endereço canônico também usa.
         const url = SITE.url + (path === '/' ? '/' : path + '/');
         document.title = meta.title;
