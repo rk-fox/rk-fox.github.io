@@ -1,1 +1,40 @@
-[]
+[
+  {
+    "slug": "hamageddon-dunesday",
+    "date": "2026-12-11",
+    "sourceUrl": "https://rollercoin.com/blog/meet-hamageddon",
+    "sourceTitle": "Meet Hamageddon: Dunesday Is Coming",
+    "title": "Hamageddon chegou: o novo hamster e o evento Dunesday",
+    "description": "O RollerCoin anunciou o Hamageddon, um hamster de 3ª geração focado em expedições, e o evento Dunesday, de 15 a 21 de dezembro.",
+    "blocks": [
+      { "type": "p", "text": "Se você curte mandar hamster pra expedição, essa é pra você. O RollerCoin apresentou o Hamageddon, um herói de nível 50 da terceira geração de hamsters, e junto com ele vem o Dunesday, um período de eventos que vai de 15 a 21 de dezembro. Bora ver o que muda na prática." },
+      { "type": "h2", "text": "Quem é o Hamageddon" },
+      { "type": "p", "text": "Os atributos dele são Força 100, Vida 90 e Sorte 60. É um hamster bem forte e resistente, com sorte mediana. O destaque mesmo fica por conta das habilidades novas, que conversam direto com o loot e com o tempo de descanso dos seus hamsters." },
+      { "type": "p", "text": "Tem também um detalhe pra quem joga com Freon: segundo o anúncio, com o Freon ativo e com todos os upgrades no máximo, o Hamageddon pode contribuir com até 1.250% de bônus. O post não explica quais upgrades são esses, então trate esse número como o teto, não como o que você vai ver logo de cara." },
+      { "type": "h2", "text": "Lucky Haul: a sorte no loot" },
+      { "type": "p", "text": "É uma habilidade passiva que entra em jogo na hora de receber a recompensa de uma expedição que deu certo. Você escolhe entre dois jeitos: 10% de chance de multiplicar o loot por 5, ou 1% de chance de multiplicar por 45. Quando ela ativa, aparece um aviso na tela." },
+      { "type": "p", "text": "Na conta da média, as duas opções ficam bem parecidas. A diferença é o estilo: a de 10% paga mais vezes e com menos susto, e a de 1% é aquela aposta rara que pode render um loot gigante. Se você manda muitas expedições, a de 10% tende a ser mais previsível. O anúncio diz que ela soma com outras habilidades de loot extra, mas não deixa claro se ela mesma conta como uma delas." },
+      { "type": "h2", "text": "Rest Skipper: hamster sem fila de descanso" },
+      { "type": "p", "text": "Essa é a habilidade suprema carregada do Hamageddon. Depois que você coleta as recompensas de uma expedição, ela zera o tempo de descanso de vários hamsters do seu inventário de uma vez, começando pelos que ainda tinham mais tempo para esperar. São 3 hamsters no nível I, 8 no nível II e 20 no nível III, com carga de 20, 30 e 42 pontos. Depois de usada, a carga volta pra zero." },
+      { "type": "p", "text": "Na prática, quem tem um time grande de hamsters ganha muito com isso, porque volta a mandar todo mundo pra expedição mais rápido. O post não explica como essa carga é acumulada, então vale ficar de olho no jogo pra entender o ritmo." },
+      { "type": "h2", "text": "O novo montador de habilidades" },
+      { "type": "p", "text": "Os hamsters de terceira geração ganham um montador de habilidades com três espaços, e em cada um você escolhe entre duas opções. No primeiro espaço entra o Lucky Haul, na versão de 10% ou na de 1%. Os outros dois são trocas: você ganha numa coisa e perde em outra." },
+      { "type": "ul", "items": [
+        "Segundo espaço: +50% de loot extra com 25% a mais de tempo de descanso, ou 50% a menos de descanso com 30% a menos de loot extra.",
+        "Terceiro espaço: expedição 30% mais curta com 8% a menos de chance de sobreviver, ou 8% a mais de chance de sobreviver com expedição 30% mais longa."
+      ] },
+      { "type": "p", "text": "Aqui não tem resposta certa pra todo mundo. Se você tem poucos hamsters, priorizar sobrevivência e loot costuma fazer sentido. Se tem muitos e consegue girar rápido, reduzir descanso e tempo de expedição pode render mais no fim do dia. O anúncio usa dois nomes pro tempo de descanso e não confirma se são a mesma coisa, então confira no jogo antes de montar." },
+      { "type": "h2", "text": "Calendário do Dunesday" },
+      { "type": "ul", "items": [
+        "15 a 18 de dezembro: evento de progressão The Spice Must Flow.",
+        "15 a 21 de dezembro: evento de queima Burn It All.",
+        "18 a 20 de dezembro: puzzle No Fear.",
+        "18 a 21 de dezembro: evento de progressão Last-Minute Heroes.",
+        "18 a 21 de dezembro: venda do Hamageddon e a caixa Hamageddon Box, que dá chance de tirar mais um Hamageddon."
+      ] },
+      { "type": "p", "text": "O post não informa preços, moeda da venda, chances da caixa nem o horário (fuso) de início e fim de cada evento. Também não detalha as regras dos eventos Burn It All, No Fear e Last-Minute Heroes. O anúncio ainda diz que os mapas Snowlit Avenue e Tousland voltam com recompensas grandes de expedição." },
+      { "type": "h2", "text": "Vale a pena?" },
+      { "type": "p", "text": "Se expedição é parte importante do seu jogo, o Hamageddon chama atenção, principalmente pelo Rest Skipper. Antes de gastar na venda ou na caixa, espere aparecer o preço e pense em quantos hamsters você realmente tem pra aproveitar a habilidade. E se o seu foco é mineração, o evento de queima de 15 a 21 pode ser o ponto mais útil da semana." }
+    ]
+  }
+]
