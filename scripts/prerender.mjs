@@ -140,7 +140,7 @@ add({
     title: hamstersIndex.title,
     description: hamstersIndex.description,
     lastmod: hamsterData.atualizadoEm,
-    body: `<h1>${esc(hamstersIndex.heading)}</h1><p>Todos os ${hamsterData.hamsters.length} hamsters de expedição lançados até agora, com atributos, habilidades explicadas em português e os sets de cada um.</p><ul>${hamsterData.hamsters
+    body: `<h1>${esc(hamstersIndex.heading)}</h1><p>Todos os ${hamsterData.hamsters.length} hamsters de expedição lançados até agora, com atributos, habilidades explicadas em português e os sets de cada um. <a href="/hamsters/gerenciador">Abrir o gerenciador de hamsters</a>.</p><ul>${hamsterData.hamsters
         .map((h) => `<li><a href="/hamsters/${h.slug}">${esc(h.nome)}</a> (${h.geracao}ª geração): Vida ${h.vida}, Força ${h.forca}, Sorte ${h.sorte}</li>`)
         .join('')}</ul><h2>Sets de hamsters</h2>${hamsterData.sets
         .map((s) => `<h3>${esc(s.nome)}</h3><p>${s.membros.map((m) => esc(nomeDe(m))).join(', ')}</p><ul>${s.niveis.map((n, i) => `<li>Nível ${i + 1} (${n.qtd} membros): ${esc(n.texto)}</li>`).join('')}</ul>`)
@@ -162,7 +162,7 @@ for (const h of hamsterData.hamsters) {
         partes.push(`<h2>${esc(s.nome)}</h2><p>Membros: ${s.membros.map((m) => `<a href="/hamsters/${m}">${esc(nomeDe(m))}</a>`).join(', ')}</p><ul>${s.niveis.map((n, i) => `<li>Nível ${i + 1} (${n.qtd} membros): ${esc(n.texto)}</li>`).join('')}</ul>`);
     partes.push(`<h2>Como conseguir</h2><p>${esc(h.origem)}</p>`);
     if (h.aviso) partes.push(`<p>Ainda não confirmado: ${esc(h.aviso)}</p>`);
-    partes.push(`<p><a href="/hamsters">Todos os hamsters</a></p>`);
+    partes.push(`<p><a href="/hamsters">Todos os hamsters</a> · <a href="/hamsters/gerenciador">Gerenciador de hamsters</a></p>`);
     add({ route: meta.path, title: meta.title, description: meta.description, lastmod: hamsterData.atualizadoEm, body: partes.join('') });
 }
 

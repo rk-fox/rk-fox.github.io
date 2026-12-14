@@ -10,6 +10,7 @@ import { BurnPlanner } from './pages/BurnPlanner';
 import { EventPass } from './pages/EventPass';
 import { Ranking } from './pages/Ranking';
 import { RoomOrganizer } from './pages/RoomOrganizer';
+import { HamsterManager } from './pages/HamsterManager';
 import { HamsterShowcase, HamsterDetail } from './pages/HamsterShowcase';
 import {
   ToolPage,
@@ -38,6 +39,7 @@ const App: React.FC = () => {
           <Route path="/organizer" element={<ToolPage path="/organizer"><RoomOrganizer /></ToolPage>} />
           <Route path="/room-organizer" element={<ToolPage path="/organizer"><RoomOrganizer /></ToolPage>} />
           <Route path="/hamsters" element={<HamsterShowcase />} />
+          <Route path="/hamsters/gerenciador" element={<ToolPage path="/hamsters/gerenciador"><HamsterManager /></ToolPage>} />
           <Route path="/hamsters/:slug" element={<HamsterDetail />} />
           <Route path="/guias" element={<GuidesIndex />} />
           <Route path="/guias/:slug" element={<GuidePage />} />

@@ -1,0 +1,15 @@
+{
+  "_comoAtualizar": "Edite este arquivo quando a temporada mudar. 'horas' é a duração normal, sem habilidades. 'dificuldade' vai de 1 a 10. Para tirar uma expedição da lista, troque 'ativa' para false. Os 'usos' são atividades que não são expedições, como o Freon.",
+  "temporada": "Slope to the Top (dez/2026 a fev/2027)",
+  "expedicoes": [
+    { "id": "deep-forest", "nome": "Deep Forest", "horas": 3, "dificuldade": 3, "ativa": true },
+    { "id": "snowlit-avenue", "nome": "Snowlit Avenue", "horas": 18, "dificuldade": 6, "ativa": true },
+    { "id": "plague-city", "nome": "Plague City", "horas": 20, "dificuldade": 7, "ativa": true },
+    { "id": "dark-valleys", "nome": "Dark Valleys", "horas": 24, "dificuldade": 7, "ativa": true },
+    { "id": "tousland", "nome": "Tousland", "horas": 30, "dificuldade": 10, "ativa": true },
+    { "id": "lost-shrine", "nome": "Lost Shrine", "horas": 30, "dificuldade": 10, "ativa": true }
+  ],
+  "usos": [
+    { "id": "freon", "nome": "Freon", "horas": 24, "descansoHoras": 24, "maxSimultaneos": 3, "ignoraHabilidades": true, "podeFalhar": false }
+  ]
+}
