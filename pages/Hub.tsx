@@ -93,9 +93,6 @@ export const Hub: React.FC = () => {
 
             {/* SECTION: UTILITIES */}
             <div className="space-y-6">
-                <h3 className="font-display font-black text-slate-800 dark:text-white uppercase flex items-center gap-2 text-lg">
-                    <Wrench className="text-blue-500" size={20} /> Utilidades RollerCoin
-                </h3>
 
                 {/* Cards: as 8 ferramentas e links no mesmo formato */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
