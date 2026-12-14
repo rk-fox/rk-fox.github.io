@@ -4,6 +4,10 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: ['main']
+  # Atualiza as cotações duas vezes por dia, sem gravar nada na main:
+  # o prices.json novo entra só no site publicado.
+  schedule:
+    - cron: '0 9,21 * * *'
   workflow_dispatch:
 
 permissions:
@@ -30,6 +34,11 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Update crypto prices
+        env:
+          CRYPTOCOMPARE_API_KEY: ${{ secrets.CRYPTOCOMPARE_API_KEY }}
+        run: node scripts/update-prices.mjs || echo "Cotações não atualizadas; usando o public/prices.json do repositório."
 
       - name: Build
         run: npm run build
