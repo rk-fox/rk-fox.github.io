@@ -88,7 +88,7 @@ add({
     route: '/',
     title: home.title,
     description: home.description,
-    body: `<h1>${esc(home.heading)}</h1>${blocksToHtml(home.blocks)}<h2>Ferramentas</h2><ul>${tools
+    body: `<h1>${esc(home.heading)}</h1>${blocksToHtml(home.blocks)}<h2>Guias e novidades</h2><ul><li><a href="/guias">Guias</a>: como o bônus, os ganhos e as trocas funcionam</li><li><a href="/novidades">Novidades</a>: o blog do RollerCoin explicado em português</li></ul><h2>Ferramentas</h2><ul>${tools
         .map((t) => `<li><a href="${t.path}">${esc(t.name)}</a></li>`)
         .join('')}</ul>`,
 });

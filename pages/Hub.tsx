@@ -73,6 +73,24 @@ export const Hub: React.FC = () => {
                 </div>
             </div>
 
+            {/* SECTION: GUIAS E NOVIDADES */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <Link to="/guias" className="flex items-center justify-between p-5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-blue-500 transition-colors shadow-sm">
+                    <div>
+                        <p className="font-display font-black text-slate-800 dark:text-white uppercase">Guias</p>
+                        <p className="text-sm text-slate-500 dark:text-slate-400">Como o bônus, os ganhos e as trocas funcionam</p>
+                    </div>
+                    <ArrowRight className="text-blue-500" size={20} />
+                </Link>
+                <Link to="/novidades" className="flex items-center justify-between p-5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-blue-500 transition-colors shadow-sm">
+                    <div>
+                        <p className="font-display font-black text-slate-800 dark:text-white uppercase">Novidades</p>
+                        <p className="text-sm text-slate-500 dark:text-slate-400">O blog do RollerCoin explicado em português</p>
+                    </div>
+                    <ArrowRight className="text-blue-500" size={20} />
+                </Link>
+            </div>
+
             {/* SECTION: UTILITIES */}
             <div className="space-y-6">
                 <h3 className="font-display font-black text-slate-800 dark:text-white uppercase flex items-center gap-2 text-lg">
@@ -174,24 +192,6 @@ export const Hub: React.FC = () => {
                         <span className="text-[10px] font-bold uppercase text-slate-600 dark:text-slate-300">RollerCoin</span>
                     </Link>
                 </div>
-            </div>
-
-            {/* SECTION: GUIAS E NOVIDADES */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <Link to="/guias" className="flex items-center justify-between p-5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-blue-500 transition-colors shadow-sm">
-                    <div>
-                        <p className="font-display font-black text-slate-800 dark:text-white uppercase">Guias</p>
-                        <p className="text-sm text-slate-500 dark:text-slate-400">Como o bônus, os ganhos e as trocas funcionam</p>
-                    </div>
-                    <ArrowRight className="text-blue-500" size={20} />
-                </Link>
-                <Link to="/novidades" className="flex items-center justify-between p-5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-blue-500 transition-colors shadow-sm">
-                    <div>
-                        <p className="font-display font-black text-slate-800 dark:text-white uppercase">Novidades</p>
-                        <p className="text-sm text-slate-500 dark:text-slate-400">O blog do RollerCoin explicado em português</p>
-                    </div>
-                    <ArrowRight className="text-blue-500" size={20} />
-                </Link>
             </div>
 
             {/* SECTION: SPLIT TASKS & CRYPTO */}
