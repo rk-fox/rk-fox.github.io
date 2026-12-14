@@ -105,11 +105,11 @@
     "sourceUrl": "https://rollercoin.com/blog/expedition-survival-chance-update",
     "sourceTitle": "New Expedition Survival Chance Formula: What's Changing?",
     "title": "Nova chance de sobrevivência na expedição: quem ganha e quem perde",
-    "description": "A fórmula de sobrevivência das expedições vai mudar. Até 250 pontos nada muda; entre 275 e 400 a chance cai um pouco; em 450 passa dos 90%.",
+    "description": "A fórmula de sobrevivência vai mudar. Até 250 pontos nada muda; de 275 a 400 fica um pouco abaixo de hoje; com 450 passa dos 90%.",
     "blocks": [
       {
         "type": "p",
-        "text": "Fala, galera! O RollerCoin avisou que vai mudar a fórmula da chance de sobrevivência dos hamsters nas expedições. E aqui vale ler com calma, porque o anúncio vende a mudança como melhora, mas a tabela que eles mesmos mostraram conta uma história um pouco diferente pra boa parte dos ratos."
+        "text": "Fala, galera! O RollerCoin avisou que vai mudar a fórmula da chance de sobrevivência dos hamsters nas expedições. E aqui vale ler com calma, porque tem duas comparações diferentes nessa história: como a chance sobe dentro da fórmula nova, e como ela fica perto do que a gente tem hoje."
       },
       {
         "type": "h2",
@@ -121,30 +121,40 @@
       },
       {
         "type": "h2",
-        "text": "O que muda na prática"
+        "text": "Dentro da fórmula nova"
       },
       {
         "type": "p",
-        "text": "Até hoje a chance base subia junto com os atributos e travava em 90%. Com a fórmula nova fica assim:"
+        "text": "Na fórmula nova, a chance continua subindo conforme você soma atributos. Até 250 pontos ela é igual à de hoje (cerca de 66,5% com 250). De 251 a 300 ela vai subindo até chegar a 85% com 300 pontos. De 301 a 450 ela segue subindo, mais devagar, até 92% com 450. É isso que o anúncio chama de aumento gradual: a chance cresce ao longo da faixa."
+      },
+      {
+        "type": "h2",
+        "text": "Comparando com a fórmula de hoje"
+      },
+      {
+        "type": "p",
+        "text": "Hoje a chance base também sobe com os atributos, mas trava em 90%, e você já chega nesse teto com 300 pontos. Colocando lado a lado:"
       },
       {
         "type": "ul",
         "items": [
-          "Até 250 pontos somados: nada muda. Com 250 você continua em cerca de 66,5%.",
-          "275 pontos: cai de 77,6% para 75,7%.",
-          "300 pontos: cai de 90% para 85%. É a maior perda da tabela.",
-          "325 a 400 pontos: fica entre 86,2% e 89,7%, abaixo dos 90% de antes.",
-          "450 pontos: chega a 92%, acima do antigo teto de 90%."
+          "Até 250 pontos: igual, nada muda.",
+          "275 pontos: hoje 77,6%, na nova 75,7%. Perde cerca de 2 pontos.",
+          "300 pontos: hoje 90%, na nova 85%. Perde 5 pontos, a maior queda da tabela.",
+          "325 pontos: hoje 90%, na nova 86,2%. Perde cerca de 4 pontos.",
+          "350 pontos: hoje 90%, na nova 87,3%. Perde cerca de 3 pontos.",
+          "400 pontos: hoje 90%, na nova 89,7%. Praticamente empata.",
+          "450 pontos: hoje 90%, na nova 92%. Ganha 2 pontos e passa do teto antigo."
         ]
       },
       {
         "type": "p",
-        "text": "Ou seja: quem tem rato com até 250 pontos pode ficar tranquilo. Quem estava ali entre 275 e 400, e já batia ou chegava perto dos 90%, vai perder um pouquinho de chance. E quem conseguir levar o hamster até 450 (com treino na academia, por exemplo) passa a ter uma chance base que antes não existia."
+        "text": "Ou seja: o rato de 300 pontos sobe bastante dentro da fórmula nova, mas comparado com hoje ele perde um pouco. Quem tem hamster até 250 pontos pode ficar tranquilo. Quem estava entre 275 e 400 vai perder um pouquinho de chance. E quem conseguir levar o rato até 450 (com treino na academia, por exemplo) passa a ter uma chance base que hoje não existe."
       },
       {
         "type": "note",
-        "title": "Se liga: o texto e a tabela não batem",
-        "text": "O anúncio descreve a faixa de 251 a 300 como uma subida, mas os números que eles mesmos publicaram mostram queda de 275 até 400 pontos. Também não tem data de quando a mudança entra, nem a fórmula para os valores entre os pontos da tabela. Vale conferir no jogo quando a mudança chegar."
+        "title": "O que o anúncio não deixa claro",
+        "text": "Não tem data de quando a mudança entra (eles dizem que vão avisar), a tabela só traz alguns pontos e não mostra a fórmula pros valores do meio, e o post não diz quanto a dificuldade da expedição e as habilidades mexem na chance. Confira no jogo quando a mudança chegar."
       },
       {
         "type": "h2",
