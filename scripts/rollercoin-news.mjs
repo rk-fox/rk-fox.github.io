@@ -37,7 +37,17 @@ const readJson = (file, fallback) => {
 const news = readJson(NEWS_FILE, []);
 const seenData = readJson(SEEN_FILE, { seen: [] });
 const seen = new Set(seenData.seen);
-news.forEach((n) => seen.add(n.slug));
+// Publicações que já viraram notícia contam como vistas (pelo endereço de origem).
+news.forEach((n) => {
+    const fromSource = (n.sourceUrl || '').split('/').filter(Boolean).pop();
+    if (fromSource) seen.add(fromSource);
+});
+// Só o que for marcado nesta execução entra no arquivo; assim nada muda quando não há novidade.
+const newlySeen = [];
+const markSeen = (slug) => {
+    if (!seenData.seen.includes(slug) && !newlySeen.includes(slug)) newlySeen.push(slug);
+    seen.add(slug);
+};
 
 const get = async (url) => {
     const res = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'text/html,application/xhtml+xml' } });
@@ -173,7 +183,7 @@ const main = async () => {
 
     // Primeira execução: marca as antigas como vistas e trata só a mais recente.
     if (seen.size === 0) {
-        slugs.slice(1).forEach((s) => seen.add(s));
+        slugs.slice(1).forEach((s) => markSeen(s));
         console.log('Primeira execução: só a publicação mais recente será processada.');
     }
 
@@ -188,12 +198,12 @@ const main = async () => {
             const text = pageText(html);
             if (text.length < 200) {
                 console.log(`Pulando ${slug}: texto curto demais (${text.length} caracteres).`);
-                seen.add(slug);
+                markSeen(slug);
                 continue;
             }
             const post = await generate({ title, date, text });
             news.push({ slug, date, sourceUrl, sourceTitle: title, ...post });
-            seen.add(slug);
+            markSeen(slug);
             added++;
             console.log(`Nova novidade: ${slug}`);
         } catch (err) {
@@ -202,9 +212,13 @@ const main = async () => {
         }
     }
 
-    news.sort((a, b) => b.date.localeCompare(a.date));
-    fs.writeFileSync(NEWS_FILE, JSON.stringify(news, null, 2) + '\n');
-    fs.writeFileSync(SEEN_FILE, JSON.stringify({ seen: [...seen].sort() }, null, 2) + '\n');
+    if (added > 0) {
+        news.sort((a, b) => b.date.localeCompare(a.date));
+        fs.writeFileSync(NEWS_FILE, JSON.stringify(news, null, 2) + '\n');
+    }
+    if (newlySeen.length > 0) {
+        fs.writeFileSync(SEEN_FILE, JSON.stringify({ seen: [...seenData.seen, ...newlySeen] }, null, 2) + '\n');
+    }
     console.log(`${added} novidade(s) adicionada(s).`);
 };
 
