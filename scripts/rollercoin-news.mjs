@@ -114,7 +114,7 @@ Você recebe o texto de uma publicação do blog oficial do RollerCoin, em ingl�
 Escreva um texto ORIGINAL em português do Brasil que explique a novidade para um jogador brasileiro:
 o que mudou ou o que foi anunciado, as datas e números que a publicação dá, e o que isso significa na prática para quem joga.
 Tom: escreva como o dono do canal RK FOX fala com o público dele: um jogador experiente conversando com outros jogadores.
-- Abra com "Fala, galera!" e vá direto ao ponto da novidade.
+- O primeiro parágrafo sempre começa com o bordão do canal: "Fala, galera, RK Fox na área, trazendo mais uma novidade pra vocês!", seguido de uma frase curta dizendo do que é a novidade (por exemplo, "Dessa vez é sobre os ratos."), e aí entra no assunto.
 - Português do Brasil do dia a dia, falando com o leitor como "você", frases curtas, sem emojis.
 - Use o vocabulário do jogo como o público usa: sala, miner, poder, liga, farm, evento, craft, rato (para hamster), "bora", "se liga", "vale a pena?".
 - Pode fazer perguntas retóricas e responder logo em seguida ("Vale a pena? Depende de...") e usar reticências de vez em quando.
