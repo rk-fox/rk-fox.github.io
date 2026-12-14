@@ -4,37 +4,244 @@
     "date": "2026-12-11",
     "sourceUrl": "https://rollercoin.com/blog/meet-hamageddon",
     "sourceTitle": "Meet Hamageddon: Dunesday Is Coming",
-    "title": "Hamageddon chegou: o novo hamster e o evento Dunesday",
-    "description": "O RollerCoin anunciou o Hamageddon, um hamster de 3ª geração focado em expedições, e o evento Dunesday, de 15 a 21 de dezembro.",
+    "title": "Hamageddon chegou: rato novo e uma semana de Dunesday",
+    "description": "Novo hamster de 3ª geração focado em expedição, habilidades novas e o Dunesday de 15 a 21 de dezembro. Vale a pena? Bora ver.",
     "blocks": [
-      { "type": "p", "text": "Se você curte mandar hamster pra expedição, essa é pra você. O RollerCoin apresentou o Hamageddon, um herói de nível 50 da terceira geração de hamsters, e junto com ele vem o Dunesday, um período de eventos que vai de 15 a 21 de dezembro. Bora ver o que muda na prática." },
-      { "type": "h2", "text": "Quem é o Hamageddon" },
-      { "type": "p", "text": "Os atributos dele são Força 100, Vida 90 e Sorte 60. É um hamster bem forte e resistente, com sorte mediana. O destaque mesmo fica por conta das habilidades novas, que conversam direto com o loot e com o tempo de descanso dos seus hamsters." },
-      { "type": "p", "text": "Tem também um detalhe pra quem joga com Freon: segundo o anúncio, com o Freon ativo e com todos os upgrades no máximo, o Hamageddon pode contribuir com até 1.250% de bônus. O post não explica quais upgrades são esses, então trate esse número como o teto, não como o que você vai ver logo de cara." },
-      { "type": "h2", "text": "Lucky Haul: a sorte no loot" },
-      { "type": "p", "text": "É uma habilidade passiva que entra em jogo na hora de receber a recompensa de uma expedição que deu certo. Você escolhe entre dois jeitos: 10% de chance de multiplicar o loot por 5, ou 1% de chance de multiplicar por 45. Quando ela ativa, aparece um aviso na tela." },
-      { "type": "p", "text": "Na conta da média, as duas opções ficam bem parecidas. A diferença é o estilo: a de 10% paga mais vezes e com menos susto, e a de 1% é aquela aposta rara que pode render um loot gigante. Se você manda muitas expedições, a de 10% tende a ser mais previsível. O anúncio diz que ela soma com outras habilidades de loot extra, mas não deixa claro se ela mesma conta como uma delas." },
-      { "type": "h2", "text": "Rest Skipper: hamster sem fila de descanso" },
-      { "type": "p", "text": "Essa é a habilidade suprema carregada do Hamageddon. Depois que você coleta as recompensas de uma expedição, ela zera o tempo de descanso de vários hamsters do seu inventário de uma vez, começando pelos que ainda tinham mais tempo para esperar. São 3 hamsters no nível I, 8 no nível II e 20 no nível III, com carga de 20, 30 e 42 pontos. Depois de usada, a carga volta pra zero." },
-      { "type": "p", "text": "Na prática, quem tem um time grande de hamsters ganha muito com isso, porque volta a mandar todo mundo pra expedição mais rápido. O post não explica como essa carga é acumulada, então vale ficar de olho no jogo pra entender o ritmo." },
-      { "type": "h2", "text": "O novo montador de habilidades" },
-      { "type": "p", "text": "Os hamsters de terceira geração ganham um montador de habilidades com três espaços, e em cada um você escolhe entre duas opções. No primeiro espaço entra o Lucky Haul, na versão de 10% ou na de 1%. Os outros dois são trocas: você ganha numa coisa e perde em outra." },
-      { "type": "ul", "items": [
-        "Segundo espaço: +50% de loot extra com 25% a mais de tempo de descanso, ou 50% a menos de descanso com 30% a menos de loot extra.",
-        "Terceiro espaço: expedição 30% mais curta com 8% a menos de chance de sobreviver, ou 8% a mais de chance de sobreviver com expedição 30% mais longa."
-      ] },
-      { "type": "p", "text": "Aqui não tem resposta certa pra todo mundo. Se você tem poucos hamsters, priorizar sobrevivência e loot costuma fazer sentido. Se tem muitos e consegue girar rápido, reduzir descanso e tempo de expedição pode render mais no fim do dia. O anúncio usa dois nomes pro tempo de descanso e não confirma se são a mesma coisa, então confira no jogo antes de montar." },
-      { "type": "h2", "text": "Calendário do Dunesday" },
-      { "type": "ul", "items": [
-        "15 a 18 de dezembro: evento de progressão The Spice Must Flow.",
-        "15 a 21 de dezembro: evento de queima Burn It All.",
-        "18 a 20 de dezembro: puzzle No Fear.",
-        "18 a 21 de dezembro: evento de progressão Last-Minute Heroes.",
-        "18 a 21 de dezembro: venda do Hamageddon e a caixa Hamageddon Box, que dá chance de tirar mais um Hamageddon."
-      ] },
-      { "type": "p", "text": "O post não informa preços, moeda da venda, chances da caixa nem o horário (fuso) de início e fim de cada evento. Também não detalha as regras dos eventos Burn It All, No Fear e Last-Minute Heroes. O anúncio ainda diz que os mapas Snowlit Avenue e Tousland voltam com recompensas grandes de expedição." },
-      { "type": "h2", "text": "Vale a pena?" },
-      { "type": "p", "text": "Se expedição é parte importante do seu jogo, o Hamageddon chama atenção, principalmente pelo Rest Skipper. Antes de gastar na venda ou na caixa, espere aparecer o preço e pense em quantos hamsters você realmente tem pra aproveitar a habilidade. E se o seu foco é mineração, o evento de queima de 15 a 21 pode ser o ponto mais útil da semana." }
+      {
+        "type": "p",
+        "text": "Fala, galera! Tem rato novo na área. O RollerCoin apresentou o Hamageddon, um hamster de nível 50 da terceira geração, e junto com ele vem o Dunesday, uma semana inteira de eventos de 15 a 21 de dezembro. Se expedição faz parte do seu jogo, presta atenção, porque esse aqui mexe direto com loot e com tempo de descanso."
+      },
+      {
+        "type": "h2",
+        "text": "Os números do Hamageddon"
+      },
+      {
+        "type": "p",
+        "text": "Força 100, Vida 90 e Sorte 60. Ou seja, é um bicho forte e resistente, com sorte no meio do caminho. Mas o que chama atenção mesmo são as habilidades novas que vêm com ele."
+      },
+      {
+        "type": "p",
+        "text": "Pra quem joga com Freon tem mais um detalhe: o anúncio fala que, com o Freon ativo e com tudo upado no máximo, ele pode chegar a 1.250% de bônus. Repara no \"até\": isso é o teto, com todos os upgrades feitos, e o post não explica quais upgrades são esses. Então não conta com esse número logo de cara."
+      },
+      {
+        "type": "h2",
+        "text": "Lucky Haul: a loteria do loot"
+      },
+      {
+        "type": "p",
+        "text": "É passiva e entra quando a expedição dá certo, na hora de receber a recompensa. Você escolhe o estilo: 10% de chance de multiplicar o loot por 5, ou 1% de chance de multiplicar por 45. Quando ativa, o jogo te avisa."
+      },
+      {
+        "type": "p",
+        "text": "Fiz a conta rapidinho e, na média, as duas ficam bem parecidas. A diferença é o perfil: a de 10% paga com mais frequência e deixa o resultado mais previsível, a de 1% é aquela aposta que quase nunca sai, mas quando sai... sai bonito. Quem manda muita expedição por dia tende a se dar melhor com a de 10%. Agora, é melhor pra todo mundo? Depende de quantos ratos você tem rodando."
+      },
+      {
+        "type": "h2",
+        "text": "Rest Skipper: acabou a fila de descanso"
+      },
+      {
+        "type": "p",
+        "text": "Essa é a suprema dele. Depois que você coleta a recompensa de uma expedição, ela zera o descanso de vários hamsters do seu inventário de uma vez, começando pelos que ainda tinham mais tempo pra esperar. Nível I limpa 3 hamsters, nível II limpa 8 e nível III limpa 20, com carga de 20, 30 e 42 pontos. Usou, a carga volta pra zero."
+      },
+      {
+        "type": "p",
+        "text": "Na prática, quem tem uma equipe grande de ratos ganha muito com isso, porque volta a mandar todo mundo pra rua bem mais rápido. O post não explica como essa carga sobe, então ainda não dá pra saber o ritmo real."
+      },
+      {
+        "type": "h2",
+        "text": "O montador de habilidades"
+      },
+      {
+        "type": "p",
+        "text": "Os hamsters de terceira geração ganham um montador com três espaços, e em cada um você escolhe entre duas opções. O primeiro é o Lucky Haul, na versão de 10% ou de 1%. Os outros dois são troca: você ganha de um lado e perde do outro."
+      },
+      {
+        "type": "ul",
+        "items": [
+          "Segundo espaço: +50% de loot extra pagando 25% a mais de descanso, ou 50% a menos de descanso pagando 30% a menos de loot extra.",
+          "Terceiro espaço: expedição 30% mais curta com 8% a menos de chance de sobreviver, ou 8% a mais de chance de sobreviver com expedição 30% mais longa."
+        ]
+      },
+      {
+        "type": "p",
+        "text": "Aqui não tem receita de bolo. Com poucos ratos, segurar sobrevivência e loot costuma fazer mais sentido. Com muitos, girar rápido (menos descanso, expedição mais curta) pode render mais no fim do dia. Pensa no seu caso antes de montar."
+      },
+      {
+        "type": "h2",
+        "text": "Calendário do Dunesday"
+      },
+      {
+        "type": "ul",
+        "items": [
+          "15 a 18 de dezembro: progressão The Spice Must Flow.",
+          "15 a 21 de dezembro: evento de queima Burn It All.",
+          "18 a 20 de dezembro: puzzle No Fear.",
+          "18 a 21 de dezembro: progressão Last-Minute Heroes.",
+          "18 a 21 de dezembro: venda do Hamageddon e a caixa Hamageddon Box, que dá chance de tirar mais um Hamageddon."
+        ]
+      },
+      {
+        "type": "p",
+        "text": "O anúncio também diz que os mapas Snowlit Avenue e Tousland voltam com recompensas grandes de expedição."
+      },
+      {
+        "type": "note",
+        "title": "O que o anúncio não deixa claro",
+        "text": "Preço e moeda da venda, chances da caixa, horário (fuso) de início e fim de cada evento, as regras de Burn It All, No Fear e Last-Minute Heroes, como a carga da suprema sobe e se \"Rest Time\" e \"Relax Time\" são a mesma coisa (o post usa os dois nomes). Se o Lucky Haul conta como habilidade de loot extra pra somar com as outras também não ficou claro. Confira no jogo antes de decidir."
+      },
+      {
+        "type": "h2",
+        "text": "E aí, vale a pena?"
+      },
+      {
+        "type": "p",
+        "text": "Se expedição é parte importante da sua conta, o Hamageddon chama atenção, principalmente pelo Rest Skipper. Mas segura a ansiedade: espera sair o preço e pensa em quantos ratos você realmente tem pra aproveitar a habilidade. E se o seu foco é mineração, o evento de queima de 15 a 21 pode ser o ponto mais útil da semana pra você."
+      }
+    ]
+  },
+  {
+    "slug": "chance-de-sobrevivencia-expedicao",
+    "date": "2026-12-09",
+    "sourceUrl": "https://rollercoin.com/blog/expedition-survival-chance-update",
+    "sourceTitle": "New Expedition Survival Chance Formula: What's Changing?",
+    "title": "Nova chance de sobrevivência na expedição: quem ganha e quem perde",
+    "description": "A fórmula de sobrevivência das expedições vai mudar. Até 250 pontos nada muda; entre 275 e 400 a chance cai um pouco; em 450 passa dos 90%.",
+    "blocks": [
+      {
+        "type": "p",
+        "text": "Fala, galera! O RollerCoin avisou que vai mudar a fórmula da chance de sobrevivência dos hamsters nas expedições. E aqui vale ler com calma, porque o anúncio vende a mudança como melhora, mas a tabela que eles mesmos mostraram conta uma história um pouco diferente pra boa parte dos ratos."
+      },
+      {
+        "type": "h2",
+        "text": "Do que depende a sobrevivência"
+      },
+      {
+        "type": "p",
+        "text": "A chance base vem da soma de Força, Vida e Sorte do seu hamster. Em cima dela entram a dificuldade da expedição (as mais fáceis ajudam, as mais difíceis atrapalham), as habilidades do hamster e o treino na Academia de Hamsters, que deixa passar dos limites antigos de atributo. O post não diz quanto cada uma dessas coisas pesa."
+      },
+      {
+        "type": "h2",
+        "text": "O que muda na prática"
+      },
+      {
+        "type": "p",
+        "text": "Até hoje a chance base subia junto com os atributos e travava em 90%. Com a fórmula nova fica assim:"
+      },
+      {
+        "type": "ul",
+        "items": [
+          "Até 250 pontos somados: nada muda. Com 250 você continua em cerca de 66,5%.",
+          "275 pontos: cai de 77,6% para 75,7%.",
+          "300 pontos: cai de 90% para 85%. É a maior perda da tabela.",
+          "325 a 400 pontos: fica entre 86,2% e 89,7%, abaixo dos 90% de antes.",
+          "450 pontos: chega a 92%, acima do antigo teto de 90%."
+        ]
+      },
+      {
+        "type": "p",
+        "text": "Ou seja: quem tem rato com até 250 pontos pode ficar tranquilo. Quem estava ali entre 275 e 400, e já batia ou chegava perto dos 90%, vai perder um pouquinho de chance. E quem conseguir levar o hamster até 450 (com treino na academia, por exemplo) passa a ter uma chance base que antes não existia."
+      },
+      {
+        "type": "note",
+        "title": "Se liga: o texto e a tabela não batem",
+        "text": "O anúncio descreve a faixa de 251 a 300 como uma subida, mas os números que eles mesmos publicaram mostram queda de 275 até 400 pontos. Também não tem data de quando a mudança entra, nem a fórmula para os valores entre os pontos da tabela. Vale conferir no jogo quando a mudança chegar."
+      },
+      {
+        "type": "h2",
+        "text": "O que eu faria agora"
+      },
+      {
+        "type": "p",
+        "text": "Dá uma olhada na soma de atributos dos seus ratos. Se o seu time está todo naquela faixa de 300 a 400, conta com um pouco mais de risco nas expedições difíceis e pensa duas vezes antes de mandar o melhor hamster pra uma missão pesada. E se você já estava pensando em treinar algum na academia, mirar nos 450 agora faz mais sentido do que antes."
+      },
+      {
+        "type": "p",
+        "text": "O post fala que vai sair um anúncio separado com a data. Quando sair, a gente atualiza por aqui."
+      }
+    ]
+  },
+  {
+    "slug": "novas-faixas-de-liga",
+    "date": "2026-12-07",
+    "sourceUrl": "https://rollercoin.com/blog/new-league-ranges",
+    "sourceTitle": "New League Ranges",
+    "title": "Novas faixas de liga: o que mudou a partir de 8 de dezembro",
+    "description": "Junto com a nova temporada, o RollerCoin mexeu nas faixas de poder de quase todas as ligas. Veja quem pode subir, quem pode cair e o que fazer.",
+    "blocks": [
+      {
+        "type": "p",
+        "text": "Fala, galera! Junto com a temporada nova, o RollerCoin mexeu nas faixas de poder das ligas. A mudança vale desde 8 de dezembro e pega praticamente todo mundo da Prata 3 pra cima. E como liga mexe direto no quanto você ganha, vale entender o que aconteceu."
+      },
+      {
+        "type": "h2",
+        "text": "Quem não mudou"
+      },
+      {
+        "type": "p",
+        "text": "Bronze 1, 2 e 3 e Prata 1 e 2 ficaram exatamente como estavam. Se você está por ali, pode seguir a vida."
+      },
+      {
+        "type": "h2",
+        "text": "As faixas novas"
+      },
+      {
+        "type": "ul",
+        "items": [
+          "Prata 3: de 250 PH/s até 800 PH/s (antes ia até 650 PH/s).",
+          "Ouro 1: 800 PH/s a 1,8 EH/s. Ouro 2: 1,8 a 6 EH/s. Ouro 3: 6 a 20 EH/s.",
+          "Platina 1: 20 a 60 EH/s. Platina 2: 60 a 90 EH/s. Platina 3: 90 a 180 EH/s.",
+          "Diamante 1: 180 a 350 EH/s. Diamante 2: 350 a 800 EH/s. Diamante 3: 800 EH/s a 1,6 ZH/s.",
+          "Titan 1: 1,6 a 2,8 ZH/s. Titan 2: 2,8 a 5 ZH/s. Titan 3: 5 a 24 ZH/s.",
+          "Esmeralda 1: 24 a 150 ZH/s. Esmeralda 2: 150 ZH/s a 1 YH/s. Esmeralda 3: 1 a 100 YH/s.",
+          "Lenda: a partir de 100 YH/s (antes começava em 1 YH/s)."
+        ]
+      },
+      {
+        "type": "h2",
+        "text": "Repara no detalhe"
+      },
+      {
+        "type": "p",
+        "text": "Não foi tudo pra cima. Da Prata 3 até a Platina 1, e do Diamante 2 em diante, as faixas ficaram mais largas e mais altas, então muita gente que estava perto do teto agora tem mais espaço antes de subir. Já na Platina 2, Platina 3 e Diamante 1 os limites desceram. Exemplo: quem tinha 95 EH/s estava na Platina 2 e agora cai dentro da faixa da Platina 3."
+      },
+      {
+        "type": "p",
+        "text": "Segundo o anúncio, o ajuste das ligas é automático na virada da temporada, e você só desce de liga se o poder máximo da sua sala ficar abaixo do novo mínimo da liga em que você está. O post não explica se quem passou a caber numa liga acima sobe automaticamente, nem diz o horário exato da troca."
+      },
+      {
+        "type": "note",
+        "title": "Se liga: subir de liga nem sempre é bom",
+        "text": "Mudou a faixa, muda a conta. Às vezes ficar no topo de uma liga rende mais do que ficar na base da próxima, porque na liga de cima você divide a recompensa com gente muito mais forte. Antes de comprar aquela miner que te joga pra liga de cima, compara o quanto você ganha nos dois cenários."
+      },
+      {
+        "type": "p",
+        "text": "O anúncio também cita uma atualização no prêmio dos blocos junto com a temporada, mas sem nenhum número. Fica de olho nisso, porque mexe direto no seu farm."
+      },
+      {
+        "type": "h2",
+        "text": "O que eu faria agora"
+      },
+      {
+        "type": "p",
+        "text": "Confere em qual liga você ficou, vê quanto falta pro teto da sua faixa nova e usa isso pra planejar a sala. O Organizador de Sala aqui do site já está com os tetos novos, e o guia de ligas explica com calma como comparar o topo de uma liga com a base da próxima."
+      },
+      {
+        "type": "links",
+        "items": [
+          {
+            "label": "Guia das ligas",
+            "to": "/guias/ligas-do-rollercoin"
+          },
+          {
+            "label": "Organizador de Sala",
+            "to": "/organizer"
+          },
+          {
+            "label": "Calculadora de ganhos",
+            "to": "/farm"
+          }
+        ]
+      }
     ]
   }
 ]
