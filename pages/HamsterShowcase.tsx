@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Search, AlertTriangle, ArrowLeft, Sparkles, Layers, Wrench } from 'lucide-react';
+import { Search, AlertTriangle, ArrowLeft, Sparkles, Layers, Wrench, ClipboardList } from 'lucide-react';
 import { HAMSTERS, SETS, GLOSSARIO, GERACOES, HamsterInfo, setsOf, totalStats, hamsterBySlug, CREDITO_IMAGENS } from '../utils/hamsters';
 import { NotFound } from './ContentPages';
 
@@ -108,6 +108,9 @@ export const HamsterShowcase: React.FC = () => {
                     Todos os {HAMSTERS.length} hamsters de expedição lançados até agora, com atributos, habilidades explicadas em português e os sets de cada um.
                 </p>
                 <div className="flex flex-wrap justify-center gap-2">
+                    <Link to="/hamsters/gerenciador" className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm">
+                        <ClipboardList size={16} /> Abrir o gerenciador de hamsters
+                    </Link>
                     <a href="#sets" className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-sm">
                         <Layers size={16} /> Sets
                     </a>
@@ -387,8 +390,8 @@ export const HamsterDetail: React.FC = () => {
                 <Link to={`/hamsters/${anterior.slug}`} className="text-amber-600 dark:text-amber-400 hover:underline">
                     ← {anterior.nome}
                 </Link>
-                <Link to="/hamsters" className="text-slate-600 dark:text-slate-300 hover:underline">
-                    Todos os hamsters
+                <Link to="/hamsters/gerenciador" className="text-slate-600 dark:text-slate-300 hover:underline">
+                    Gerenciador
                 </Link>
                 <Link to={`/hamsters/${proximo.slug}`} className="text-amber-600 dark:text-amber-400 hover:underline">
                     {proximo.nome} →

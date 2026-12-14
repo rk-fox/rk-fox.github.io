@@ -603,7 +603,7 @@
       "mods": {},
       "resumo": "O primeiro da 3ª geração e o que estreou o Construtor de Habilidades. Faz parte do Set da Ascensão.",
       "origem": "Evento A Ascensão do Uncle (maio de 2026). Pode ser fabricado com Goodncle, Badncle e Lã Mágica.",
-      "aviso": "Os valores do construtor crescem com o nível. Confira no jogo o valor do seu nível."
+      "aviso": "Os valores do construtor crescem com o nível. O gerenciador faz uma estimativa linear; confira no jogo."
     },
     {
       "slug": "captain-jack-pot",
@@ -629,7 +629,7 @@
       "mods": {},
       "resumo": "O capitão pirata, com sorte de 95. Faz parte do Set dos Piratas.",
       "origem": "Evento Pirates of the Oopsea (julho de 2026).",
-      "aviso": "Não ficou claro se o revezamento de descanso do espaço 1 vale para ele mesmo ou para os outros hamsters."
+      "aviso": "Não ficou claro se o revezamento de descanso do espaço 1 vale para ele mesmo ou para os outros hamsters. O gerenciador aplica nele; ajuste se precisar."
     },
     {
       "slug": "gfeast",
@@ -742,7 +742,7 @@
     { "tipo": "tempo", "nome": "Tempo de expedição (Expedition Time)", "texto": "Encurta a duração das expedições em porcentagem. Um mapa de 30 horas com -50% termina em 15." },
     { "tipo": "xp", "nome": "XP extra", "texto": "Mais experiência por expedição. Cada nível dá 1 ponto de atributo para distribuir. As expedições levam o hamster até o nível 50; a Academia (Gym) leva até o 100." },
     { "tipo": "loot", "nome": "Loot extra (Extra Loot)", "texto": "Aumenta as recompensas em RLT, RST, peças e poder temporário. Não multiplica mineradores." },
-    { "tipo": "overtime", "nome": "Hora extra (Overtime Duty)", "texto": "Chance de o hamster pular o descanso depois da expedição." },
+    { "tipo": "overtime", "nome": "Hora extra (Overtime Duty)", "texto": "Chance de o hamster pular o descanso depois da expedição. Como é sorte, no gerenciador você marca \"Pulou o descanso\" quando acontecer." },
     { "tipo": "recompra", "nome": "Desconto no resgate (Buyback Discount)", "texto": "Quando a expedição falha, você paga um resgate para receber as recompensas. Valor negativo deixa o resgate mais barato; positivo, mais caro." },
     { "tipo": "influencer", "nome": "Influência (Influencer)", "texto": "O hamster repassa parte do XP que ganha para os outros hamsters da conta." },
     { "tipo": "remoteBonus", "nome": "Bônus remoto (Remote Bonus)", "texto": "Enquanto o hamster está vivo numa expedição, sua sala de mineração ganha um bônus percentual." },
