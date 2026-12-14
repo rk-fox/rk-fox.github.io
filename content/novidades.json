@@ -41,7 +41,7 @@
       },
       {
         "type": "p",
-        "text": "Essa é a suprema dele. Depois que você coleta a recompensa de uma expedição, ela zera o descanso de vários hamsters do seu inventário de uma vez, começando pelos que ainda tinham mais tempo pra esperar. Nível I limpa 3 hamsters, nível II limpa 8 e nível III limpa 20, com carga de 20, 30 e 42 pontos. Usou, a carga volta pra zero."
+        "text": "Essa é a suprema dele. Depois que você coleta a recompensa de uma expedição, ela zera o rest time de vários hamsters do seu inventário de uma vez, começando pelos que ainda tinham mais tempo pra esperar. Só pra não confundir: o relax time é o tempo fixo de cada rato na expedição (o normal é 24h, e alguns ratos têm redução). O rest time é o descanso que fica contando nos outros ratos depois que eles terminam a expedição, tendo dado certo ou não. É esse relógio que a suprema zera. Nível I limpa 3 hamsters, nível II limpa 8 e nível III limpa 20, com carga de 20, 30 e 42 pontos. Usou, a carga volta pra zero."
       },
       {
         "type": "p",
@@ -87,7 +87,7 @@
       {
         "type": "note",
         "title": "O que o anúncio não deixa claro",
-        "text": "Preço e moeda da venda, chances da caixa, as regras de Burn It All, No Fear e Last-Minute Heroes, como a carga da suprema sobe e se \"Rest Time\" e \"Relax Time\" são a mesma coisa (o post usa os dois nomes). Se o Lucky Haul conta como habilidade de loot extra pra somar com as outras também não ficou claro. Confira no jogo antes de decidir."
+        "text": "Preço e moeda da venda, chances da caixa, as regras de Burn It All, No Fear e Last-Minute Heroes e como a carga da suprema sobe. Se o Lucky Haul conta como habilidade de loot extra pra somar com as outras também não ficou claro. Confira no jogo antes de decidir."
       },
       {
         "type": "h2",
