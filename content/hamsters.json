@@ -1,0 +1,763 @@
+{
+  "atualizadoEm": "2026-12-13",
+  "imagens": { "credito": "Imagens: RollerCoin", "fonte": "https://rollercoin.com/blog/hamster-bestiary" },
+  "geracoes": {
+    "1": "1ª geração: cada hamster tem uma habilidade fixa (o \"extra\") que vale sempre.",
+    "2": "2ª geração: além das habilidades passivas, ganha uma Habilidade Suprema (Ultimate), que você carrega com o tempo de expedição e ativa quando quiser.",
+    "3": "3ª geração: tem o Construtor de Habilidades, com 3 espaços e duas opções em cada um, que você escolhe quando o hamster está parado, além da Habilidade Suprema."
+  },
+  "sets": [
+    {
+      "id": "sorte",
+      "nome": "Set da Sorte (Lucky Set)",
+      "membros": ["cowham", "guile", "lucky-red"],
+      "niveis": [
+        { "qtd": 2, "texto": "Tempo de expedição -10% e 2 RLT uma única vez." },
+        { "qtd": 3, "texto": "Tempo de expedição -25% no total e mais 25 RLT uma única vez." }
+      ],
+      "mods": [{ "tempo": -10 }, { "tempo": -25 }]
+    },
+    {
+      "id": "walker",
+      "nome": "Set Walker",
+      "membros": ["birthday-bob", "banjo-walker", "sir-catch-a-lot"],
+      "niveis": [
+        { "qtd": 2, "texto": "XP extra +10% e 1 RLT uma única vez." },
+        { "qtd": 3, "texto": "XP extra +25% no total e mais 20 RLT uma única vez." }
+      ],
+      "mods": [{}, {}]
+    },
+    {
+      "id": "hamsterita",
+      "nome": "Set Hamsterita",
+      "membros": ["valkirita", "mamita", "kitsumi"],
+      "niveis": [
+        { "qtd": 2, "texto": "Bônus de influência (compartilhamento de XP) +10% e 25 RLT uma única vez." },
+        { "qtd": 3, "texto": "Bônus de influência +25% no total e mais 50 RLT uma única vez." }
+      ],
+      "mods": [{}, {}],
+      "aviso": "O blog oficial descreve este bônus de dois jeitos: como \"Set Influencer\" na página de sets e como XP na página da Kitsumi."
+    },
+    {
+      "id": "ascensao",
+      "nome": "Set da Ascensão",
+      "membros": ["goodncle", "badncle", "unclazoth"],
+      "niveis": [
+        { "qtd": 2, "texto": "Chance de sobreviver +5% e 5 RLT uma única vez." },
+        { "qtd": 3, "texto": "Chance de sobreviver +15% no total e mais 20 RLT uma única vez." }
+      ],
+      "mods": [{}, {}]
+    },
+    {
+      "id": "piratas",
+      "nome": "Set dos Piratas",
+      "membros": ["eliza-bit", "captain-jack-pot", "davy-coins"],
+      "niveis": [
+        { "qtd": 2, "texto": "Revezamento de descanso: 5 minutos a menos de descanso por hora de expedição, e 5 RLT uma única vez." },
+        { "qtd": 3, "texto": "Revezamento de descanso: 15 minutos por hora no total, e mais 25 RLT uma única vez." }
+      ],
+      "mods": [{ "restRelay": 5 }, { "restRelay": 15 }]
+    },
+    {
+      "id": "turno-da-noite",
+      "nome": "Set Turno da Noite (Night Shift)",
+      "membros": ["solaire", "lady-minerra", "jack-o-mine"],
+      "niveis": [
+        { "qtd": 2, "texto": "Loot extra +10% e 5 RLT uma única vez." },
+        { "qtd": 3, "texto": "Loot extra +25% no total e mais 25 RLT uma única vez." }
+      ],
+      "mods": [{}, {}]
+    },
+    {
+      "id": "comunidade",
+      "nome": "Set da Comunidade",
+      "membros": ["chillz", "cuscuz", "bb-smoke"],
+      "niveis": [
+        { "qtd": 2, "texto": "Tempo de descanso -10% e 25 RLT uma única vez." },
+        { "qtd": 3, "texto": "Tempo de descanso -25% no total e mais 50 RLT uma única vez." }
+      ],
+      "mods": [{ "relax": -10 }, { "relax": -25 }],
+      "aviso": "No anúncio do Cuscuz o terceiro membro aparece como \"BB Hamster\". Tudo indica que é o BB Smoke."
+    }
+  ],
+  "hamsters": [
+    {
+      "slug": "the-hamster",
+      "imagem": "https://rollercoin.com/wp-files/2025/08/the-hamster-click.png",
+      "nome": "The Hamster",
+      "geracao": 1,
+      "vida": 20, "forca": 10, "sorte": 20,
+      "max": { "vida": 69, "forca": 59, "sorte": 69 },
+      "habilidades": [],
+      "mods": {},
+      "resumo": "O hamster mais simples do jogo, sem habilidade extra. Serve para aprender como as expedições funcionam e para ganhar XP em mapas curtos.",
+      "origem": "Primeiros hamsters, lançados junto com as Expedições (2024)."
+    },
+    {
+      "slug": "cowham",
+      "imagem": "https://rollercoin.com/wp-files/2025/08/cowham-click.png",
+      "nome": "Cowham",
+      "geracao": 1,
+      "vida": 40, "forca": 30, "sorte": 40,
+      "max": { "vida": 89, "forca": 79, "sorte": 89 },
+      "habilidades": [
+        { "tipo": "xp", "valor": "+10%", "texto": "Ganha 10% a mais de XP em cada expedição, então sobe de nível um pouco mais rápido." }
+      ],
+      "mods": {},
+      "resumo": "Hamster de entrada com atributos equilibrados e um pequeno bônus de XP. Faz parte do Set da Sorte.",
+      "origem": "Primeira geração (2024)."
+    },
+    {
+      "slug": "guile",
+      "imagem": "https://rollercoin.com/wp-files/2025/08/guile-click.png",
+      "nome": "Guile",
+      "geracao": 1,
+      "vida": 50, "forca": 30, "sorte": 20,
+      "max": { "vida": 99, "forca": 79, "sorte": 69 },
+      "habilidades": [
+        { "tipo": "sobrevivencia", "valor": "+10%", "texto": "Soma 10 pontos percentuais à chance de voltar vivo da expedição." }
+      ],
+      "mods": {},
+      "resumo": "Atributos baixos, mas a chance de sobreviver extra ajuda nos mapas curtos. Faz parte do Set da Sorte.",
+      "origem": "Primeira geração (2024)."
+    },
+    {
+      "slug": "big-daddy",
+      "imagem": "https://rollercoin.com/wp-files/2025/08/daddy-click.png",
+      "nome": "Big Daddy",
+      "geracao": 1,
+      "vida": 50, "forca": 90, "sorte": 50,
+      "max": { "vida": 99, "forca": 100, "sorte": 99 },
+      "habilidades": [
+        { "tipo": "descanso", "valor": "-50%", "texto": "Descansa metade do tempo normal: 12 horas depois de uma expedição bem-sucedida, em vez de 24." }
+      ],
+      "mods": { "relax": -50 },
+      "resumo": "Muita força e descanso pela metade. Volta ao trabalho rápido, o que rende mais expedições por semana.",
+      "origem": "Primeira geração."
+    },
+    {
+      "slug": "the-dracula",
+      "imagem": "https://rollercoin.com/wp-files/2025/08/dracula-click.png",
+      "nome": "The Dracula",
+      "geracao": 1,
+      "vida": 10, "forca": 50, "sorte": 90,
+      "max": { "vida": 59, "forca": 99, "sorte": 100 },
+      "habilidades": [
+        { "tipo": "xp", "valor": "+30%", "texto": "Ganha 30% a mais de XP por expedição." }
+      ],
+      "mods": {},
+      "resumo": "Muita sorte e pouca vida. Sobe de nível rápido, mas morre com facilidade em mapas longos e difíceis.",
+      "origem": "Halloween de 2024."
+    },
+    {
+      "slug": "naughty-claus",
+      "imagem": "https://rollercoin.com/wp-files/2025/08/claus-click.png",
+      "nome": "Naughty Claus",
+      "geracao": 1,
+      "vida": 85, "forca": 45, "sorte": 55,
+      "max": { "vida": 100, "forca": 94, "sorte": 100 },
+      "habilidades": [
+        { "tipo": "sobrevivencia", "valor": "+20%", "texto": "Soma 20 pontos percentuais à chance de sobreviver, o que o torna um dos mais seguros da primeira geração." }
+      ],
+      "mods": {},
+      "resumo": "Muita vida e um bom bônus de sobrevivência. Bom para mapas longos.",
+      "origem": "Evento de Natal."
+    },
+    {
+      "slug": "uncle",
+      "imagem": "https://rollercoin.com/wp-files/2025/08/Uncle-click-1.png",
+      "nome": "Uncle",
+      "geracao": 1,
+      "vida": 85, "forca": 85, "sorte": 30,
+      "max": { "vida": 100, "forca": 100, "sorte": 79 },
+      "habilidades": [
+        { "tipo": "loot", "valor": "+50%", "texto": "Traz 50% a mais de recompensa em RLT, RST, peças e poder temporário. Não vale para mineradores." }
+      ],
+      "mods": {},
+      "resumo": "Forte e resistente, com metade a mais de loot. Um dos melhores da primeira geração para lucro.",
+      "origem": "Evento Uncle Madness (vendido em 28 a 31 de março)."
+    },
+    {
+      "slug": "birthday-bob",
+      "imagem": "https://rollercoin.com/wp-files/2025/08/bob-click.png",
+      "nome": "Birthday Bob",
+      "geracao": 1,
+      "vida": 30, "forca": 30, "sorte": 10,
+      "max": { "vida": 79, "forca": 79, "sorte": 59 },
+      "habilidades": [
+        { "tipo": "descanso", "valor": "-4%", "texto": "Descansa 4% menos: cerca de 23 horas em vez de 24." }
+      ],
+      "mods": { "relax": -4 },
+      "resumo": "Hamster simpático e fraco, com um desconto pequeno no descanso. Faz parte do Set Walker.",
+      "origem": "Primeira geração."
+    },
+    {
+      "slug": "valkirita",
+      "imagem": "https://rollercoin.com/wp-files/2025/08/valkirita-click.png",
+      "nome": "Valkirita",
+      "geracao": 1,
+      "vida": 90, "forca": 90, "sorte": 25,
+      "max": { "vida": 100, "forca": 100, "sorte": 74 },
+      "habilidades": [
+        { "tipo": "tempo", "valor": "-50%", "texto": "As expedições dela duram metade do tempo. Um mapa de 24 horas termina em 12." }
+      ],
+      "mods": { "tempo": -50 },
+      "resumo": "Vida e força altas e expedições pela metade do tempo. Faz parte do Set Hamsterita.",
+      "origem": "Primeira geração."
+    },
+    {
+      "slug": "banjo-walker",
+      "imagem": "https://rollercoin.com/wp-files/2025/08/banjo-click.png",
+      "nome": "Banjo Walker",
+      "geracao": 1,
+      "vida": 65, "forca": 30, "sorte": 80,
+      "max": { "vida": 100, "forca": 79, "sorte": 100 },
+      "habilidades": [
+        { "tipo": "xp", "valor": "+30%", "texto": "Ganha 30% a mais de XP por expedição." }
+      ],
+      "mods": {},
+      "resumo": "Boa sorte e bônus de XP. Faz parte do Set Walker.",
+      "origem": "Primeira geração."
+    },
+    {
+      "slug": "dusty-mcuncle",
+      "imagem": "https://rollercoin.com/wp-files/2025/08/dusty-click.png",
+      "nome": "Dusty McUncle",
+      "geracao": 1,
+      "vida": 80, "forca": 80, "sorte": 40,
+      "max": { "vida": 100, "forca": 100, "sorte": 89 },
+      "habilidades": [
+        { "tipo": "loot", "valor": "+40%", "texto": "Traz 40% a mais de recompensa (exceto mineradores)." },
+        { "tipo": "overtime", "valor": "25%", "texto": "Tem 25% de chance de não precisar descansar depois da expedição." }
+      ],
+      "mods": {},
+      "resumo": "Primo do Uncle, com um pouco menos de loot e a chance de voltar ao trabalho sem descanso.",
+      "origem": "Primeira geração.",
+      "aviso": "A tabela da página oficial é confusa: as duas habilidades aparecem na mesma linha."
+    },
+    {
+      "slug": "mamita",
+      "imagem": "https://rollercoin.com/wp-files/2026/01/mamita-click.png",
+      "nome": "Mamita",
+      "geracao": 1,
+      "vida": 85, "forca": 30, "sorte": 85,
+      "max": { "vida": 100, "forca": 79, "sorte": 100 },
+      "habilidades": [
+        { "tipo": "influencer", "valor": "150% / 20%", "texto": "Fica com 150% do XP que ganha e repassa 20% desse XP para todos os outros hamsters da conta, dê certo ou não a expedição." },
+        { "tipo": "descanso", "valor": "-25%", "texto": "Descansa 25% menos: 18 horas em vez de 24." },
+        { "tipo": "xp", "valor": "+50%", "texto": "XP extra de 50%, segundo o bestiário oficial." }
+      ],
+      "mods": { "relax": -25 },
+      "resumo": "A \"mãe\" da conta: ajuda todos os outros hamsters a subir de nível. Faz parte do Set Hamsterita.",
+      "origem": "Venda de setembro de 2025.",
+      "aviso": "O XP extra de 50% só aparece no bestiário; o anúncio da venda fala apenas da influência."
+    },
+    {
+      "slug": "mr-jack",
+      "nome": "Mr. Jack",
+      "geracao": 1,
+      "vida": 25, "forca": 25, "sorte": 15,
+      "max": null,
+      "habilidades": [],
+      "mods": {},
+      "resumo": "Hamster gratuito da eleição de aniversário de 8 anos do RollerCoin. A comunidade votou na habilidade dele.",
+      "origem": "Eleição do 8º aniversário (maio de 2026), de graça para quem votou.",
+      "aviso": "A habilidade foi escolhida por votação entre Overtime Duty e Tempo de Expedição. Não encontrei o resultado nem o valor: confira no jogo."
+    },
+    {
+      "slug": "plague-dancer",
+      "imagem": "https://rollercoin.com/wp-files/2026/01/dancer-click.png",
+      "nome": "Plague Dancer",
+      "geracao": 2,
+      "vida": 25, "forca": 90, "sorte": 80,
+      "max": { "vida": 74, "forca": 100, "sorte": 100 },
+      "habilidades": [
+        { "tipo": "sobrevivencia", "valor": "+15%", "texto": "Soma 15 pontos percentuais à chance de sobreviver (era +20% antes do ajuste de abril de 2026)." },
+        { "tipo": "descanso", "valor": "-40%", "texto": "Descansa 40% menos: cerca de 14h24 em vez de 24 horas." }
+      ],
+      "ultimate": { "nome": "Loot Alchemy (Multiplicador de Baús)", "carga": null, "texto": "Ative antes da expedição. No fim, você escolhe até 5 baús e cada um rende o triplo. Funciona até se a expedição falhar." },
+      "mods": { "relax": -40 },
+      "resumo": "O primeiro hamster da 2ª geração e o primeiro com Habilidade Suprema.",
+      "origem": "Halloween de 2025 (Pumpkin Origin).",
+      "aviso": "O custo de carga da Suprema não foi publicado."
+    },
+    {
+      "slug": "anomaly",
+      "imagem": "https://rollercoin.com/wp-files/2026/01/anomaly-click.png",
+      "nome": "Anomaly",
+      "geracao": 2,
+      "vida": 60, "forca": 60, "sorte": 40,
+      "habilidades": [
+        { "tipo": "loot", "valor": "+20%", "texto": "Traz 20% a mais de recompensa." },
+        { "tipo": "tempo", "valor": "-20%", "texto": "Expedições 20% mais curtas." }
+      ],
+      "ultimate": { "nome": "Boost Mode", "carga": 12, "texto": "Coloca os três atributos em 100 durante uma expedição. Como carrega rápido, dá para usar quase a cada duas expedições." },
+      "mods": { "tempo": -20 },
+      "resumo": "Venceu a eleição H4MTR1X da comunidade. A Suprema transforma um hamster médio em um muito forte por uma expedição.",
+      "origem": "Black Friday de 2025."
+    },
+    {
+      "slug": "lord-hexron",
+      "imagem": "https://rollercoin.com/wp-files/2026/01/lord-click.png",
+      "nome": "Lord Hexron",
+      "geracao": 2,
+      "vida": 85, "forca": 85, "sorte": 35,
+      "habilidades": [
+        { "tipo": "tempo", "valor": "-50%", "texto": "Expedições pela metade do tempo." },
+        { "tipo": "descanso", "valor": "-50%", "texto": "Descansa metade do tempo." }
+      ],
+      "ultimate": { "nome": "Crypto Chest", "carga": 24, "texto": "Ative antes da expedição. Se ela der certo, vem um baú extra com criptomoedas." },
+      "mods": { "tempo": -50, "relax": -50 },
+      "resumo": "O \"primeiro hamster malvado\": rápido na ida e rápido no descanso, ótimo para fazer muitas expedições.",
+      "origem": "Natal de 2025 (The Keeper's Return)."
+    },
+    {
+      "slug": "sir-catch-a-lot",
+      "nome": "Sir Catch-a-Lot",
+      "geracao": 2,
+      "vida": 45, "forca": 75, "sorte": 95,
+      "habilidades": [
+        { "tipo": "overtime", "valor": "25%", "texto": "Tem 25% de chance de pular o descanso." },
+        { "tipo": "xp", "valor": "+30%", "texto": "Ganha 30% a mais de XP." }
+      ],
+      "ultimate": { "nome": "Chests Multiplier", "carga": 30, "texto": "Ative antes da expedição. No fim, escolha até 5 baús e cada um rende o triplo." },
+      "mods": {},
+      "resumo": "Sorte altíssima e chance de emendar expedições. Faz parte do Set Walker.",
+      "origem": "Evento It Opens at the Close (janeiro de 2026)."
+    },
+    {
+      "slug": "lucky-red",
+      "nome": "Lucky Red",
+      "geracao": 2,
+      "vida": 70, "forca": 80, "sorte": 50,
+      "habilidades": [
+        { "tipo": "loot", "valor": "+25%", "texto": "Traz 25% a mais de recompensa." },
+        { "tipo": "influencer", "valor": "150% / 5%", "texto": "Fica com mais XP e repassa uma parte pequena aos outros hamsters (o anúncio não explica os números)." }
+      ],
+      "ultimate": { "nome": "Sure Win", "carga": 30, "texto": "Garante que a próxima expedição dê certo. A expedição em que você usa não gera carga nova." },
+      "mods": {},
+      "resumo": "A Suprema dele é uma vitória garantida, útil para quebrar uma sequência de falhas. Faz parte do Set da Sorte.",
+      "origem": "Ano Novo Lunar de 2026 (Lunar Gallop).",
+      "aviso": "O anúncio mostra as duas passivas numa tabela sem nomes claros; confira no jogo."
+    },
+    {
+      "slug": "partello",
+      "nome": "Partello",
+      "geracao": 2,
+      "vida": 20, "forca": 35, "sorte": 35,
+      "habilidades": [
+        { "tipo": "xp", "valor": "+30%", "texto": "Ganha 30% a mais de XP." },
+        { "tipo": "bauPecas", "valor": "baú", "texto": "Traz um baú extra de Peças Comuns, usadas para melhorar mineradores." }
+      ],
+      "ultimate": null,
+      "mods": {},
+      "resumo": "O primeiro \"hamster operário\": barato e feito para juntar Peças Comuns em quantidade.",
+      "origem": "Março de 2026."
+    },
+    {
+      "slug": "kitsumi",
+      "nome": "Kitsumi",
+      "geracao": 2,
+      "vida": 90, "forca": 40, "sorte": 90,
+      "max": { "vida": 100, "forca": 100, "sorte": 100 },
+      "habilidades": [
+        { "tipo": "semDescanso", "valor": "0h", "texto": "Não precisa descansar depois de nenhuma expedição." },
+        { "tipo": "remoteBonus", "valor": "atributos × 2%", "texto": "Enquanto está viva numa expedição, dá à sua sala um bônus igual à soma dos atributos vezes 2% (440% no início)." },
+        { "tipo": "recompra", "valor": "-50%", "texto": "Paga metade do resgate quando a expedição falha." }
+      ],
+      "ultimate": { "nome": "Smart Study", "carga": 24, "texto": "Se a expedição der certo, ganha 1 ponto de atributo extra, além dos pontos normais de nível." },
+      "mods": { "especial": "semDescanso" },
+      "resumo": "Nunca descansa e ainda dá bônus à sala. Faz parte do Set Hamsterita.",
+      "origem": "Eventos japoneses de março de 2026. Não pode ser fabricada na Forja."
+    },
+    {
+      "slug": "hammy-hooks",
+      "nome": "Hammy Hooks",
+      "geracao": 2,
+      "vida": 80, "forca": 80, "sorte": 45,
+      "habilidades": [
+        { "tipo": "descanso", "valor": "-50%", "texto": "Descansa metade do tempo." },
+        { "tipo": "sobrevivencia", "valor": "+10%", "texto": "Soma 10 pontos percentuais à chance de sobreviver." },
+        { "tipo": "remotePower", "valor": "poder × 5", "texto": "Enquanto está na expedição, soma à sua sala um poder fixo igual a 5 vezes o poder dos mineradores." }
+      ],
+      "ultimate": { "nome": "Boost Mode", "carga": 12, "texto": "Coloca os três atributos em 100 durante uma expedição." },
+      "mods": { "relax": -50 },
+      "resumo": "Equilibrado, descansa pouco e ainda reforça a sala enquanto trabalha.",
+      "origem": "Evento de pesca de abril de 2026."
+    },
+    {
+      "slug": "goodncle",
+      "nome": "Goodncle",
+      "geracao": 2,
+      "vida": 60, "forca": 40, "sorte": 80,
+      "habilidades": [
+        { "tipo": "loot", "valor": "+50%", "texto": "Traz 50% a mais de recompensa." },
+        { "tipo": "recompra", "valor": "-50%", "texto": "Paga metade do resgate quando a expedição falha." }
+      ],
+      "ultimate": { "nome": "Chests Multiplier", "carga": 30, "texto": "Escolha até 5 baús no fim da expedição e cada um rende o triplo." },
+      "mods": {},
+      "resumo": "O lado \"bom\" do Uncle. Junto com o Badncle serve de material para fabricar o Uncl'Azoth. Faz parte do Set da Ascensão.",
+      "origem": "Evento A Ascensão do Uncle (maio de 2026)."
+    },
+    {
+      "slug": "badncle",
+      "nome": "Badncle",
+      "geracao": 2,
+      "vida": 60, "forca": 80, "sorte": 40,
+      "habilidades": [
+        { "tipo": "loot", "valor": "+50%", "texto": "Traz 50% a mais de recompensa." },
+        { "tipo": "recompra", "valor": "-50%", "texto": "Paga metade do resgate quando a expedição falha." }
+      ],
+      "ultimate": { "nome": "Chests Multiplier", "carga": 30, "texto": "Escolha até 5 baús no fim da expedição e cada um rende o triplo." },
+      "mods": {},
+      "resumo": "O lado \"mau\" do Uncle, com mais força e menos sorte que o Goodncle. Faz parte do Set da Ascensão.",
+      "origem": "Evento A Ascensão do Uncle (maio de 2026)."
+    },
+    {
+      "slug": "joga-bonito",
+      "nome": "Joga Bonito",
+      "geracao": 2,
+      "vida": 70, "forca": 90, "sorte": 50,
+      "habilidades": [
+        { "tipo": "loot", "valor": "+15%", "texto": "Traz 15% a mais de recompensa." },
+        { "tipo": "tempo", "valor": "-15%", "texto": "Expedições 15% mais curtas." },
+        { "tipo": "sobrevivencia", "valor": "+5%", "texto": "Soma 5 pontos percentuais à chance de sobreviver." }
+      ],
+      "ultimate": { "nome": "Speed Ups Chest", "carga": null, "texto": "A primeira Suprema que gera itens de Speed Up, que você pode usar em qualquer hamster." },
+      "mods": { "tempo": -15 },
+      "resumo": "Hamster da Copa do Mundo de 2026, barato e versátil.",
+      "origem": "Hamster Cup (junho de 2026).",
+      "aviso": "O anúncio cita \"3h\" sem dizer se é descanso ou outra coisa, e não informa a carga da Suprema."
+    },
+    {
+      "slug": "eliza-bit",
+      "nome": "Eliza Bit",
+      "geracao": 2,
+      "vida": 80, "forca": 20, "sorte": 80,
+      "habilidades": [
+        { "tipo": "xp", "valor": "+50%", "texto": "Ganha 50% a mais de XP." },
+        { "tipo": "tempo", "valor": "-25%", "texto": "Expedições 25% mais curtas." },
+        { "tipo": "influencer", "valor": "20%", "texto": "Repassa parte do XP para os outros hamsters da conta." }
+      ],
+      "ultimate": { "nome": "High Risk High Reward", "carga": 24, "texto": "Dobra todas as recompensas da próxima expedição, XP incluído, mas ela dura 1,5 vez mais. Se der certo, não há descanso; se falhar, as recompensas continuam dobradas e o descanso também dobra." },
+      "mods": { "tempo": -25 },
+      "resumo": "A Rainha Pirata. Ótima para subir o nível dos outros hamsters. Faz parte do Set dos Piratas.",
+      "origem": "Passe de temporada The Lost Treasure (julho de 2026)."
+    },
+    {
+      "slug": "davy-coins",
+      "nome": "Davy Coins",
+      "geracao": 2,
+      "vida": 80, "forca": 90, "sorte": 30,
+      "habilidades": [
+        { "tipo": "bauRLT", "valor": "baú", "texto": "Traz um baú extra de RLT depois de cada expedição bem-sucedida." },
+        { "tipo": "recompra", "valor": "-50%", "texto": "Paga metade do resgate quando falha." },
+        { "tipo": "sobrevivencia", "valor": "+5%", "texto": "Soma 5 pontos percentuais à chance de sobreviver." }
+      ],
+      "ultimate": { "nome": "Pirate Luck", "carga": 24, "texto": "Depois de uma expedição bem-sucedida, você escolhe recompensas para arriscar: cada uma tem 50% de chance de triplicar ou sumir. Usar a Suprema também pula o descanso." },
+      "mods": {},
+      "resumo": "Forte, com baú de RLT garantido nas vitórias. Faz parte do Set dos Piratas.",
+      "origem": "Evento Worthy Of The Crew (agosto de 2026)."
+    },
+    {
+      "slug": "gordon-hamzy",
+      "nome": "Gordon Hamzy",
+      "geracao": 2,
+      "vida": 70, "forca": 85, "sorte": 55,
+      "habilidades": [
+        { "tipo": "sobrevivencia", "valor": "+10%", "texto": "Soma 10 pontos percentuais à chance de sobreviver." },
+        { "tipo": "overtime", "valor": "15%", "texto": "Tem 15% de chance de pular o descanso." },
+        { "tipo": "tempo", "valor": "-15%", "texto": "Expedições 15% mais curtas." }
+      ],
+      "ultimate": { "nome": "Hamsters Chest", "carga": 100, "texto": "A próxima expedição bem-sucedida traz um baú com Lã Mágica ou um hamster. Se a expedição falhar, a Suprema é perdida." },
+      "mods": { "tempo": -15 },
+      "resumo": "O chef: bons atributos e uma Suprema que pode render um hamster novo, mas demora muito para carregar.",
+      "origem": "Evento Chef's Kiss (agosto de 2026)."
+    },
+    {
+      "slug": "solaire",
+      "nome": "SOLaire",
+      "geracao": 2,
+      "vida": 35, "forca": 70, "sorte": 70,
+      "habilidades": [
+        { "tipo": "descanso", "valor": "-25%", "texto": "Descansa 25% menos: 18 horas em vez de 24 (36 horas depois de uma falha)." },
+        { "tipo": "sobrevivencia", "valor": "+5%", "texto": "Soma 5 pontos percentuais à chance de sobreviver." },
+        { "tipo": "bauXPTemporada", "valor": "baú", "texto": "Traz um baú extra de XP de temporada nas expedições bem-sucedidas." }
+      ],
+      "ultimate": { "nome": "Chests Multiplier (sobrecarregada)", "carga": 30, "texto": "Tem 3 níveis: com 18 pontos triplica 3 recompensas, com 24 triplica 5 e com 30 triplica 8." },
+      "mods": { "relax": -25 },
+      "resumo": "Hamster do passe de temporada de Halloween. Faz parte do Set Turno da Noite.",
+      "origem": "Temporada RollerHouse of Horrors (setembro de 2026)."
+    },
+    {
+      "slug": "lady-minerra",
+      "nome": "Lady Minerra",
+      "geracao": 2,
+      "vida": 80, "forca": 70, "sorte": 55,
+      "habilidades": [
+        { "tipo": "keepItGoing", "valor": "0h / ×3", "texto": "Não descansa depois de uma expedição bem-sucedida, mas descansa o triplo depois de uma falha." },
+        { "tipo": "recompra", "valor": "-50%", "texto": "Paga metade do resgate quando falha." },
+        { "tipo": "sobrevivencia", "valor": "-5%", "texto": "Tira 5 pontos percentuais da chance de sobreviver." }
+      ],
+      "ultimate": { "nome": "Loot Conversion (sobrecarregada)", "carga": 36, "texto": "Converte recompensas em RLT: 2 recompensas com 24 pontos, 3 com 30 e 5 com 36." },
+      "mods": { "especial": "keepItGoing" },
+      "resumo": "Pode emendar expedições sem parar enquanto não falha. Faz parte do Set Turno da Noite.",
+      "origem": "Halloween de 2026.",
+      "aviso": "O triplo de descanso foi calculado aqui como 3 × 24 h = 72 h. Confira no jogo se é isso ou o triplo do descanso de falha."
+    },
+    {
+      "slug": "jack-o-mine",
+      "nome": "Jack O'Mine",
+      "geracao": 2,
+      "vida": 70, "forca": 60, "sorte": 90,
+      "habilidades": [
+        { "tipo": "influencer", "valor": "+20%", "texto": "Repassa parte do XP para os outros hamsters." },
+        { "tipo": "overtime", "valor": "25%", "texto": "Tem 25% de chance de pular o descanso." },
+        { "tipo": "bauEnergetico", "valor": "baú", "texto": "Traz um baú com Energético (item que pula 1 hora de descanso). Hoje é a única fonte desse item." }
+      ],
+      "ultimate": { "nome": "Extra Loot (sobrecarregada)", "carga": 30, "texto": "Loot extra de +25% com 18 pontos, +50% com 24 e +75% com 30." },
+      "mods": {},
+      "resumo": "Fecha o Set Turno da Noite e é a fonte dos itens que encurtam o descanso.",
+      "origem": "Evento Heads Will Roll (outubro de 2026)."
+    },
+    {
+      "slug": "chillz",
+      "nome": "Chillz",
+      "geracao": 2,
+      "vida": 75, "forca": 35, "sorte": 65,
+      "habilidades": [
+        { "tipo": "descanso", "valor": "-40%", "texto": "Descansa 40% menos." },
+        { "tipo": "xp", "valor": "+40%", "texto": "Ganha 40% a mais de XP." },
+        { "tipo": "bauXPTemporada", "valor": "baú", "texto": "Traz um baú extra de XP de temporada nas vitórias." }
+      ],
+      "ultimate": { "nome": "Boost Mode", "carga": 24, "texto": "Coloca os três atributos em 100 durante uma expedição." },
+      "mods": { "relax": -40 },
+      "resumo": "Inspirado num moderador da comunidade. Faz parte do Set da Comunidade.",
+      "origem": "Passe de temporada Roller Vice (novembro de 2026)."
+    },
+    {
+      "slug": "bb-smoke",
+      "nome": "BB Smoke",
+      "geracao": 2,
+      "vida": 50, "forca": 70, "sorte": 90,
+      "habilidades": [
+        { "tipo": "speedUpWalk", "valor": "1 a cada 2h", "texto": "Ganha 1 Speed Up a cada 2 horas completas de expedição (12 numa de 24 horas). Se falhar, 1 a cada 4 horas que sobreviveu." },
+        { "tipo": "loot", "valor": "+25%", "texto": "Traz 25% a mais de recompensa." },
+        { "tipo": "overtime", "valor": "20%", "texto": "Tem 20% de chance de pular o descanso." }
+      ],
+      "ultimate": { "nome": "Remote Power (sobrecarregada)", "carga": 42, "texto": "Enquanto está vivo na expedição, soma poder bruto à sala: poder dos mineradores × 4 com 20 pontos, × 5 com 30 e × 7 com 42." },
+      "mods": {},
+      "resumo": "Fábrica de Speed Ups. Faz parte do Set da Comunidade.",
+      "origem": "Evento BB Smoke Takes Over (novembro de 2026)."
+    },
+    {
+      "slug": "frosty",
+      "nome": "Frosty",
+      "geracao": 2,
+      "vida": 15, "forca": 35, "sorte": 50,
+      "habilidades": [
+        { "tipo": "xp", "valor": "+50%", "texto": "Ganha 50% a mais de XP." },
+        { "tipo": "overtime", "valor": "15%", "texto": "Tem 15% de chance de pular o descanso." }
+      ],
+      "ultimate": { "nome": "Common Parts Chest", "carga": 24, "texto": "Gera um baú de Peças Comuns." },
+      "mods": {},
+      "resumo": "Hamster gratuito do passe de inverno, fraco mas útil para XP e peças.",
+      "origem": "Passe gratuito da temporada Slope to the Top (dezembro de 2026, nível 60)."
+    },
+    {
+      "slug": "deerham",
+      "nome": "Deerham",
+      "geracao": 2,
+      "vida": 40, "forca": 60, "sorte": 80,
+      "habilidades": [
+        { "tipo": "especialista", "valor": "dificuldade máx. 5", "texto": "Para ele, qualquer mapa com dificuldade acima de 5 conta como 5, então não sofre a perda de chance de sobreviver dos mapas difíceis." },
+        { "tipo": "bauXPTemporada", "valor": "baú", "texto": "Traz um baú extra de XP de temporada nas vitórias." },
+        { "tipo": "tempo", "valor": "-25%", "texto": "Expedições 25% mais curtas." }
+      ],
+      "ultimate": { "nome": "Chests Multiplier (sobrecarregada)", "carga": 30, "texto": "Multiplica recompensas em 3 níveis (18, 24 e 30 pontos)." },
+      "mods": { "tempo": -25 },
+      "resumo": "Feito para mapas difíceis: a chance de sobreviver dele quase não cai nos mapas de 30 horas.",
+      "origem": "Passe pago da temporada Slope to the Top (dezembro de 2026, nível 60)."
+    },
+    {
+      "slug": "unclazoth",
+      "nome": "Uncl'Azoth",
+      "geracao": 3,
+      "vida": 85, "forca": 85, "sorte": 60,
+      "habilidades": [],
+      "construtor": [
+        { "espaco": 1, "opcoes": [
+          { "texto": "Loot extra de +20% (sobe até +75% no nível 50)" },
+          { "texto": "Desconto no resgate de -20% (até -75% no nível 50)" }
+        ] },
+        { "espaco": 2, "opcoes": [
+          { "texto": "Tempo de expedição -10% (até -60% no nível 50)", "mod": { "tempo": -10 }, "modMax": { "tempo": -60 } },
+          { "texto": "Tempo de descanso -7,5% (até -45% no nível 50)", "mod": { "relax": -7.5 }, "modMax": { "relax": -45 } }
+        ] },
+        { "espaco": 3, "opcoes": [
+          { "texto": "Bônus remoto: soma dos atributos × 1% (até × 2,5%)" },
+          { "texto": "Poder remoto: poder dos mineradores × 3 (até × 6)" }
+        ] }
+      ],
+      "ultimate": { "nome": "Loot Conversion", "carga": 24, "texto": "Converte as recompensas que você escolher em RLT, mesmo depois de uma falha." },
+      "mods": {},
+      "resumo": "O primeiro da 3ª geração e o que estreou o Construtor de Habilidades. Faz parte do Set da Ascensão.",
+      "origem": "Evento A Ascensão do Uncle (maio de 2026). Pode ser fabricado com Goodncle, Badncle e Lã Mágica.",
+      "aviso": "Os valores do construtor crescem com o nível. Confira no jogo o valor do seu nível."
+    },
+    {
+      "slug": "captain-jack-pot",
+      "nome": "Captain Jack Pot",
+      "geracao": 3,
+      "vida": 65, "forca": 60, "sorte": 95,
+      "habilidades": [],
+      "construtor": [
+        { "espaco": 1, "opcoes": [
+          { "texto": "Revezamento de descanso: 5 minutos a menos de descanso por hora de expedição (até 10 no nível 50)", "mod": { "restRelay": 5 }, "modMax": { "restRelay": 10 } },
+          { "texto": "Revezamento de carga: 5 minutos de carga da Suprema por hora para os hamsters do inventário (até 10)" }
+        ] },
+        { "espaco": 2, "opcoes": [
+          { "texto": "Chance de sobreviver +5% (até +10%)" },
+          { "texto": "Desconto no resgate de -20% (até -50%)" }
+        ] },
+        { "espaco": 3, "opcoes": [
+          { "texto": "Poder remoto: poder dos mineradores × 3 (até × 6)" },
+          { "texto": "Bônus remoto: soma dos atributos × 1% (até × 2,5%)" }
+        ] }
+      ],
+      "ultimate": { "nome": "Smart Study", "carga": 24, "texto": "Depois de ativar, pode sair em outra expedição na hora, sem descanso, e cada vitória dá 1 ponto de atributo extra." },
+      "mods": {},
+      "resumo": "O capitão pirata, com sorte de 95. Faz parte do Set dos Piratas.",
+      "origem": "Evento Pirates of the Oopsea (julho de 2026).",
+      "aviso": "Não ficou claro se o revezamento de descanso do espaço 1 vale para ele mesmo ou para os outros hamsters."
+    },
+    {
+      "slug": "gfeast",
+      "nome": "GFeast",
+      "geracao": 3,
+      "vida": 70, "forca": 95, "sorte": 95,
+      "habilidades": [],
+      "construtor": [
+        { "espaco": 1, "opcoes": [
+          { "texto": "Loot extra +50%, mas descanso +25%", "mod": { "relax": 25 } },
+          { "texto": "Descanso -50%, mas loot extra -25%", "mod": { "relax": -50 } }
+        ] },
+        { "espaco": 2, "opcoes": [
+          { "texto": "Tempo de expedição -25%, mas chance de sobreviver -10%", "mod": { "tempo": -25 } },
+          { "texto": "Chance de sobreviver +10%, mas tempo de expedição +25%", "mod": { "tempo": 25 } }
+        ] },
+        { "espaco": 3, "opcoes": [
+          { "texto": "Bônus nos jogos +200%, mas resgate 25% mais caro" },
+          { "texto": "Desconto no resgate de -60%, mas bônus nos jogos -50%" }
+        ] }
+      ],
+      "ultimate": { "nome": "Remote Power", "carga": 24, "texto": "Enquanto está vivo na expedição, soma à sala um poder temporário de 5 vezes o poder dos mineradores, sem multiplicar pelo bônus da sala." },
+      "mods": {},
+      "resumo": "Hamster herói que já chega no nível 50, com a maior soma de atributos da sua época (260).",
+      "origem": "Evento GFeast Wish (setembro de 2026). Limite de 2 por conta."
+    },
+    {
+      "slug": "cuscuz",
+      "nome": "Cuscuz",
+      "geracao": 3,
+      "vida": 90, "forca": 75, "sorte": 90,
+      "habilidades": [],
+      "construtor": [
+        { "espaco": 1, "opcoes": [
+          { "texto": "Loot extra +60%, mas descanso +20%", "mod": { "relax": 20 } },
+          { "texto": "Descanso -45%, mas loot extra -30%", "mod": { "relax": -45 } }
+        ] },
+        { "espaco": 2, "opcoes": [
+          { "texto": "Tempo de expedição -30%, mas chance de sobreviver -8%", "mod": { "tempo": -30 } },
+          { "texto": "Chance de sobreviver +8%, mas tempo de expedição +30%", "mod": { "tempo": 30 } }
+        ] },
+        { "espaco": 3, "opcoes": [
+          { "texto": "Bônus nos jogos +220%, mas resgate 20% mais caro" },
+          { "texto": "Desconto no resgate de -50%, mas bônus nos jogos -60%" }
+        ] }
+      ],
+      "ultimate": { "nome": "Remote Bonus", "carga": 24, "texto": "Enquanto está vivo na expedição, dá à sala um bônus igual à soma dos atributos × 2 (510% no início)." },
+      "mods": {},
+      "resumo": "Hamster herói que chega no nível 50. Faz parte do Set da Comunidade.",
+      "origem": "Evento Do Not Ping Cuscuz (outubro de 2026)."
+    },
+    {
+      "slug": "homie-hamtana",
+      "nome": "Homie Hamtana",
+      "geracao": 3,
+      "vida": 65, "forca": 85, "sorte": 85,
+      "habilidades": [],
+      "construtor": [
+        { "espaco": 1, "opcoes": [
+          { "texto": "Caminhada de RLT: 0,15 RLT por hora completa de expedição (até 0,5 no nível 50)" },
+          { "texto": "Caminhada de Speed Up: 0,5 Speed Up por hora (até 1 no nível 50)" }
+        ] },
+        { "espaco": 2, "opcoes": [
+          { "texto": "Chance de sobreviver +3% (até +8%)" },
+          { "texto": "Desconto no resgate de -25% (até -60%)" }
+        ] },
+        { "espaco": 3, "opcoes": [
+          { "texto": "Tempo de expedição -10% (até -60% no nível 50)", "mod": { "tempo": -10 }, "modMax": { "tempo": -60 } },
+          { "texto": "Tempo de descanso -7,5% (até -45% no nível 50)", "mod": { "relax": -7.5 }, "modMax": { "relax": -45 } }
+        ] }
+      ],
+      "ultimate": { "nome": "Rest Relay (sobrecarregada)", "carga": 24, "texto": "Enquanto ele está na expedição, todos os hamsters do inventário perdem descanso a cada hora completa: 10 minutos com 24 pontos, 12 com 30 e 16 com 36." },
+      "mods": {},
+      "resumo": "Rende RLT ou Speed Ups só de caminhar e ajuda os outros hamsters a descansar menos.",
+      "origem": "Black Friday de 2026 (temporada Roller Vice)."
+    },
+    {
+      "slug": "hamageddon",
+      "nome": "Hamageddon",
+      "geracao": 3,
+      "vida": 90, "forca": 100, "sorte": 60,
+      "habilidades": [],
+      "construtor": [
+        { "espaco": 1, "opcoes": [
+          { "texto": "Lucky Haul: 10% de chance de o loot vir multiplicado por 5" },
+          { "texto": "Lucky Haul: 1% de chance de o loot vir multiplicado por 45" }
+        ] },
+        { "espaco": 2, "opcoes": [
+          { "texto": "Loot extra +50%, mas descanso +25%", "mod": { "relax": 25 } },
+          { "texto": "Descanso -50%, mas loot extra -30%", "mod": { "relax": -50 } }
+        ] },
+        { "espaco": 3, "opcoes": [
+          { "texto": "Tempo de expedição -30%, mas chance de sobreviver -8%", "mod": { "tempo": -30 } },
+          { "texto": "Chance de sobreviver +8%, mas tempo de expedição +30%", "mod": { "tempo": 30 } }
+        ] }
+      ],
+      "ultimate": { "nome": "Rest Skipper (sobrecarregada)", "carga": 20, "texto": "Depois de recolher as recompensas, zera o descanso dos hamsters que estão descansando, começando pelo mais longo: 3 hamsters com 20 pontos, 8 com 30 e 20 com 42." },
+      "mods": {},
+      "resumo": "O mais forte da lista (força 100). Chega no nível 50.",
+      "origem": "Evento Dunesday (venda de 18 a 21 de dezembro de 2026).",
+      "aviso": "Ainda não estava à venda quando esta página foi montada. Confira os valores quando ele sair."
+    }
+  ],
+  "glossario": [
+    { "tipo": "vida", "nome": "Vida (Health)", "texto": "Ajuda o hamster a aguentar expedições longas e difíceis. Junto com Força e Sorte, entra na soma que define a chance básica de sobreviver." },
+    { "tipo": "forca", "nome": "Força (Strength)", "texto": "Ajuda nos trechos mais difíceis da expedição e entra na soma dos atributos." },
+    { "tipo": "sorte", "nome": "Sorte (Luck)", "texto": "Influencia o sucesso e a qualidade das recompensas, puxando os baús para raridades melhores." },
+    { "tipo": "sobrevivencia", "nome": "Chance de sobreviver (Survive Chance)", "texto": "Pontos percentuais somados direto à chance de voltar vivo. A chance final é a chance básica (pela soma dos atributos), mais ou menos o ajuste da dificuldade do mapa (de +5% na dificuldade 1 até -5% na 10), mais essas habilidades e os bônus de set." },
+    { "tipo": "descanso", "nome": "Tempo de descanso (Relax Time)", "texto": "Depois de uma expedição o hamster descansa 24 horas se deu certo e 48 horas se falhou. Esta habilidade corta (ou aumenta) esse descanso em porcentagem." },
+    { "tipo": "tempo", "nome": "Tempo de expedição (Expedition Time)", "texto": "Encurta a duração das expedições em porcentagem. Um mapa de 30 horas com -50% termina em 15." },
+    { "tipo": "xp", "nome": "XP extra", "texto": "Mais experiência por expedição. Cada nível dá 1 ponto de atributo para distribuir. As expedições levam o hamster até o nível 50; a Academia (Gym) leva até o 100." },
+    { "tipo": "loot", "nome": "Loot extra (Extra Loot)", "texto": "Aumenta as recompensas em RLT, RST, peças e poder temporário. Não multiplica mineradores." },
+    { "tipo": "overtime", "nome": "Hora extra (Overtime Duty)", "texto": "Chance de o hamster pular o descanso depois da expedição." },
+    { "tipo": "recompra", "nome": "Desconto no resgate (Buyback Discount)", "texto": "Quando a expedição falha, você paga um resgate para receber as recompensas. Valor negativo deixa o resgate mais barato; positivo, mais caro." },
+    { "tipo": "influencer", "nome": "Influência (Influencer)", "texto": "O hamster repassa parte do XP que ganha para os outros hamsters da conta." },
+    { "tipo": "remoteBonus", "nome": "Bônus remoto (Remote Bonus)", "texto": "Enquanto o hamster está vivo numa expedição, sua sala de mineração ganha um bônus percentual." },
+    { "tipo": "remotePower", "nome": "Poder remoto (Remote Power)", "texto": "Enquanto o hamster está vivo numa expedição, sua sala ganha poder bruto extra, calculado sobre o poder dos mineradores." },
+    { "tipo": "bauRLT", "nome": "Baú de RLT", "texto": "Baú extra com RLT nas expedições bem-sucedidas." },
+    { "tipo": "bauXPTemporada", "nome": "Baú de XP de temporada", "texto": "Baú extra com XP do passe de temporada nas expedições bem-sucedidas." },
+    { "tipo": "bauPecas", "nome": "Baú de Peças Comuns", "texto": "Baú extra com Peças Comuns, usadas para evoluir mineradores." },
+    { "tipo": "bauEnergetico", "nome": "Baú de Energético (Skip Rest)", "texto": "Baú com itens que cortam 1 hora de descanso cada. O jogo arredonda para cima e usa os itens automaticamente." },
+    { "tipo": "speedUpWalk", "nome": "Caminhada de Speed Up", "texto": "Gera itens de Speed Up conforme as horas de expedição. Cada Speed Up corta 1 hora de uma expedição." },
+    { "tipo": "especialista", "nome": "Especialista local (Local Expert)", "texto": "Limita a dificuldade que conta para o hamster, protegendo a chance de sobreviver nos mapas mais difíceis." },
+    { "tipo": "semDescanso", "nome": "Sem descanso", "texto": "O hamster pode sair em outra expedição logo que volta." },
+    { "tipo": "keepItGoing", "nome": "Keep It Going", "texto": "Zera o descanso depois de uma vitória, mas triplica depois de uma falha." },
+    { "tipo": "ultimate", "nome": "Habilidade Suprema (Ultimate)", "texto": "Poder especial da 2ª e 3ª gerações. Carrega cerca de 1 ponto por hora da duração original da expedição (Speed Ups não aceleram), não passa do máximo e zera depois de usada. Você ativa antes de mandar o hamster. Hamsters novos chegam com a carga cheia." },
+    { "tipo": "sobrecarregada", "nome": "Suprema sobrecarregada (Overcharged)", "texto": "Suprema com 3 níveis de carga. Só vale o nível que estiver completo: 29 pontos numa escala 18/24/30 ainda contam como o nível 2." },
+    { "tipo": "construtor", "nome": "Construtor de Habilidades", "texto": "Na 3ª geração, cada um dos 3 espaços tem duas opções. Você escolhe a combinação quando o hamster está parado e pode trocar depois." },
+    { "tipo": "set", "nome": "Sets de hamsters", "texto": "Grupos de 3 hamsters. Com 2 deles você libera o nível 1 do bônus; com os 3, o nível 2. Cada nível também dá uma recompensa única em RLT. O bônus vale para os membros do set, soma com as habilidades de cada um e tem limite de 80% por hamster." }
+  ]
+}

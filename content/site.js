@@ -58,6 +58,7 @@ export const home = {
                 'Calculadora de Farm: estima quanto você recebe por bloco, por dia e por mês em cada moeda da sua liga.',
                 'Planejador de Queima: soma os pontos que cada minerador vale num evento de queima.',
                 'Ranking da Comunidade: acompanha a evolução de poder dos membros da comunidade mês a mês.',
+                'Vitrine de Hamsters: todos os hamsters de expedição com atributos, habilidades explicadas e sets.',
             ],
         },
         { type: 'h2', text: 'Como começar' },
@@ -871,6 +872,23 @@ export const notFound = {
     ],
 };
 
+// ---------------------------------------------------------------------------
+// Vitrine de hamsters (os dados de cada hamster ficam em content/hamsters.json)
+// ---------------------------------------------------------------------------
+export const hamstersIndex = {
+    path: '/hamsters',
+    title: 'Vitrine de Hamsters do RollerCoin: atributos, habilidades e sets | RK FOX',
+    description:
+        'Todos os hamsters de expedição do RollerCoin em português: Vida, Força e Sorte, habilidades explicadas, Habilidade Suprema, Construtor de Habilidades e sets.',
+    heading: 'Vitrine de Hamsters do RollerCoin',
+};
+
+export const hamsterMeta = (h) => ({
+    path: `/hamsters/${h.slug}`,
+    title: `${h.nome}: atributos, habilidades e set | Hamsters RollerCoin | RK FOX`,
+    description: `${h.nome}, hamster de ${h.geracao}ª geração do RollerCoin. Vida ${h.vida}, Força ${h.forca}, Sorte ${h.sorte}. ${h.resumo}`.slice(0, 300),
+});
+
 // Normaliza um caminho ("/farm/" -> "/farm").
 export const normalizePath = (p) => {
     if (!p) return '/';
@@ -879,13 +897,16 @@ export const normalizePath = (p) => {
 };
 
 // Título e descrição de uma rota (usado para atualizar o <head> no navegador).
-export const findMeta = (path, news = []) => {
+export const findMeta = (path, news = [], hamsters = []) => {
     const p = normalizePath(path);
     if (p === '/') return home;
     if (p === '/room-organizer') return tools.find((t) => t.path === '/organizer');
     const all = [...tools, ...pages, guidesIndex, ...guides, newsIndex];
     const hit = all.find((x) => x.path === p);
     if (hit) return hit;
+    if (p === hamstersIndex.path) return hamstersIndex;
+    const h = hamsters.find((x) => `/hamsters/${x.slug}` === p);
+    if (h) return hamsterMeta(h);
     const n = news.find((x) => `/novidades/${x.slug}` === p);
     if (n) return { title: `${n.title} | RK FOX`, description: n.description };
     return null;

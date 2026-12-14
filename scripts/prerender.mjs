@@ -8,7 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SITE, home, tools, pages, guidesIndex, guides, newsIndex, notFound } from '../content/site.js';
+import { SITE, home, tools, pages, guidesIndex, guides, newsIndex, notFound, hamstersIndex, hamsterMeta } from '../content/site.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
@@ -16,6 +16,8 @@ const template = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
 const news = JSON.parse(fs.readFileSync(path.join(root, 'content', 'novidades.json'), 'utf8'))
     .slice()
     .sort((a, b) => b.date.localeCompare(a.date));
+
+const hamsterData = JSON.parse(fs.readFileSync(path.join(root, 'content', 'hamsters.json'), 'utf8'));
 
 const esc = (s) =>
     String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -44,7 +46,7 @@ const blocksToHtml = (blocks) =>
         })
         .join('\n');
 
-const nav = `<nav><a href="/">Início</a> · <a href="/guias">Guias</a> · <a href="/sobre">Sobre</a> · <a href="/contato">Contato</a> · <a href="/privacidade">Política de Privacidade</a></nav>`;
+const nav = `<nav><a href="/">Início</a> · <a href="/guias">Guias</a> · <a href="/hamsters">Hamsters</a> · <a href="/sobre">Sobre</a> · <a href="/contato">Contato</a> · <a href="/privacidade">Política de Privacidade</a></nav>`;
 
 const render = ({ route, title, description, body, noindex = false, canonical }) => {
     const c = canonical || route;
@@ -88,9 +90,9 @@ add({
     route: '/',
     title: home.title,
     description: home.description,
-    body: `<h1>${esc(home.heading)}</h1>${blocksToHtml(home.blocks)}<h2>Ferramentas</h2><ul>${tools
+    body: `<h1>${esc(home.heading)}</h1>${blocksToHtml(home.blocks)}<h2>Guias e novidades</h2><ul><li><a href="/guias">Guias</a>: como o bônus, os ganhos e as trocas funcionam</li><li><a href="/novidades">Novidades</a>: o blog do RollerCoin explicado em português</li></ul><h2>Ferramentas</h2><ul>${tools
         .map((t) => `<li><a href="${t.path}">${esc(t.name)}</a></li>`)
-        .join('')}</ul>`,
+                .join('')}<li><a href="/hamsters">Vitrine de Hamsters</a></li></ul>`,
 });
 
 // Ferramentas
@@ -127,6 +129,41 @@ add({
 });
 for (const g of guides) {
     add({ route: g.path, title: g.title, description: g.description, lastmod: g.date, body: `<h1>${esc(g.heading)}</h1>${blocksToHtml(g.blocks)}` });
+}
+
+// Vitrine de hamsters: uma página com todos e uma página para cada hamster.
+const glossario = Object.fromEntries(hamsterData.glossario.map((g) => [g.tipo, g.nome]));
+const setsDe = (slug) => hamsterData.sets.filter((s) => s.membros.includes(slug));
+const nomeDe = (slug) => hamsterData.hamsters.find((h) => h.slug === slug)?.nome || slug;
+add({
+    route: hamstersIndex.path,
+    title: hamstersIndex.title,
+    description: hamstersIndex.description,
+    lastmod: hamsterData.atualizadoEm,
+    body: `<h1>${esc(hamstersIndex.heading)}</h1><p>Todos os ${hamsterData.hamsters.length} hamsters de expedição lançados até agora, com atributos, habilidades explicadas em português e os sets de cada um.</p><ul>${hamsterData.hamsters
+        .map((h) => `<li><a href="/hamsters/${h.slug}">${esc(h.nome)}</a> (${h.geracao}ª geração): Vida ${h.vida}, Força ${h.forca}, Sorte ${h.sorte}</li>`)
+        .join('')}</ul><h2>Sets de hamsters</h2>${hamsterData.sets
+        .map((s) => `<h3>${esc(s.nome)}</h3><p>${s.membros.map((m) => esc(nomeDe(m))).join(', ')}</p><ul>${s.niveis.map((n, i) => `<li>Nível ${i + 1} (${n.qtd} membros): ${esc(n.texto)}</li>`).join('')}</ul>`)
+        .join('')}<h2>O que cada habilidade faz</h2>${hamsterData.glossario.map((g) => `<h3>${esc(g.nome)}</h3><p>${esc(g.texto)}</p>`).join('')}<p>${esc(hamsterData.imagens?.credito || 'Imagens: RollerCoin')}</p>`,
+});
+for (const h of hamsterData.hamsters) {
+    const meta = hamsterMeta(h);
+    const partes = [
+        `<h1>${esc(h.nome)}</h1>`,
+        `<p>${esc(h.resumo)}</p>`,
+        `<h2>Atributos</h2><ul><li>Vida: ${h.vida}</li><li>Força: ${h.forca}</li><li>Sorte: ${h.sorte}</li></ul>`,
+    ];
+    if (h.habilidades.length)
+        partes.push(`<h2>Habilidades</h2><ul>${h.habilidades.map((x) => `<li><strong>${esc(glossario[x.tipo] || x.tipo)} ${esc(x.valor)}</strong>: ${esc(x.texto)}</li>`).join('')}</ul>`);
+    if (h.construtor)
+        partes.push(`<h2>Construtor de Habilidades</h2>${h.construtor.map((c) => `<h3>Espaço ${c.espaco}</h3><ul>${c.opcoes.map((o) => `<li>${esc(o.texto)}</li>`).join('')}</ul>`).join('')}`);
+    if (h.ultimate) partes.push(`<h2>Habilidade Suprema: ${esc(h.ultimate.nome)}</h2><p>${esc(h.ultimate.texto)}</p>`);
+    for (const s of setsDe(h.slug))
+        partes.push(`<h2>${esc(s.nome)}</h2><p>Membros: ${s.membros.map((m) => `<a href="/hamsters/${m}">${esc(nomeDe(m))}</a>`).join(', ')}</p><ul>${s.niveis.map((n, i) => `<li>Nível ${i + 1} (${n.qtd} membros): ${esc(n.texto)}</li>`).join('')}</ul>`);
+    partes.push(`<h2>Como conseguir</h2><p>${esc(h.origem)}</p>`);
+    if (h.aviso) partes.push(`<p>Ainda não confirmado: ${esc(h.aviso)}</p>`);
+    partes.push(`<p><a href="/hamsters">Todos os hamsters</a></p>`);
+    add({ route: meta.path, title: meta.title, description: meta.description, lastmod: hamsterData.atualizadoEm, body: partes.join('') });
 }
 
 // Novidades: só entram no sitemap quando houver publicações.

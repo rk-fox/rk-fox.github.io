@@ -23,11 +23,11 @@ import {
     Video,
     Wrench,
     Gift,
-    Combine,
     Gamepad2,
     Bitcoin,
     LayoutGrid,
-    Sparkles
+    Sparkles,
+    PawPrint
 } from 'lucide-react';
 
 export const Hub: React.FC = () => {
@@ -73,105 +73,6 @@ export const Hub: React.FC = () => {
                 </div>
             </div>
 
-            {/* SECTION: UTILITIES */}
-            <div className="space-y-6">
-                {/* Main Cards Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                    {/* Card: Room Organizer (New - Emerald) */}
-                    <Link to="/organizer">
-                        <div className="bg-white dark:bg-dark-800 rounded-2xl p-6 shadow-sm border-2 border-emerald-500/40 dark:border-emerald-500/30 flex flex-col h-full relative hover:shadow-md hover:-translate-y-0.5 transition-all">
-                            <div className="flex items-start justify-between mb-4">
-                                <div className="w-10 h-10 bg-emerald-100 dark:bg-emerald-900/30 rounded-lg flex items-center justify-center text-emerald-600 dark:text-emerald-400">
-                                    <Sparkles size={20} />
-                                </div>
-                                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 shadow-xs animate-pulse">
-                                    BETA
-                                </span>
-                            </div>
-                            <h4 className="font-display font-bold text-lg text-slate-800 dark:text-white mb-2">Organizador de Sala</h4>
-                            <p className="text-xs text-slate-500 dark:text-slate-400 mb-6 flex-grow leading-relaxed">
-                                Importe seu inventário, organize suas salas, simule trocas e veja o Poder Real e bônus atualizados em tempo real!
-                            </p>
-                            <button className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-lg text-center transition-colors flex items-center justify-center gap-2">
-                                Acessar <Grid size={14} />
-                            </button>
-                        </div>
-                    </Link>
-
-                    {/* Card 1: Efficiency (Red) */}
-                    <Link to="/efficiency">
-                        <div className="bg-white dark:bg-dark-800 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-700 flex flex-col h-full hover:shadow-md hover:-translate-y-0.5 transition-all">
-                            <div className="w-10 h-10 bg-slate-100 dark:bg-slate-700 rounded-lg flex items-center justify-center mb-4 text-slate-600 dark:text-slate-300">
-                                <Zap size={20} />
-                            </div>
-                            <h4 className="font-display font-bold text-lg text-slate-800 dark:text-white mb-2">Calculadora de Eficiência</h4>
-                            <p className="text-xs text-slate-500 dark:text-slate-400 mb-6 flex-grow leading-relaxed">
-                                Otimize seus ganhos analisando a eficiência energética e retorno de seus mineradores.
-                            </p>
-                            <button className="w-full py-2.5 bg-red-600 hover:bg-red-700 text-white font-bold text-sm rounded-lg text-center transition-colors flex items-center justify-center gap-2">
-                                Acessar <ExternalLink size={14} />
-                            </button>
-                        </div>
-                    </Link>
-
-                    {/* Card 2: Room Planner (Orange) */}
-                    <Link to="/whale">
-                        <div className="bg-white dark:bg-dark-800 rounded-2xl p-6 shadow-sm border-2 border-orange-400/50 dark:border-orange-500/30 flex flex-col h-full relative hover:shadow-md hover:-translate-y-0.5 transition-all">
-                            <div className="w-10 h-10 bg-orange-100 dark:bg-orange-900/30 rounded-lg flex items-center justify-center mb-4 text-orange-600">
-                                <LayoutGrid size={20} />
-                            </div>
-                            <h4 className="font-display font-bold text-lg text-slate-800 dark:text-white mb-2">Planejador de Salas</h4>
-                            <p className="text-xs text-slate-500 dark:text-slate-400 mb-6 flex-grow leading-relaxed">
-                                Organize seus racks e maximize o bônus de sua sala de mineração estrategicamente.
-                            </p>
-                            <button className="w-full py-2.5 bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm rounded-lg text-center transition-colors flex items-center justify-center gap-2">
-                                Acessar <Grid size={14} />
-                            </button>
-                        </div>
-                    </Link>
-
-                    {/* Card 3: Farm Calc (Blue) */}
-                    <Link to="/farm">
-                        <div className="bg-white dark:bg-dark-800 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-700 flex flex-col h-full hover:shadow-md hover:-translate-y-0.5 transition-all">
-                            <div className="w-10 h-10 bg-slate-100 dark:bg-slate-700 rounded-lg flex items-center justify-center mb-4 text-slate-600 dark:text-slate-300">
-                                <Calculator size={20} />
-                            </div>
-                            <h4 className="font-display font-bold text-lg text-slate-800 dark:text-white mb-2">Calculadora de Farm</h4>
-                            <p className="text-xs text-slate-500 dark:text-slate-400 mb-6 flex-grow leading-relaxed">
-                                Calcule a rentabilidade, distribuição de poder e estimativa de ganhos da sua mineração.
-                            </p>
-                            <button className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-lg text-center transition-colors flex items-center justify-center gap-2">
-                                Acessar <ExternalLink size={14} />
-                            </button>
-                        </div>
-                    </Link>
-                </div>
-
-                {/* Sub Menu Grid */}
-                <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-                    <Link to="/ranking" className="bg-white dark:bg-dark-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col items-center gap-2 hover:border-blue-500 transition-colors group">
-                        <Trophy size={20} className="text-blue-600 group-hover:scale-110 transition-transform" />
-                        <span className="text-[10px] font-bold uppercase text-slate-600 dark:text-slate-300">Ranking</span>
-                    </Link>
-                    <Link to="/burn" className="bg-white dark:bg-dark-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col items-center gap-2 hover:border-blue-500 transition-colors group">
-                        <Flame size={20} className="text-blue-600 group-hover:scale-110 transition-transform" />
-                        <span className="text-[10px] font-bold uppercase text-slate-600 dark:text-slate-300">Plan. Queima</span>
-                    </Link>
-                    <Link to="https://minaryganar.com/rollercoin/" target="_blank" rel="noreferrer" className="bg-white dark:bg-dark-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col items-center gap-2 hover:border-blue-500 transition-colors group">
-                        <Gift size={20} className="text-blue-600 group-hover:scale-110 transition-transform" />
-                        <span className="text-[10px] font-bold uppercase text-slate-600 dark:text-slate-300">Recompensas</span>
-                    </Link>
-                    <Link to="https://minaryganar.com/rollercoin/miners/cathouse-miner/" target="_blank" rel="noreferrer" className="bg-white dark:bg-dark-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col items-center gap-2 hover:border-blue-500 transition-colors group">
-                        <Combine size={20} className="text-blue-600 group-hover:scale-110 transition-transform" />
-                        <span className="text-[10px] font-bold uppercase text-slate-600 dark:text-slate-300">Fusões</span>
-                    </Link>
-                    <Link to="https://rollercoin.com/?r=kyluudij" target="_blank" rel="noreferrer" className="bg-white dark:bg-dark-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col items-center gap-2 hover:border-blue-500 transition-colors group">
-                        <Gamepad2 size={20} className="text-blue-600 group-hover:scale-110 transition-transform" />
-                        <span className="text-[10px] font-bold uppercase text-slate-600 dark:text-slate-300">RollerCoin</span>
-                    </Link>
-                </div>
-            </div>
-
             {/* SECTION: GUIAS E NOVIDADES */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <Link to="/guias" className="flex items-center justify-between p-5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-blue-500 transition-colors shadow-sm">
@@ -188,6 +89,143 @@ export const Hub: React.FC = () => {
                     </div>
                     <ArrowRight className="text-blue-500" size={20} />
                 </Link>
+            </div>
+
+            {/* SECTION: UTILITIES */}
+            <div className="space-y-6">
+
+                {/* Cards: as 8 ferramentas e links no mesmo formato */}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <Link to="/organizer" className="block">
+                        <div className="bg-white dark:bg-dark-800 rounded-2xl p-6 shadow-sm border-2 border-emerald-500/40 dark:border-emerald-500/30 flex flex-col h-full relative hover:shadow-md hover:-translate-y-0.5 transition-all">
+                            <div className="flex items-start justify-between mb-4">
+                                <div className="w-10 h-10 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 rounded-lg flex items-center justify-center">
+                                    <Sparkles size={20} />
+                                </div>
+                                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 shadow-xs animate-pulse">
+                                    BETA
+                                </span>
+                            </div>
+                            <h4 className="font-display font-bold text-lg text-slate-800 dark:text-white mb-2">Organizador de Sala</h4>
+                            <p className="text-xs text-slate-500 dark:text-slate-400 mb-6 flex-grow leading-relaxed">
+                                Importe seu inventário, organize suas salas, simule trocas e veja o Poder Real e bônus atualizados em tempo real!
+                            </p>
+                            <span className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-lg text-center transition-colors flex items-center justify-center gap-2">
+                                Acessar <Grid size={14} />
+                            </span>
+                        </div>
+                    </Link>
+
+                    <Link to="/efficiency" className="block">
+                        <div className="bg-white dark:bg-dark-800 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-700 flex flex-col h-full relative hover:shadow-md hover:-translate-y-0.5 transition-all">
+                            <div className="w-10 h-10 bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-lg flex items-center justify-center mb-4">
+                                <Zap size={20} />
+                            </div>
+                            <h4 className="font-display font-bold text-lg text-slate-800 dark:text-white mb-2">Calculadora de Eficiência</h4>
+                            <p className="text-xs text-slate-500 dark:text-slate-400 mb-6 flex-grow leading-relaxed">
+                                Otimize seus ganhos analisando a eficiência energética e retorno de seus mineradores.
+                            </p>
+                            <span className="w-full py-2.5 bg-red-600 hover:bg-red-700 text-white font-bold text-sm rounded-lg text-center transition-colors flex items-center justify-center gap-2">
+                                Acessar <ExternalLink size={14} />
+                            </span>
+                        </div>
+                    </Link>
+
+                    <Link to="/whale" className="block">
+                        <div className="bg-white dark:bg-dark-800 rounded-2xl p-6 shadow-sm border-2 border-orange-400/50 dark:border-orange-500/30 flex flex-col h-full relative hover:shadow-md hover:-translate-y-0.5 transition-all">
+                            <div className="w-10 h-10 bg-orange-100 dark:bg-orange-900/30 text-orange-600 rounded-lg flex items-center justify-center mb-4">
+                                <LayoutGrid size={20} />
+                            </div>
+                            <h4 className="font-display font-bold text-lg text-slate-800 dark:text-white mb-2">Planejador de Salas</h4>
+                            <p className="text-xs text-slate-500 dark:text-slate-400 mb-6 flex-grow leading-relaxed">
+                                Organize seus racks e maximize o bônus de sua sala de mineração estrategicamente.
+                            </p>
+                            <span className="w-full py-2.5 bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm rounded-lg text-center transition-colors flex items-center justify-center gap-2">
+                                Acessar <Grid size={14} />
+                            </span>
+                        </div>
+                    </Link>
+
+                    <Link to="/farm" className="block">
+                        <div className="bg-white dark:bg-dark-800 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-700 flex flex-col h-full relative hover:shadow-md hover:-translate-y-0.5 transition-all">
+                            <div className="w-10 h-10 bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-lg flex items-center justify-center mb-4">
+                                <Calculator size={20} />
+                            </div>
+                            <h4 className="font-display font-bold text-lg text-slate-800 dark:text-white mb-2">Calculadora de Farm</h4>
+                            <p className="text-xs text-slate-500 dark:text-slate-400 mb-6 flex-grow leading-relaxed">
+                                Calcule a rentabilidade, distribuição de poder e estimativa de ganhos da sua mineração.
+                            </p>
+                            <span className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-lg text-center transition-colors flex items-center justify-center gap-2">
+                                Acessar <ExternalLink size={14} />
+                            </span>
+                        </div>
+                    </Link>
+
+                    <Link to="/hamsters" className="block">
+                        <div className="bg-white dark:bg-dark-800 rounded-2xl p-6 shadow-sm border-2 border-amber-400/50 dark:border-amber-500/30 flex flex-col h-full relative hover:shadow-md hover:-translate-y-0.5 transition-all">
+                            <div className="flex items-start justify-between mb-4">
+                                <div className="w-10 h-10 bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 rounded-lg flex items-center justify-center">
+                                    <PawPrint size={20} />
+                                </div>
+                                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 shadow-xs">
+                                    NOVO
+                                </span>
+                            </div>
+                            <h4 className="font-display font-bold text-lg text-slate-800 dark:text-white mb-2">Vitrine de Hamsters</h4>
+                            <p className="text-xs text-slate-500 dark:text-slate-400 mb-6 flex-grow leading-relaxed">
+                                Todos os hamsters com atributos, habilidades explicadas em português e os sets de cada um.
+                            </p>
+                            <span className="w-full py-2.5 bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm rounded-lg text-center transition-colors flex items-center justify-center gap-2">
+                                Ver todos <PawPrint size={14} />
+                            </span>
+                        </div>
+                    </Link>
+
+                    <Link to="/burn" className="block">
+                        <div className="bg-white dark:bg-dark-800 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-700 flex flex-col h-full relative hover:shadow-md hover:-translate-y-0.5 transition-all">
+                            <div className="w-10 h-10 bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-lg flex items-center justify-center mb-4">
+                                <Flame size={20} />
+                            </div>
+                            <h4 className="font-display font-bold text-lg text-slate-800 dark:text-white mb-2">Planejador de Queima</h4>
+                            <p className="text-xs text-slate-500 dark:text-slate-400 mb-6 flex-grow leading-relaxed">
+                                Veja quantos pontos de evento cada minerador da sala e do inventário vale e monte a seleção com mais pontos.
+                            </p>
+                            <span className="w-full py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm rounded-lg text-center transition-colors flex items-center justify-center gap-2">
+                                Acessar <Flame size={14} />
+                            </span>
+                        </div>
+                    </Link>
+
+                    <Link to="/ranking" className="block">
+                        <div className="bg-white dark:bg-dark-800 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-700 flex flex-col h-full relative hover:shadow-md hover:-translate-y-0.5 transition-all">
+                            <div className="w-10 h-10 bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-lg flex items-center justify-center mb-4">
+                                <Trophy size={20} />
+                            </div>
+                            <h4 className="font-display font-bold text-lg text-slate-800 dark:text-white mb-2">Ranking da Comunidade</h4>
+                            <p className="text-xs text-slate-500 dark:text-slate-400 mb-6 flex-grow leading-relaxed">
+                                Acompanhe o poder total e a evolução no mês dos membros da comunidade RK FOX, com histórico em gráfico.
+                            </p>
+                            <span className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm rounded-lg text-center transition-colors flex items-center justify-center gap-2">
+                                Acessar <Trophy size={14} />
+                            </span>
+                        </div>
+                    </Link>
+
+                    <a href="https://rollercoin.com/?r=kyluudij" target="_blank" rel="noreferrer" className="block">
+                        <div className="bg-white dark:bg-dark-800 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-700 flex flex-col h-full relative hover:shadow-md hover:-translate-y-0.5 transition-all">
+                            <div className="w-10 h-10 bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-lg flex items-center justify-center mb-4">
+                                <Gamepad2 size={20} />
+                            </div>
+                            <h4 className="font-display font-bold text-lg text-slate-800 dark:text-white mb-2">Jogar RollerCoin</h4>
+                            <p className="text-xs text-slate-500 dark:text-slate-400 mb-6 flex-grow leading-relaxed">
+                                Ainda não joga? Crie sua conta no RollerCoin pelo link da comunidade e comece a minerar.
+                            </p>
+                            <span className="w-full py-2.5 bg-slate-700 hover:bg-slate-800 text-white font-bold text-sm rounded-lg text-center transition-colors flex items-center justify-center gap-2">
+                                Abrir o jogo <ExternalLink size={14} />
+                            </span>
+                        </div>
+                    </a>
+                </div>
             </div>
 
             {/* SECTION: SPLIT TASKS & CRYPTO */}
