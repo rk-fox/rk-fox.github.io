@@ -3384,8 +3384,8 @@ export const RoomOrganizer: React.FC = () => {
 
             {/* MODAL DE IMPORTAÇÃO */}
             {showTextModal && (
-                <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in">
-                    <div className="bg-white dark:bg-dark-800 rounded-2xl max-w-2xl w-full p-6 space-y-4 border border-slate-200 dark:border-slate-700 shadow-2xl animate-scale-up">
+                <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-start justify-center overflow-y-auto overscroll-contain p-4 animate-fade-in">
+                    <div className="my-auto bg-white dark:bg-dark-800 rounded-2xl max-w-2xl w-full p-6 space-y-4 border border-slate-200 dark:border-slate-700 shadow-2xl animate-scale-up">
                         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 pb-3">
                             <div className="flex items-center gap-2">
                                 <Package className="text-emerald-500" size={20} />
@@ -3441,8 +3441,8 @@ export const RoomOrganizer: React.FC = () => {
 
             {/* MODAL DE AVISOS */}
             {showWelcomeAlert && (
-                <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in">
-                    <div className="bg-white dark:bg-dark-800 rounded-3xl max-w-xl w-full p-6 space-y-5 border border-amber-500/40 dark:border-amber-500/30 shadow-2xl animate-scale-up">
+                <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-start justify-center overflow-y-auto overscroll-contain p-4 animate-fade-in">
+                    <div className="my-auto bg-white dark:bg-dark-800 rounded-3xl max-w-xl w-full p-6 space-y-5 border border-amber-500/40 dark:border-amber-500/30 shadow-2xl animate-scale-up">
                         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 pb-3">
                             <div className="flex items-center gap-3">
                                 <div className="p-2.5 bg-amber-500/10 text-amber-500 rounded-2xl">
@@ -3545,8 +3545,8 @@ export const RoomOrganizer: React.FC = () => {
 
             {/* MODAL DE EXPORTAÇÃO */}
             {showExportModal && (
-                <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in">
-                    <div className="bg-white dark:bg-dark-800 rounded-3xl max-w-xl w-full p-6 space-y-5 border border-slate-200 dark:border-slate-700 shadow-2xl animate-scale-up">
+                <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-start justify-center overflow-y-auto overscroll-contain p-4 animate-fade-in">
+                    <div className="my-auto bg-white dark:bg-dark-800 rounded-3xl max-w-xl w-full p-6 space-y-5 border border-slate-200 dark:border-slate-700 shadow-2xl animate-scale-up">
                         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 pb-3">
                             <div className="flex items-center gap-3">
                                 <div className="p-2.5 bg-emerald-500/10 text-emerald-500 rounded-2xl">
@@ -3679,8 +3679,8 @@ export const RoomOrganizer: React.FC = () => {
 
             {/* BARRA DE PROGRESSO DA OTIMIZAÇÃO */}
             {optimizeProgress !== null && (
-                <div className="fixed inset-0 z-[60] bg-black/75 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in">
-                    <div className="bg-white dark:bg-dark-800 rounded-3xl max-w-sm w-full p-6 space-y-4 border border-slate-200 dark:border-slate-700 shadow-2xl animate-scale-up">
+                <div className="fixed inset-0 z-[60] bg-black/75 backdrop-blur-md flex items-start justify-center overflow-y-auto overscroll-contain p-4 animate-fade-in">
+                    <div className="my-auto bg-white dark:bg-dark-800 rounded-3xl max-w-sm w-full p-6 space-y-4 border border-slate-200 dark:border-slate-700 shadow-2xl animate-scale-up">
                         <div className="flex items-center gap-3">
                             <div className={`p-2.5 rounded-2xl ${pendingOptimizeTarget === 'real_power' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-blue-500/10 text-blue-500'}`}>
                                 <RefreshCw size={22} className="animate-spin" />
@@ -3715,8 +3715,8 @@ export const RoomOrganizer: React.FC = () => {
 
             {/* MODAL: AVISO DE MÁQUINAS NO DESCARTE ANTES DE OTIMIZAR */}
             {showDiscardPrompt && (
-                <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in">
-                    <div className="bg-white dark:bg-dark-800 rounded-3xl max-w-md w-full p-6 space-y-5 border border-slate-200 dark:border-slate-700 shadow-2xl animate-scale-up">
+                <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-start justify-center overflow-y-auto overscroll-contain p-4 animate-fade-in">
+                    <div className="my-auto bg-white dark:bg-dark-800 rounded-3xl max-w-md w-full p-6 space-y-5 border border-slate-200 dark:border-slate-700 shadow-2xl animate-scale-up">
                         <div className="flex items-center gap-3">
                             <div className="p-2.5 rounded-2xl bg-red-500/10 text-red-500">
                                 <Trash2 size={24} />
@@ -3764,8 +3764,8 @@ export const RoomOrganizer: React.FC = () => {
 
             {/* MODAL DE OTIMIZAÇÃO COM TETO DE PODER REAL */}
             {showOptimizeModal && (
-                <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in">
-                    <div className="bg-white dark:bg-dark-800 rounded-3xl max-w-lg w-full p-6 space-y-5 border border-slate-200 dark:border-slate-700 shadow-2xl animate-scale-up">
+                <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-start justify-center overflow-y-auto overscroll-contain p-4 animate-fade-in">
+                    <div className="my-auto bg-white dark:bg-dark-800 rounded-3xl max-w-lg w-full p-6 space-y-5 border border-slate-200 dark:border-slate-700 shadow-2xl animate-scale-up">
                         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 pb-3">
                             <div className="flex items-center gap-3">
                                 <div className={`p-2.5 rounded-2xl ${
@@ -3901,7 +3901,7 @@ export const RoomOrganizer: React.FC = () => {
                                         );
                                     })()}
 
-                                    <div className="space-y-1.5 p-2 rounded-2xl bg-slate-50/80 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-700/80 max-h-[300px] overflow-y-auto pr-1 custom-scrollbar">
+                                    <div className="space-y-1.5 p-2 rounded-2xl bg-slate-50/80 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-700/80 max-h-[35vh] sm:max-h-[300px] overflow-y-auto pr-1 custom-scrollbar">
                                         {LEAGUE_CAP_PRESETS.map(localizedPreset).map(league => (
                                             <div
                                                 key={league.id}
