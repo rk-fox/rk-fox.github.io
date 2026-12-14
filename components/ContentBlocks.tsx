@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, t } from './i18n';
 
 export type Block =
     | { type: 'p'; text: string }
@@ -36,7 +36,7 @@ export const ContentBlocks: React.FC<{ blocks: Block[] }> = ({ blocks }) => (
                 case 'faq':
                     return (
                         <div key={i} className="pt-4 space-y-3">
-                            <h2 className="text-xl font-bold text-slate-900 dark:text-white">Perguntas frequentes</h2>
+                            <h2 className="text-xl font-bold text-slate-900 dark:text-white">{t('Perguntas frequentes')}</h2>
                             {b.items.map((it, j) => (
                                 <div key={j}>
                                     <h3 className="font-semibold text-slate-900 dark:text-white">{it.q}</h3>

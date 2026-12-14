@@ -1,7 +1,8 @@
 name: Novidades do RollerCoin
 
 # Uma vez por dia procura publicações novas no blog do RollerCoin, escreve o texto em
-# português com o Google Gemini e abre (ou atualiza) um pull request para revisão.
+# português com o Google Gemini, traduz para inglês e espanhol e abre (ou atualiza)
+# um pull request para revisão.
 # Nada vai para o site sem você aprovar o pull request.
 #
 # Para ligar:
@@ -70,6 +71,8 @@ jobs:
           commit-message: 'Novidades do RollerCoin'
           title: 'Novidades do RollerCoin para revisar'
           body: |
-            Textos gerados automaticamente a partir do blog do RollerCoin.
+            Textos gerados automaticamente a partir do blog do RollerCoin, com as traduções em inglês (`en`) e espanhol (`es`).
             Revise e edite em `content/novidades.json` antes de aprovar. Ao aprovar, o site é publicado.
+            Se você mudar o texto em português, apague o `en` e o `es` daquela notícia para o robô traduzir de novo na próxima execução.
+            As versões em inglês e espanhol mostram no site o aviso de que são uma tradução gerada por IA.
           delete-branch: true
