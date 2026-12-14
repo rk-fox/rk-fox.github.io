@@ -94,16 +94,28 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
 
                     {/* Social Icons (Optional but fits visual) */}
                     <div className="flex gap-4">
-                        <a href="/" className="p-3 bg-slate-100 dark:bg-slate-700 rounded-full hover:bg-blue-600 hover:text-white transition-all text-slate-600 dark:text-slate-300">
+                        <a href="/" aria-label="Página inicial" className="p-3 bg-slate-100 dark:bg-slate-700 rounded-full hover:bg-blue-600 hover:text-white transition-all text-slate-600 dark:text-slate-300">
                             <Globe size={20} />
                         </a>
-                        <a href="#" className="p-3 bg-slate-100 dark:bg-slate-700 rounded-full hover:bg-blue-600 hover:text-white transition-all text-slate-600 dark:text-slate-300">
+                        <a href="https://www.youtube.com/@RKFox" target="_blank" rel="noopener noreferrer" aria-label="YouTube do RK FOX" className="p-3 bg-slate-100 dark:bg-slate-700 rounded-full hover:bg-blue-600 hover:text-white transition-all text-slate-600 dark:text-slate-300">
                             <Youtube size={20} />
                         </a>
                     </div>
 
+                    {/* Páginas institucionais */}
+                    <nav className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm font-medium text-slate-500 dark:text-slate-400">
+                        <Link to="/guias" className="hover:text-blue-500">Guias</Link>
+                        <Link to="/sobre" className="hover:text-blue-500">Sobre</Link>
+                        <Link to="/contato" className="hover:text-blue-500">Contato</Link>
+                        <Link to="/privacidade" className="hover:text-blue-500">Política de Privacidade</Link>
+                    </nav>
+
+                    <p className="text-xs text-slate-500 dark:text-slate-400 max-w-2xl">
+                        Projeto independente feito por jogadores, sem ligação oficial com o RollerCoin.
+                    </p>
+
                     <p className="text-xs text-slate-400 font-medium uppercase tracking-widest">
-                        © 2024 RK FOX - Todos os direitos reservados
+                        © 2024-{new Date().getFullYear()} RK FOX - Todos os direitos reservados
                     </p>
                 </div>
             </footer>
