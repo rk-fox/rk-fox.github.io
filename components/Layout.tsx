@@ -45,6 +45,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
                     src="https://static.rollercoin.com/static/img/ref/gen2/w320h50.png"
                     alt="Top Advertisement"
                     className="mb-6"
+                    eager
                 />
 
                 {/* Logo & Navigation */}
@@ -53,6 +54,8 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
                         <div className="w-24 h-24 rounded-full p-1 bg-gradient-to-tr from-blue-500 to-cyan-400 shadow-lg group-hover:scale-105 transition-transform duration-300">
                             <img
                                 src="/images/logo-rkfox.png"
+                                width={96}
+                                height={96}
                                 alt="RK FOX Logo"
                                 className="w-full h-full rounded-full object-cover border-4 border-white dark:border-slate-900"
                             />
@@ -61,7 +64,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
 
                     <div className="text-center w-full max-w-full flex flex-col items-center">
                         <Link to="/" className="group relative block w-full max-w-lg">
-                            <img className="w-full h-auto max-h-[250px] object-cover rounded-xl shadow-md" src="/images/header-cover.png" alt="RK FOX Banner" />
+                            <img className="w-full h-auto max-h-[250px] object-cover rounded-xl shadow-md" src="/images/header-cover.png" alt="RK FOX Banner" width={1539} height={627} fetchPriority="high" />
                         </Link>
                         {!isHome && (
                             <Link to="/" className="inline-flex items-center gap-1 text-sm font-medium text-slate-500 hover:text-blue-500 transition-colors mt-2">

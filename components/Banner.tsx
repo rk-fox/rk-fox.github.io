@@ -5,9 +5,13 @@ interface BannerProps {
     src: string;
     alt: string;
     className?: string;
+    // Tamanho real da imagem: reserva o espaço antes dela carregar (evita CLS).
+    width?: number;
+    height?: number;
+    eager?: boolean;
 }
 
-export const Banner: React.FC<BannerProps> = ({ href, src, alt, className = "" }) => {
+export const Banner: React.FC<BannerProps> = ({ href, src, alt, className = "", width = 320, height = 50, eager = false }) => {
     return (
         <div className={`w-full max-w-[400px] mx-auto overflow-hidden rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 ${className}`}>
             <a
@@ -20,7 +24,9 @@ export const Banner: React.FC<BannerProps> = ({ href, src, alt, className = "" }
                     src={src}
                     alt={alt}
                     className="w-full h-auto object-cover max-h-[120px] cursor-pointer"
-                    loading="lazy"
+                    width={width}
+                    height={height}
+                    loading={eager ? 'eager' : 'lazy'}
                 />
             </a>
         </div>
