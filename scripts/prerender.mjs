@@ -250,6 +250,22 @@ fs.writeFileSync(
     })
 );
 
+// Endereços antigos que o Google ainda conhece: cada um leva para a página atual.
+// O GitHub Pages não faz redirecionamento no servidor, então a página faz isso na hora.
+const REDIRECTS = { '/impacto': '/whale' };
+for (const [from, to] of Object.entries(REDIRECTS)) {
+    const target = fullUrl(to);
+    const file = path.join(dist, from.slice(1), 'index.html');
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(
+        file,
+        `<!DOCTYPE html>\n<html lang="pt-BR"><head><meta charset="UTF-8"><title>Redirecionando…</title>` +
+            `<link rel="canonical" href="${esc(target)}"><meta http-equiv="refresh" content="0; url=${esc(target)}">` +
+            `<script>location.replace(${JSON.stringify(target)});</script></head>` +
+            `<body><p>Esta página mudou para <a href="${esc(target)}">${esc(target)}</a>.</p></body></html>\n`
+    );
+}
+
 // sitemap.xml (cada página com as versões nos outros idiomas) e robots.txt
 fs.writeFileSync(
     path.join(dist, 'sitemap.xml'),
