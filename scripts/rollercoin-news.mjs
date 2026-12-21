@@ -144,7 +144,25 @@ Regras:
 - description: um resumo de uma frase (até 160 caracteres).
 - sections: de 2 a 5 seções, cada uma com um subtítulo e 1 a 3 parágrafos curtos.`;
 
+// O Gemini gratuito às vezes responde 503 ("high demand") ou 429 por alguns minutos.
+// Nesses casos o robô espera e tenta de novo antes de desistir até a próxima execução.
+const RETRY_STATUS = new Set([429, 500, 502, 503, 504]);
+const RETRY_WAITS = [20, 60, 120, 240]; // segundos
+const sleep = (s) => new Promise((r) => setTimeout(r, s * 1000));
+
 const callGemini = async (system, userText, schema, temperature) => {
+    for (let attempt = 0; ; attempt++) {
+        try {
+            return await callGeminiOnce(system, userText, schema, temperature);
+        } catch (err) {
+            if (!RETRY_STATUS.has(err.status) || attempt >= RETRY_WAITS.length) throw err;
+            console.log(`Gemini respondeu ${err.status}; nova tentativa em ${RETRY_WAITS[attempt]} s.`);
+            await sleep(RETRY_WAITS[attempt]);
+        }
+    }
+};
+
+const callGeminiOnce = async (system, userText, schema, temperature) => {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
     const res = await fetch(url, {
         method: 'POST',
@@ -156,7 +174,11 @@ const callGemini = async (system, userText, schema, temperature) => {
         }),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(`Gemini respondeu ${res.status}: ${data?.error?.message || 'erro desconhecido'}`);
+    if (!res.ok) {
+        const err = new Error(`Gemini respondeu ${res.status}: ${data?.error?.message || 'erro desconhecido'}`);
+        err.status = res.status;
+        throw err;
+    }
     const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
     if (!text) throw new Error(`Gemini não devolveu texto (motivo: ${data?.candidates?.[0]?.finishReason || data?.promptFeedback?.blockReason || 'desconhecido'})`);
     return JSON.parse(text);
@@ -275,6 +297,7 @@ const translateMissing = async () => {
             } catch (err) {
                 // Sem tradução, a notícia só aparece em português até a próxima execução.
                 console.error(`Erro ao traduzir ${post.slug} (${lang}): ${err.message}`);
+                console.log(`::warning::Tradução não feita (${post.slug}, ${lang}): ${err.message}.`);
             }
         }
     }
@@ -294,6 +317,8 @@ const main = async () => {
 
     const pending = slugs.filter((s) => !seen.has(s)).slice(0, maxPosts);
     let added = 0;
+    const addedSlugs = [];
+    const failedSlugs = [];
     for (const slug of pending) {
         const sourceUrl = `${BLOG}/${slug}`;
         try {
@@ -310,10 +335,13 @@ const main = async () => {
             news.push({ slug, date, sourceUrl, sourceTitle: title, ...post });
             markSeen(slug);
             added++;
+            addedSlugs.push(slug);
             console.log(`Nova novidade: ${slug}`);
         } catch (err) {
             // Não marca como vista: tenta de novo na próxima execução.
+            failedSlugs.push(slug);
             console.error(`Erro em ${slug}: ${err.message}`);
+            console.log(`::warning::Novidade não gerada (${slug}): ${err.message}. O robô tenta de novo na próxima execução.`);
         }
     }
 
@@ -327,6 +355,11 @@ const main = async () => {
         fs.writeFileSync(SEEN_FILE, JSON.stringify({ seen: [...seenData.seen, ...newlySeen] }, null, 2) + '\n');
     }
     console.log(`${added} novidade(s) adicionada(s), ${translated} tradução(ões) feita(s).`);
+
+    // Para o workflow abrir (ou fechar) a issue de aviso.
+    if (process.env.GITHUB_OUTPUT) {
+        fs.appendFileSync(process.env.GITHUB_OUTPUT, `added=${addedSlugs.join(' ')}\nfailed=${failedSlugs.join(' ')}\n`);
+    }
 };
 
 main().catch((err) => {
