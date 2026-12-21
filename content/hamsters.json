@@ -1,5 +1,5 @@
 {
-  "atualizadoEm": "2026-12-13",
+  "atualizadoEm": "2026-12-21",
   "imagens": { "credito": "Imagens: RollerCoin", "fonte": "https://rollercoin.com/blog/hamster-bestiary" },
   "geracoes": {
     "1": "1ª geração: cada hamster tem uma habilidade fixa (o \"extra\") que vale sempre.",
@@ -731,6 +731,22 @@
       "resumo": "O mais forte da lista (força 100). Chega no nível 50.",
       "origem": "Evento Dunesday (venda de 18 a 21 de dezembro de 2026).",
       "aviso": "Ainda não estava à venda quando esta página foi montada. Confira os valores quando ele sair."
+    },
+    {
+      "slug": "krampus",
+      "nome": "Krampus",
+      "geracao": 2,
+      "vida": 75, "forca": 55, "sorte": 90,
+      "habilidades": [
+        { "tipo": "luckyCharge", "valor": "chance", "texto": "Depois de cada expedição, com vitória ou derrota, tem chance de carregar por completo a própria Suprema, até o nível III. Não vale para a Academia (Gym). A publicação não diz qual é a chance." },
+        { "tipo": "remoteBonus", "valor": "atributos × 2%", "texto": "Enquanto está numa expedição, dá às suas salas um bônus igual à soma dos atributos vezes 2% (440% no início e 600% com 100 em cada atributo)." },
+        { "tipo": "influencer", "valor": "25%", "texto": "Repassa parte do XP para os outros hamsters (a publicação não explica os números)." }
+      ],
+      "ultimate": { "nome": "Fast Track (sobrecarregada)", "carga": 30, "texto": "Corta o tempo da expedição em 3 níveis: -50% com 18 pontos, -75% com 24 e -90% com 30. Uma expedição de 30 horas cai para 3 horas no nível III. Não muda recompensas, XP, chance de sobreviver nem descanso." },
+      "mods": {},
+      "resumo": "Sorte de 90 e uma Suprema que corta até 90% do tempo da expedição, que ele mesmo pode recarregar ao voltar.",
+      "origem": "Evento de Natal de 2026 (24 a 27 de dezembro): venda direta, Krampus Box ou craft na Forja, com 50% de desconto para quem juntar os cinco mineradores Silent Night.",
+      "aviso": "A publicação não diz a geração nem os preços. Ele está como 2ª geração porque tem habilidades fixas e Suprema, sem Construtor. Confira os valores quando ele sair."
     }
   ],
   "glossario": [

@@ -653,6 +653,20 @@
     "nome": "Rest Skipper (sobrecargada)",
     "texto": "Después de recoger las recompensas, pone a cero el descanso de los hámsteres que están descansando, empezando por el más largo: 3 hámsteres con 20 puntos, 8 con 30 y 20 con 42."
    }
+  },
+  "krampus": {
+   "resumo": "Suerte de 90 y una Suprema que corta hasta el 90% del tiempo de la expedición, que él mismo puede recargar al volver.",
+   "origem": "Evento de Navidad de 2026 (24 al 27 de diciembre): venta directa, Krampus Box o fabricación en la Forja, con 50% de descuento para quien junte los cinco mineros Silent Night.",
+   "aviso": "La publicación no indica la generación ni los precios. Aparece como 2ª generación porque tiene habilidades fijas y Suprema, sin Constructor. Revisa los valores cuando salga.",
+   "habilidades": [
+    "Después de cada expedición, con victoria o derrota, tiene probabilidad de cargar por completo su propia Suprema, hasta el nivel III. No vale para la Academia (Gym). La publicación no indica la probabilidad.",
+    "Mientras está en una expedición, da a tus salas un bono igual a la suma de los atributos por 2% (440% al inicio y 600% con 100 en cada atributo).",
+    "Pasa parte de la XP a los otros hámsteres (la publicación no explica los números)."
+   ],
+   "ultimate": {
+    "nome": "Fast Track (sobrecargada)",
+    "texto": "Corta el tiempo de la expedición en 3 niveles: -50% con 18 puntos, -75% con 24 y -90% con 30. Una expedición de 30 horas baja a 3 horas en el nivel III. No cambia recompensas, XP, probabilidad de sobrevivir ni descanso."
+   }
   }
  }
 }
