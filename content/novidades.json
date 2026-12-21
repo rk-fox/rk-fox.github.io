@@ -1,5 +1,234 @@
 [
   {
+    "slug": "krampus-natal",
+    "date": "2026-12-21",
+    "sourceUrl": "https://rollercoin.com/blog/meet-krampus-hamster",
+    "sourceTitle": "Meet Krampus: Christmas Has a Dark Side",
+    "title": "Krampus: o rato sombrio do Natal e a expedição de 30 horas em 3",
+    "description": "Hamster novo do Natal, de 24 a 27 de dezembro, com Fast Track e Lucky Charge, e os eventos de 21 a 28. Vale a pena? Bora ver.",
+    "blocks": [
+      {
+        "type": "p",
+        "text": "Fala, galera, RK Fox na área, trazendo mais uma novidade pra vocês! Dessa vez é sobre os ratos de novo: o Natal do RollerCoin tem um lado sombrio, e ele se chama Krampus. É o hamster novo do evento de fim de ano, que vai de 21 a 28 de dezembro, e ele vem com duas habilidades que nunca apareceram no jogo."
+      },
+      {
+        "type": "h2",
+        "text": "Os números do Krampus"
+      },
+      {
+        "type": "p",
+        "text": "Vida 75, Força 55 e Sorte 90. Não é o rato mais forte da lista, mas a sorte alta ajuda nos baús. Ele também tem bônus remoto: enquanto está na expedição, sua sala ganha a soma dos atributos vezes 2%, o que dá 440% no começo e chega a 600% com tudo em 100. E tem Influencer de 25%, que repassa XP pros outros ratos, só que o post não explica como esse número funciona."
+      },
+      {
+        "type": "h2",
+        "text": "Fast Track: expedição de 30 horas em 3"
+      },
+      {
+        "type": "p",
+        "text": "Essa é a suprema dele, e é sobrecarregada, ou seja, tem três níveis. Com 18 pontos de carga, a próxima expedição fica 50% mais curta. Com 24, 75%. Com 30, 90%. Na prática, um mapa de 30 horas termina em 3 horas no nível III."
+      },
+      {
+        "type": "p",
+        "text": "Alguns detalhes importantes: você ativa antes de mandar o rato, e depois que ele sai não dá pra cancelar. Os níveis não somam, vale o maior que estiver carregado. A carga conta pela duração original do mapa, e os Speed Ups entram em cima do tempo já reduzido. E se liga: ela não mexe em recompensa, XP, chance de sobreviver nem descanso. É tempo, e só tempo."
+      },
+      {
+        "type": "h2",
+        "text": "Lucky Charge: a suprema que se recarrega sozinha"
+      },
+      {
+        "type": "p",
+        "text": "Essa é a passiva nova. Depois de cada expedição, dando certo ou não, o Krampus tem uma chance de encher a própria suprema de uma vez, até o nível III. Não vale pra Academia (Gym), e se a suprema já estiver cheia, não faz nada."
+      },
+      {
+        "type": "p",
+        "text": "Juntando as duas, dá pra usar o Fast Track no máximo, voltar e, com sorte, já sair de novo com ele cheio. O problema é que o post não diz qual é essa chance. Então é bom não montar estratégia contando com ela até alguém testar."
+      },
+      {
+        "type": "h2",
+        "text": "Como pegar o Krampus"
+      },
+      {
+        "type": "p",
+        "text": "De 24 a 27 de dezembro, por três caminhos: venda direta, a Krampus Box (que garante um hamster dentro) ou o craft na Forja. Pro craft tem um desconto de 50% pra quem juntar os cinco mineradores Silent Night."
+      },
+      {
+        "type": "p",
+        "text": "Esses mineradores vêm dos cinco eventos de puzzle, progressão e votação do Natal, cada um com o seu: Naughty vs. Nice, de 21 a 28, Better Watch Out e Crashers, de 22 a 24, Santa's Little Menace, de 24 a 27, e The Naughty List, de 24 a 28. O post mostra 4.000.000.000 Gh/s e 1% de bônus pra cada um. E ainda tem bundles em três janelas: de 22 a 24, de 24 a 26 e de 26 a 28. Como sempre, os lançamentos saem ao meio-dia de Brasília (15h UTC)."
+      },
+      {
+        "type": "h2",
+        "text": "Vale a pena?"
+      },
+      {
+        "type": "p",
+        "text": "Depende do seu jogo. Se você vive de expedição e quer girar mapa longo rápido, o Fast Track é muito forte, e o Lucky Charge pode deixar ele ainda melhor. Se o seu foco é mineração, o rato em si pesa menos, mas os cinco Silent Night valem a pena por conta própria, e ainda dão o desconto no craft."
+      },
+      {
+        "type": "p",
+        "text": "O que eu faria agora: jogar os eventos desde o dia 21 pra garantir os cinco mineradores e decidir o Krampus no dia 24, quando sair o preço. O post não fala de preço, limite por conta nem chance da caixa, então segura a ansiedade até lá."
+      },
+      {
+        "type": "links",
+        "items": [
+          {
+            "label": "Vitrine de hamsters",
+            "to": "/hamsters"
+          }
+        ]
+      }
+    ],
+    "en": {
+      "title": "Krampus: Christmas's dark rat and the 30-hour expedition in 3",
+      "description": "New Christmas hamster, December 24 to 27, with Fast Track and Lucky Charge, plus the events from the 21st to the 28th. Is it worth it? Let's see.",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Hey, folks, RK Fox here, bringing you another update! This time it's about the rats again: RollerCoin's Christmas has a dark side, and its name is Krampus. He is the new hamster of the year-end event, which runs from December 21 to 28, and he comes with two abilities that have never appeared in the game."
+        },
+        {
+          "type": "h2",
+          "text": "Krampus's numbers"
+        },
+        {
+          "type": "p",
+          "text": "Health 75, Strength 55 and Luck 90. He is not the strongest rat on the list, but the high luck helps with the chests. He also has a remote bonus: while he is on an expedition, your room gets the sum of the stats times 2%, which is 440% at the start and reaches 600% with everything at 100. And he has a 25% Influencer, which passes XP to the other rats, but the post does not explain how that number works."
+        },
+        {
+          "type": "h2",
+          "text": "Fast Track: a 30-hour expedition in 3"
+        },
+        {
+          "type": "p",
+          "text": "This is his ultimate, and it is overcharged, meaning it has three tiers. With 18 charge points, the next expedition is 50% shorter. With 24, 75%. With 30, 90%. In practice, a 30-hour map finishes in 3 hours at tier III."
+        },
+        {
+          "type": "p",
+          "text": "Some important details: you activate it before sending the rat, and once he leaves you can't cancel it. The tiers don't stack, the highest charged one counts. The charge is based on the map's original duration, and Speed Ups apply on top of the already reduced time. And heads up: it does not touch rewards, XP, survive chance or rest. It's time, and only time."
+        },
+        {
+          "type": "h2",
+          "text": "Lucky Charge: the ultimate that recharges itself"
+        },
+        {
+          "type": "p",
+          "text": "This is the new passive. After each expedition, successful or not, Krampus has a chance to fill his own ultimate at once, up to tier III. It does not apply to the Gym, and if the ultimate is already full, it does nothing."
+        },
+        {
+          "type": "p",
+          "text": "Putting the two together, you can use Fast Track at the maximum, come back and, with luck, leave again with it full. The problem is that the post does not say what that chance is. So it's better not to build a strategy counting on it until someone tests it."
+        },
+        {
+          "type": "h2",
+          "text": "How to get Krampus"
+        },
+        {
+          "type": "p",
+          "text": "From December 24 to 27, in three ways: direct sale, the Krampus Box (which guarantees a hamster inside) or crafting in the Forge. For crafting there is a 50% discount for those who collect the five Silent Night miners."
+        },
+        {
+          "type": "p",
+          "text": "These miners come from the five Christmas puzzle, progression and voting events, one each: Naughty vs. Nice, from 21 to 28, Better Watch Out and Crashers, from 22 to 24, Santa's Little Menace, from 24 to 27, and The Naughty List, from 24 to 28. The post shows 4,000,000,000 Gh/s and a 1% bonus for each one. And there are also bundles in three windows: from 22 to 24, from 24 to 26 and from 26 to 28. As always, launches come out at noon Brasília time (15:00 UTC)."
+        },
+        {
+          "type": "h2",
+          "text": "Is it worth it?"
+        },
+        {
+          "type": "p",
+          "text": "It depends on your game. If you live on expeditions and want to cycle long maps fast, Fast Track is very strong, and Lucky Charge can make it even better. If your focus is mining, the rat itself matters less, but the five Silent Night miners are worth it on their own, and they also give the crafting discount."
+        },
+        {
+          "type": "p",
+          "text": "What I would do now: play the events from the 21st to secure the five miners and decide on Krampus on the 24th, when the price comes out. The post says nothing about price, per-account limit or box odds, so hold your horses until then."
+        },
+        {
+          "type": "links",
+          "items": [
+            {
+              "label": "Hamster showcase",
+              "to": "/hamsters"
+            }
+          ]
+        }
+      ]
+    },
+    "es": {
+      "title": "Krampus: la rata oscura de la Navidad y la expedición de 30 horas en 3",
+      "description": "Hámster nuevo de Navidad, del 24 al 27 de diciembre, con Fast Track y Lucky Charge, y los eventos del 21 al 28. ¿Vale la pena? Vamos a ver.",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "¡Qué tal, gente, RK Fox por aquí, trayéndoles una novedad más! Esta vez es sobre las ratas otra vez: la Navidad de RollerCoin tiene un lado oscuro, y se llama Krampus. Es el hámster nuevo del evento de fin de año, que va del 21 al 28 de diciembre, y viene con dos habilidades que nunca habían aparecido en el juego."
+        },
+        {
+          "type": "h2",
+          "text": "Los números de Krampus"
+        },
+        {
+          "type": "p",
+          "text": "Vida 75, Fuerza 55 y Suerte 90. No es la rata más fuerte de la lista, pero la suerte alta ayuda en los cofres. También tiene bono remoto: mientras está en la expedición, tu sala gana la suma de los atributos por 2%, lo que da 440% al principio y llega a 600% con todo en 100. Y tiene Influencer de 25%, que pasa XP a las otras ratas, pero la publicación no explica cómo funciona ese número."
+        },
+        {
+          "type": "h2",
+          "text": "Fast Track: expedición de 30 horas en 3"
+        },
+        {
+          "type": "p",
+          "text": "Esta es su suprema, y es sobrecargada, o sea, tiene tres niveles. Con 18 puntos de carga, la próxima expedición es 50% más corta. Con 24, 75%. Con 30, 90%. En la práctica, un mapa de 30 horas termina en 3 horas en el nivel III."
+        },
+        {
+          "type": "p",
+          "text": "Algunos detalles importantes: la activas antes de mandar la rata, y después de que sale no se puede cancelar. Los niveles no se suman, vale el mayor que esté cargado. La carga cuenta por la duración original del mapa, y los Speed Ups se aplican sobre el tiempo ya reducido. Y ojo: no toca recompensas, XP, probabilidad de sobrevivir ni descanso. Es tiempo, y solo tiempo."
+        },
+        {
+          "type": "h2",
+          "text": "Lucky Charge: la suprema que se recarga sola"
+        },
+        {
+          "type": "p",
+          "text": "Esta es la pasiva nueva. Después de cada expedición, salga bien o no, Krampus tiene una probabilidad de llenar su propia suprema de una vez, hasta el nivel III. No vale para la Academia (Gym), y si la suprema ya está llena, no hace nada."
+        },
+        {
+          "type": "p",
+          "text": "Juntando las dos, se puede usar el Fast Track al máximo, volver y, con suerte, salir de nuevo con ella llena. El problema es que la publicación no dice cuál es esa probabilidad. Así que mejor no armar estrategia contando con ella hasta que alguien lo pruebe."
+        },
+        {
+          "type": "h2",
+          "text": "Cómo conseguir a Krampus"
+        },
+        {
+          "type": "p",
+          "text": "Del 24 al 27 de diciembre, por tres caminos: venta directa, la Krampus Box (que garantiza un hámster dentro) o la fabricación en la Forja. Para la fabricación hay un descuento de 50% para quien junte los cinco mineros Silent Night."
+        },
+        {
+          "type": "p",
+          "text": "Estos mineros vienen de los cinco eventos de puzzle, progresión y votación de Navidad, uno en cada uno: Naughty vs. Nice, del 21 al 28, Better Watch Out y Crashers, del 22 al 24, Santa's Little Menace, del 24 al 27, y The Naughty List, del 24 al 28. La publicación muestra 4.000.000.000 Gh/s y 1% de bono para cada uno. Y además hay bundles en tres ventanas: del 22 al 24, del 24 al 26 y del 26 al 28. Como siempre, los lanzamientos salen al mediodía de Brasilia (15:00 UTC)."
+        },
+        {
+          "type": "h2",
+          "text": "¿Vale la pena?"
+        },
+        {
+          "type": "p",
+          "text": "Depende de tu juego. Si vives de expediciones y quieres girar mapas largos rápido, el Fast Track es muy fuerte, y el Lucky Charge lo puede hacer aún mejor. Si tu foco es la minería, la rata en sí pesa menos, pero los cinco Silent Night valen la pena por sí solos, y además dan el descuento en la fabricación."
+        },
+        {
+          "type": "p",
+          "text": "Lo que yo haría ahora: jugar los eventos desde el día 21 para asegurar los cinco mineros y decidir sobre Krampus el día 24, cuando salga el precio. La publicación no habla de precio, límite por cuenta ni probabilidad de la caja, así que paciencia hasta entonces."
+        },
+        {
+          "type": "links",
+          "items": [
+            {
+              "label": "Vitrina de hámsteres",
+              "to": "/hamsters"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
     "slug": "hamageddon-dunesday",
     "date": "2026-12-11",
     "sourceUrl": "https://rollercoin.com/blog/meet-hamageddon",
