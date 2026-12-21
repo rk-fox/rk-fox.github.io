@@ -653,6 +653,20 @@
     "nome": "Rest Skipper (overcharged)",
     "texto": "After collecting the rewards, resets the rest of the hamsters that are resting, starting with the longest: 3 hamsters with 20 points, 8 with 30 and 20 with 42."
    }
+  },
+  "krampus": {
+   "resumo": "Luck 90 and an Ultimate that cuts up to 90% of the expedition time, which he can recharge himself when he returns.",
+   "origem": "Christmas 2026 event (December 24 to 27): direct sale, Krampus Box or crafting in the Forge, with a 50% discount for those who collect the five Silent Night miners.",
+   "aviso": "The post does not state the generation or the prices. He is listed as 2nd generation because he has fixed abilities and an Ultimate, with no Skill Builder. Check the values when he comes out.",
+   "habilidades": [
+    "After each expedition, won or lost, has a chance to fully charge his own Ultimate, up to tier III. Does not apply to the Gym. The post does not state the chance.",
+    "While he is on an expedition, gives your rooms a bonus equal to the sum of the stats times 2% (440% at the start and 600% with 100 in each stat).",
+    "Passes part of the XP to the other hamsters (the post does not explain the numbers)."
+   ],
+   "ultimate": {
+    "nome": "Fast Track (overcharged)",
+    "texto": "Cuts the expedition time in 3 tiers: -50% with 18 points, -75% with 24 and -90% with 30. A 30-hour expedition drops to 3 hours at tier III. Does not change rewards, XP, survive chance or rest."
+   }
   }
  }
 }
