@@ -317,6 +317,8 @@ const main = async () => {
 
     const pending = slugs.filter((s) => !seen.has(s)).slice(0, maxPosts);
     let added = 0;
+    const addedSlugs = [];
+    const failedSlugs = [];
     for (const slug of pending) {
         const sourceUrl = `${BLOG}/${slug}`;
         try {
@@ -333,9 +335,11 @@ const main = async () => {
             news.push({ slug, date, sourceUrl, sourceTitle: title, ...post });
             markSeen(slug);
             added++;
+            addedSlugs.push(slug);
             console.log(`Nova novidade: ${slug}`);
         } catch (err) {
             // Não marca como vista: tenta de novo na próxima execução.
+            failedSlugs.push(slug);
             console.error(`Erro em ${slug}: ${err.message}`);
             console.log(`::warning::Novidade não gerada (${slug}): ${err.message}. O robô tenta de novo na próxima execução.`);
         }
@@ -351,6 +355,11 @@ const main = async () => {
         fs.writeFileSync(SEEN_FILE, JSON.stringify({ seen: [...seenData.seen, ...newlySeen] }, null, 2) + '\n');
     }
     console.log(`${added} novidade(s) adicionada(s), ${translated} tradução(ões) feita(s).`);
+
+    // Para o workflow abrir (ou fechar) a issue de aviso.
+    if (process.env.GITHUB_OUTPUT) {
+        fs.appendFileSync(process.env.GITHUB_OUTPUT, `added=${addedSlugs.join(' ')}\nfailed=${failedSlugs.join(' ')}\n`);
+    }
 };
 
 main().catch((err) => {
