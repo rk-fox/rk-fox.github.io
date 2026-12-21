@@ -1,6 +1,6 @@
 name: Novidades do RollerCoin
 
-# Uma vez por dia procura publicações novas no blog do RollerCoin, escreve o texto em
+# Duas vezes por dia procura publicações novas no blog do RollerCoin, escreve o texto em
 # português com o Google Gemini, traduz para inglês e espanhol e abre (ou atualiza)
 # um pull request para revisão.
 # Nada vai para o site sem você aprovar o pull request.
@@ -15,7 +15,10 @@ name: Novidades do RollerCoin
 
 on:
   schedule:
-    - cron: '30 11 * * *'
+    # Os lançamentos do RollerCoin saem ao meio-dia de Brasília (15h UTC).
+    # Roda depois disso e de novo à noite, caso o Gemini esteja fora do ar na primeira vez.
+    - cron: '23 16 * * *'
+    - cron: '23 22 * * *'
   workflow_dispatch:
 
 permissions:
