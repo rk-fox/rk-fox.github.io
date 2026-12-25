@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { t, locale } from '../components/i18n';
 import { Link2, LayoutList, RefreshCcw, Calculator, Flame, Info, ChevronDown, ChevronUp, CheckSquare, Square, Search } from 'lucide-react';
 import { useSheetDatabase, isMinerSellable, isSellableStatus } from '../utils/sheetDatabase';
+import { SheetStatusNotice } from '../components/SheetStatusNotice';
 
 interface ParsedMiner {
     id: string; // Unique ID for selection (e.g., source_name_level)
@@ -177,7 +178,7 @@ const CollapsibleTable = ({
 
 export const BurnPlanner: React.FC = () => {
     const hasRun = useRef(false);
-    const { sheetDb } = useSheetDatabase();
+    const { sheetDb, status: sheetStatus } = useSheetDatabase();
 
     useEffect(() => {
         if (hasRun.current) return;
@@ -328,6 +329,10 @@ export const BurnPlanner: React.FC = () => {
     };
 
     const handleOrganize = async () => {
+        if (sheetStatus !== 'ready') {
+            alert(sheetStatus === 'error' ? t('Erro: a planilha de miners não respondeu. A ferramenta fica bloqueada até ela carregar, para não calcular com dados desatualizados.') : t('A planilha de miners ainda está carregando. Tente de novo em alguns segundos.'));
+            return;
+        }
         if (!userLink && !inventoryData) {
             alert(t("Por favor, insira o link do perfil ou os dados do inventário."));
             return;
@@ -505,6 +510,7 @@ export const BurnPlanner: React.FC = () => {
 
     return (
         <div className="space-y-8 animate-fade-in max-w-7xl mx-auto px-4 pb-24">
+            <SheetStatusNotice status={sheetStatus} />
             <div className="text-center mb-12">
                 <h2 className="font-display text-4xl font-black text-slate-800 dark:text-white uppercase tracking-tighter">{t('Planejador de Queima')}</h2>
                 <p className="text-slate-500 dark:text-slate-400 max-w-md mx-auto">{t('Sincronize sua sala e inventário para maximizar seus pontos no evento')}</p>

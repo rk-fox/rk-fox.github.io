@@ -8,6 +8,7 @@ import {
     findSheetMiner,
     isSellableStatus
 } from '../utils/sheetDatabase';
+import { SheetStatusNotice } from '../components/SheetStatusNotice';
 
 export type { SheetMinerTier, SheetMinerData };
 import {
@@ -239,8 +240,9 @@ export const resolveLeagueCap = (leagueInput: any): { value: string; unit: 'GH' 
 // ============================================================================
 // OTIMIZADOR DE SALA (Força e Auto Real) com teto rígido de poder real
 //  - 'power'     : maximiza o PODER BRUTO com poderReal <= teto (sem teto: máximo bruto por células)
+//                  Com teto, devolve também a cota superior, que prova o quanto falta para o máximo.
 //  - 'real_power': maximiza o PODER REAL (teto opcional)
-// Regras do jogo: o bônus de uma máquina só conta 1x por (nome + nível).
+// Regras do jogo: o bônus de uma máquina só conta 1x (mesmo nome, poder, bônus e tamanho).
 // Cópias repetidas e máquinas com 0% de bônus só somam poder bruto.
 // ============================================================================
 export interface OptimizerItem {
@@ -256,6 +258,7 @@ export interface OptimizerResult {
     bruto: number;
     bonus: number;
     real: number;
+    upper?: number;     // cota superior do poder bruto (só no modo 'power' com teto): nenhuma sala passa disso
 }
 
 export async function optimizeRoomSelection<T extends OptimizerItem>(
@@ -296,7 +299,7 @@ export async function optimizeRoomSelection<T extends OptimizerItem>(
         }
     };
 
-    const evalC = (c: number[]) => {
+    const evalC = (c: ArrayLike<number>) => {
         let P = 0, B = setBonus, cells = 0;
         for (let i = 0; i < n; i++) {
             if (!c[i]) continue;
@@ -432,10 +435,215 @@ export async function optimizeRoomSelection<T extends OptimizerItem>(
     }
     if (top.length === 0) top.push(new Array(n).fill(0));
 
+    // 2c) PODER BRUTO COM TETO: busca por tipo inteiro (pacote com todas as cópias) e cota superior.
+    //     Aqui o bônus é CUSTO: cada 1% a mais reduz o bruto permitido (bruto <= teto / (1 + bônus)).
+    //     Como só a 1ª cópia paga o bônus, a decisão certa é por tipo ("entra com todas as cópias ou
+    //     fica fora"), e não cópia a cópia.
+    //     a) relaxação lagrangiana: preço λ por 1% de bônus e μ por célula => cota superior do bruto;
+    //     b) ramificação e poda: só testa os desvios da relaxação que ainda poderiam bater o recorde.
+    const solveCapped = async (starts: number[][]): Promise<{ c: number[]; upper: number }> => {
+        const maxCopies = types.map(t => Math.min(t.items.length, Math.floor(capacity / t.size)));
+        const paying: number[] = []; // tipos com bônus (os de 0% entram de graça se houver célula)
+        for (let i = 0; i < n; i++) if (types[i].bonus > 0) paying.push(i);
+        const byDensity = types.map((_, i) => i).sort((a, b) => types[b].power / types[b].size - types[a].power / types[a].size);
+        const maxPowerAt = (B: number) => cap / (1 + (setBonus + B) / 100);     // bruto permitido com bônus B
+        const maxBonusAt = (P: number) => 100 * (cap / P - 1) - setBonus;       // bônus permitido com bruto P
+
+        // Enche a sala usando só os tipos permitidos, do mais denso ao menos denso, sem passar do teto
+        const fill = (use: Uint8Array): { c: Int32Array; P: number } => {
+            let B = 0;
+            for (const i of paying) if (use[i]) B += types[i].bonus;
+            const limit = maxPowerAt(B) * (1 - 1e-13);
+            const c = new Int32Array(n);
+            let P = 0, room = capacity;
+            for (const i of byDensity) {
+                if (room <= 0) break;
+                const t = types[i];
+                if (t.power <= 0 || (t.bonus > 0 && !use[i])) continue;
+                const k = Math.min(maxCopies[i], Math.floor(room / t.size), Math.floor((limit - P) / t.power));
+                if (k > 0) { c[i] = k; P += k * t.power; room -= k * t.size; }
+            }
+            return { c, P };
+        };
+
+        // Cota superior L(β, λ, μ): vale para qualquer sala com bônus <= β
+        const packageValue = (i: number, mu: number) => maxCopies[i] * Math.max(0, types[i].power - mu * types[i].size);
+        const boundAt = (beta: number, mu: number): { L: number; lambda: number } => {
+            let L = mu * capacity, left = beta, lambda = 0;
+            const list: { v: number; b: number }[] = [];
+            for (let i = 0; i < n; i++) {
+                const v = packageValue(i, mu);
+                if (v <= 0) continue;
+                if (types[i].bonus > 0) list.push({ v, b: types[i].bonus }); else L += v;
+            }
+            list.sort((x, y) => y.v / y.b - x.v / x.b);
+            for (const x of list) {
+                if (x.b <= left) { L += x.v; left -= x.b; }
+                else { lambda = x.v / x.b; L += lambda * left; break; }
+            }
+            return { L, lambda };
+        };
+        const maxDensity = byDensity.length ? types[byDensity[0]].power / types[byDensity[0]].size : 0;
+        const tightest = (beta: number): { L: number; lambda: number; mu: number } => {
+            let lo = 0, hi = maxDensity;
+            for (let k = 0; k < 45; k++) {
+                const a = lo + (hi - lo) / 3, b = hi - (hi - lo) / 3;
+                if (boundAt(beta, a).L <= boundAt(beta, b).L) hi = b; else lo = a;
+            }
+            const mu = (lo + hi) / 2, atMu = boundAt(beta, mu), atZero = boundAt(beta, 0);
+            return atZero.L <= atMu.L ? { ...atZero, mu: 0 } : { ...atMu, mu };
+        };
+
+        // O melhor bruto possível está onde a cota (cresce com o bônus) cruza o teto (cai com o bônus)
+        const allBonus = paying.reduce((a, i) => a + types[i].bonus, 0);
+        let bLo = 0, bHi = allBonus;
+        for (let k = 0; k < 40; k++) {
+            const m = (bLo + bHi) / 2;
+            if (tightest(m).L <= maxPowerAt(m)) bLo = m; else bHi = m;
+            if ((k & 3) === 0) { report(5 + (10 * k) / 40); await tick(); }
+        }
+        const upper = Math.min(tightest(bHi).L, maxPowerAt(bLo));
+
+        let best = starts[0]?.slice() ?? new Array(n).fill(0), bestP = 0;
+        const consider = (c: ArrayLike<number>) => {
+            const e = evalC(c);
+            if (e.ok && e.P > bestP * (1 + 1e-13)) { best = Array.from(c); bestP = e.P; }
+        };
+        starts.forEach(consider);
+
+        // Partidas: a própria relaxação, para vários orçamentos de bônus ao redor do cruzamento
+        for (let k = -40; k <= 40; k++) {
+            const beta = Math.max(0, bLo * (1 + k / 200));
+            const { lambda, mu } = tightest(beta);
+            const use = new Uint8Array(n);
+            for (const i of paying) if (packageValue(i, mu) > lambda * types[i].bonus) use[i] = 1;
+            consider(fill(use).c);
+            await tick();
+        }
+        best = await improve(best, [15, 20]);
+        bestP = evalC(best).P;
+
+        const deadline = Date.now() + (opts.maxMs ?? 20000);
+        let seed = opts.seed ?? 123456789;
+        const rand = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+        // Ramificação e poda. Desviar da relaxação custa |r_i|, e bônus não usado custa λ por 1%.
+        // Se o custo somado passa da distância entre a cota e o recorde, nada abaixo pode ganhar.
+        const branch = async (maxNodes: number, from: number, to: number): Promise<boolean> => {
+            for (let round = 0; round < 12 && bestP < upper * (1 - 1e-9); round++) {
+                const beta = Math.min(allBonus, maxBonusAt(bestP));
+                const { L, lambda, mu } = tightest(beta);
+                const gap0 = L - bestP;
+                if (gap0 <= bestP * 1e-9) break;
+                const use = new Uint8Array(n);
+                let B0 = 0;
+                const core: { i: number; cost: number; dB: number }[] = [];
+                for (const i of paying) {
+                    const r = packageValue(i, mu) - lambda * types[i].bonus;
+                    if (r > 0) { use[i] = 1; B0 += types[i].bonus; }
+                    if (Math.abs(r) <= gap0 && packageValue(i, mu) >= bestP * 2e-4) core.push({ i, cost: Math.abs(r), dB: r > 0 ? -types[i].bonus : types[i].bonus });
+                }
+                core.sort((a, b) => b.cost - a.cost); // desvios caros primeiro: poda mais cedo
+                const m = core.length;
+                const canUp = new Float64Array(m + 1), canDown = new Float64Array(m + 1);
+                for (let k = m - 1; k >= 0; k--) {
+                    canUp[k] = canUp[k + 1] + Math.max(0, core[k].dB);
+                    canDown[k] = canDown[k + 1] + Math.min(0, core[k].dB);
+                }
+                const before = bestP;
+                let nodes = 0, stopped = false;
+                // pilha explícita: em cada nível, 0 = seguir a relaxação, 1 = desviar, 2 = voltar
+                const state = new Uint8Array(m + 1), pen = new Float64Array(m + 1), bon = new Float64Array(m + 1);
+                bon[0] = B0;
+                let d = 0;
+                const viable = (k: number) => {
+                    const slackLow = beta - (bon[k] + canUp[k]);                 // bônus que sobra no melhor caso
+                    if (bon[k] + canDown[k] > beta + 1e-9) return false;
+                    return pen[k] + lambda * Math.max(0, slackLow) < L - bestP * (1 + 1e-10);
+                };
+                if (viable(0)) while (d >= 0) {
+                    if ((++nodes & 16383) === 0) {
+                        report(from + (to - from) * Math.min(1, nodes / maxNodes));
+                        await tick();
+                        if (nodes > maxNodes || Date.now() > deadline) { stopped = true; break; }
+                    }
+                    if (d === m) {
+                        const f = fill(use);
+                        if (f.P > bestP * (1 + 1e-13)) consider(f.c);
+                        d--; continue;
+                    }
+                    const s = state[d];
+                    if (s === 2) { use[core[d].i] ^= 1; state[d] = 0; d--; continue; }
+                    state[d] = s + 1;
+                    if (s === 0) { pen[d + 1] = pen[d]; bon[d + 1] = bon[d]; }
+                    else { use[core[d].i] ^= 1; pen[d + 1] = pen[d] + core[d].cost; bon[d + 1] = bon[d] + core[d].dB; }
+                    if (viable(d + 1)) { d++; state[d] = 0; }
+                }
+                if (bestP > before * (1 + 1e-13)) { best = await improve(best); bestP = evalC(best).P; }
+                if (stopped) return false;
+                if (bestP <= before * (1 + 1e-13)) return true;
+            }
+            return true;
+        };
+        if (!(await branch(400_000, 20, 35))) {
+            // Busca local em cima do CONJUNTO de tipos: liga/desliga 1 ou 2 tipos por vez e enche de novo.
+            // Número fixo de chacoalhadas e semente fixa => mesmo resultado em qualquer computador.
+            const { lambda, mu } = tightest(bLo);
+            const cost = (i: number) => Math.abs(packageValue(i, mu) - lambda * types[i].bonus);
+            const ratio = (i: number) => Math.abs(Math.log(Math.max(1e-9, packageValue(i, mu)) / Math.max(1e-9, lambda * types[i].bonus)));
+            const heavy = paying.filter(i => packageValue(i, mu) >= bestP * 1e-3).sort((a, b) => ratio(a) - ratio(b)).slice(0, 45);
+            const light = paying.filter(i => !heavy.includes(i)).sort((a, b) => cost(a) - cost(b)).slice(0, 70 - heavy.length);
+            const near = [...heavy, ...light];
+            const climb = async (use: Uint8Array, start: number): Promise<number> => {
+                let P = start, better = near.length > 0;
+                while (better && Date.now() < deadline) {
+                    better = false;
+                    await tick();
+                    for (let x = 0; x < near.length; x++) {
+                        use[near[x]] ^= 1;
+                        let p = fill(use).P;
+                        if (p > P * (1 + 1e-13)) { P = p; better = true; continue; }
+                        let kept = false;
+                        for (let y = x + 1; y < near.length; y++) {
+                            use[near[y]] ^= 1;
+                            p = fill(use).P;
+                            if (p > P * (1 + 1e-13)) { P = p; better = true; kept = true; break; }
+                            use[near[y]] ^= 1;
+                        }
+                        if (!kept) use[near[x]] ^= 1;
+                    }
+                }
+                return P;
+            };
+            const cur = new Uint8Array(n);
+            for (const i of paying) if (best[i] > 0) cur[i] = 1;
+            let curP = await climb(cur, fill(cur).P);
+            consider(fill(cur).c);
+            const kicks = 12;
+            for (let k = 0; k < kicks && Date.now() < deadline && bestP < upper * (1 - 1e-6); k++) {
+                report(35 + (35 * k) / kicks);
+                const t = cur.slice();
+                for (let j = 0; j < 4 && near.length; j++) t[near[Math.floor(rand() * near.length)]] ^= 1;
+                const p = await climb(t, fill(t).P);
+                if (p >= curP) { cur.set(t); curP = p; consider(fill(cur).c); }
+            }
+
+            best = await improve(best, [70, 75]);
+            bestP = evalC(best).P;
+            await branch(2_000_000, 75, 97);
+        }
+        return { c: best, upper };
+    };
+
     report(5);
     await tick(true);
+    // Poder bruto com teto e mais de 40 tipos: usa a busca por tipo inteiro, que também devolve a cota
+    // superior. Se o resultado já encosta na cota, não há o que melhorar e o recozimento é dispensado.
+    const capped = kind === 'power' && cap !== Infinity && n > 40 ? await solveCapped(top) : null;
+    const cappedP = capped ? evalC(capped.c).P : 0;
+    const nearUpper = capped !== null && cappedP >= capped.upper * (1 - 5e-4);
     const improved: number[][] = [];
-    for (let t = 0; t < top.length; t++) {
+    if (nearUpper) improved.push(capped!.c);
+    else for (let t = 0; t < top.length; t++) {
         improved.push(await improve(top[t], [5 + (45 * t) / top.length, 5 + (45 * (t + 1)) / top.length]));
         report(5 + (45 * (t + 1)) / top.length);
     }
@@ -479,7 +687,7 @@ export async function optimizeRoomSelection<T extends OptimizerItem>(
     }
     if (curVal > win.e.value) { win.c = cur; win.e = evalC(cur); }
 
-    } else {
+    } else if (!nearUpper) {
     // 4) Recozimento simulado (simulated annealing): milhões de trocas baratas, com número FIXO de
     //    movimentos e semente fixa => o resultado se repete em qualquer computador.
     //    O tempo só entra como trava de segurança (se estourar, para e devolve o melhor até ali).
@@ -568,6 +776,8 @@ export async function optimizeRoomSelection<T extends OptimizerItem>(
         if (e.ok && e.value > polishedVal * (1 + 1e-12)) { polished = res; polishedVal = e.value; }
     }
     if (polishedVal > win.e.value) { win.c = polished; win.e = evalC(polished); }
+    // Longe da cota as duas buscas rodam e vale a melhor
+    if (capped && cappedP > win.e.value) { win.c = capped.c; win.e = evalC(capped.c); }
 
     }
 
@@ -577,7 +787,7 @@ export async function optimizeRoomSelection<T extends OptimizerItem>(
     // Cópias que já estão na sala têm prioridade para ficar (pool vem com a sala primeiro)
     const inRoom: number[] = [], leftover: number[] = [];
     types.forEach((t, i) => t.items.forEach((idx, k) => (k < win.c[i] ? inRoom : leftover).push(idx)));
-    return { inRoom, leftover, cells: win.e.cells, bruto: win.e.P, bonus: win.e.B, real: win.e.real };
+    return { inRoom, leftover, cells: win.e.cells, bruto: win.e.P, bonus: win.e.B, real: win.e.real, upper: capped?.upper };
 }
 
 // ============================================================================
@@ -618,7 +828,7 @@ export const RoomOrganizer: React.FC = () => {
     const [statusMessage, setStatusMessage] = useState<{ text: string; type: 'success' | 'error' | 'info' } | null>(null);
 
     // Base do Google Sheets para detecção de níveis oficiais e status de venda
-    const { sheetDb: sheetDatabase } = useSheetDatabase();
+    const { sheetDb: sheetDatabase, status: sheetStatus } = useSheetDatabase();
     const sheetDataRef = useRef<SheetMinerData[]>(sheetDatabase);
 
     useEffect(() => {
@@ -738,11 +948,19 @@ export const RoomOrganizer: React.FC = () => {
 
     const normalizeMinerName = (name: string): string => (name || '').replace(/\s*\(!\)\s*$/, '').trim().toLowerCase();
 
-    // Chave única para identificação e controle de duplicadas (nome normalizado + nível)
-    const getMinerKey = (m: OrganizerMiner): string => {
-        const cleanName = normalizeMinerName(m.name);
-        return `${cleanName}_lvl_${m.level ?? 0}`;
+    // Poder arredondado como o jogo mostra no inventário (3 casas na unidade). A sala vem com o valor exato
+    // (1.894.940.000 GH/s) e o inventário com o valor da tela (1.895 Eh/s): é a mesma máquina.
+    const displayedPower = (ghs: number): string => {
+        const p = Math.round(ghs || 0);
+        for (const unit of [1e12, 1e9, 1e6, 1e3]) if (p >= unit) return `${(p / unit).toFixed(3)}e${unit}`;
+        return String(p);
     };
+
+    // IDENTIDADE DA MÁQUINA: nome + poder + bônus + tamanho, tudo vindo do jogo. É a ÚNICA regra que diz se
+    // duas máquinas são iguais (e portanto se o bônus conta de novo). O nível fica de fora de propósito:
+    // ele pode vir da planilha ou de estimativa, e serve só para exibição.
+    const getMinerKey = (m: OrganizerMiner): string =>
+        `${normalizeMinerName(m.name)}|${displayedPower(m.power)}|${Math.round((m.bonus_percent || 0) * 100)}|${m.size === 1 ? 1 : 2}`;
 
     // Projeção inteligente de níveis para itens não catalogados com múltiplos patamares de força e bônus
     const projectUncatalogedMinerTiers = (miners: OrganizerMiner[]) => {
@@ -771,6 +989,17 @@ export const RoomOrganizer: React.FC = () => {
                     ])
                 ).values()
             ).sort((a, b) => a.power - b.power || a.bonus - b.bonus);
+
+            // Se os níveis que vieram do jogo já separam os patamares, eles valem mais que a posição na lista.
+            // (Reordenar aqui dava o mesmo nível a patamares diferentes quando falta o nível básico, e a
+            //  sala passava a contar um bônus só: poder real mostrado menor que o verdadeiro.)
+            const tiersByLevel = new Map<number, Set<string>>();
+            group.forEach(m => {
+                const lvl = m.level ?? 0;
+                if (!tiersByLevel.has(lvl)) tiersByLevel.set(lvl, new Set());
+                tiersByLevel.get(lvl)!.add(`${Math.round(m.power)}_${Math.round((m.bonus_percent || 0) * 100)}`);
+            });
+            if (Array.from(tiersByLevel.values()).every(v => v.size === 1)) return;
 
             if (uniqueTiers.length > 1) {
                 group.forEach(m => {
@@ -1259,13 +1488,15 @@ export const RoomOrganizer: React.FC = () => {
             let hasEstimatedLevel = false;
             let finalCanBeSold = isSellable;
 
-            if (detected.detectedFromDb) {
+            // O nível que veio no texto do jogo vale mais que o da planilha, que só completa quando ele falta
+            if (textLevel > 0 && !isLegacyStar) {
+                finalLevel = textLevel;
+            } else if (detected.detectedFromDb) {
                 finalLevel = detected.level;
-                if (detected.isSellable !== undefined) finalCanBeSold = detected.isSellable;
             } else {
-                finalLevel = isLegacyStar ? 0 : textLevel;
                 hasEstimatedLevel = !isLegacyStar;
             }
+            if (detected.detectedFromDb && detected.isSellable !== undefined) finalCanBeSold = detected.isSellable;
 
             parsedList.push({
                 id: `inv_${filename}_lvl${finalLevel}_${Date.now()}_${Math.random().toString(36).substr(2, 7)}`,
@@ -1328,6 +1559,18 @@ export const RoomOrganizer: React.FC = () => {
         return val * (multipliers[unit] || 1e9);
     };
 
+    // Sem a planilha carregada nada é importado nem otimizado
+    const sheetNotReady = (): boolean => {
+        if (sheetStatus === 'ready') return false;
+        setStatusMessage({
+            text: sheetStatus === 'error'
+                ? t('Erro: a planilha de miners não respondeu. A ferramenta fica bloqueada até ela carregar, para não calcular com dados desatualizados.')
+                : t('A planilha de miners ainda está carregando. Tente de novo em alguns segundos.'),
+            type: 'error'
+        });
+        return true;
+    };
+
     const openCeilingModal = () => {
         if (!ceilingInput.trim() && profileData?.league) {
             const suggested = resolveLeagueCap(profileData.league);
@@ -1341,6 +1584,7 @@ export const RoomOrganizer: React.FC = () => {
     };
 
     const openOptimizeModal = (target: AutoOptimizationTarget) => {
+        if (sheetNotReady()) return;
         setPendingOptimizeTarget(target);
         // Se houver máquinas no descarte, pergunta antes se devem ser consideradas
         if (discardMiners.length > 0) {
@@ -1365,7 +1609,6 @@ export const RoomOrganizer: React.FC = () => {
                 const qty = item.quantity || 1;
                 const existing = merged.find(m =>
                     normalizeMinerName(m.name) === normalizeMinerName(item.name) &&
-                    m.level === item.level &&
                     m.power === item.power &&
                     m.bonus_percent === item.bonus_percent &&
                     m.size === item.size
@@ -1397,6 +1640,7 @@ export const RoomOrganizer: React.FC = () => {
     // Ação: Otimizador Automático de Montagem de Sala (suporta teto máximo de poder real opcional)
     const handleAutoOptimize = async (target: AutoOptimizationTarget, maxRealPowerGhs?: number) => {
         if (optimizeProgress !== null) return; // já existe uma otimização em andamento
+        if (sheetNotReady()) return;
         const maxCapacity = initialRoomState?.maxCellsCapacity || 528;
         const manualBonus = Number(customSetBonus) || 0;
 
@@ -1436,20 +1680,14 @@ export const RoomOrganizer: React.FC = () => {
 
         projectUncatalogedMinerTiers(pool);
 
-        // Chave de agrupamento: nome + nível (o bônus conta 1x por chave).
-        // Se o mesmo nome+nível aparecer com poder/bônus/tamanho diferentes, as variantes viram
-        // tipos separados (só deixa o cálculo mais conservador: nunca ultrapassa o teto).
-        const firstOfKey = new Map<string, OrganizerMiner>();
-        const keyForOpt = (m: OrganizerMiner): string => {
+        // Mesma máquina na sala (valor exato) e no inventário (valor arredondado): usa o poder da sala,
+        // para a conta do teto ser feita com o número exato.
+        const exactPower = new Map<string, number>();
+        pool.forEach(m => {
             const k = getMinerKey(m);
-            const first = firstOfKey.get(k);
-            if (!first) {
-                firstOfKey.set(k, m);
-                return k;
-            }
-            if (first.power === m.power && first.bonus_percent === m.bonus_percent && first.size === m.size) return k;
-            return `${k}|${m.power}|${m.bonus_percent}|${m.size}`;
-        };
+            if (!exactPower.has(k)) exactPower.set(k, m.power);
+        });
+        pool.forEach(m => { m.power = exactPower.get(getMinerKey(m)) ?? m.power; });
 
         // A sala vem primeiro no pool: ao empatar, as cópias que já estão na sala têm prioridade
         // Barra de progresso: o otimizador cede a vez à tela entre os passos para a barra andar
@@ -1459,7 +1697,7 @@ export const RoomOrganizer: React.FC = () => {
         try {
             result = await optimizeRoomSelection(
                 pool,
-                keyForOpt,
+                getMinerKey,
                 maxCapacity,
                 manualBonus,
                 target,
@@ -1483,7 +1721,6 @@ export const RoomOrganizer: React.FC = () => {
             const cleanItemName = normalizeMinerName(item.name);
             const existing = consolidatedInv.find(m =>
                 normalizeMinerName(m.name) === cleanItemName &&
-                m.level === item.level &&
                 m.power === item.power &&
                 m.bonus_percent === item.bonus_percent &&
                 m.size === item.size
@@ -1524,13 +1761,22 @@ export const RoomOrganizer: React.FC = () => {
             ? t(' (Teto máx: {max} | Atingido: {hit})', { max: formatPower(maxRealPowerGhs), hit: formatPower(finalRoomReal) })
             : '';
 
+        // Quanto do máximo teórico foi atingido (arredonda para baixo: nunca mostra 100% sem ser)
+        const upperMsg = result.upper
+            ? ' ' + t('Poder bruto: {hit}, {pct}% do máximo teórico.', { hit: formatPower(result.bruto), pct: (Math.floor(Math.min(1, result.bruto / result.upper) * 10000) / 100).toFixed(2) })
+            : '';
+
         setStatusMessage({
-            text: t('Otimização concluída! Modo: {mode}{ceiling}. {n} máquinas instaladas na sala.', { mode: targetLabels[target], ceiling: ceilingMsg, n: finalRoom.length }) + (ignoredInventoryUnits.length > 0 ? ' ' + t('{n} máquina(s) do inventário abaixo de {min} PH/s foram ignoradas.', { n: ignoredInventoryUnits.length, min: minInsertPowerParsed }) : ''),
+            text: t('Otimização concluída! Modo: {mode}{ceiling}. {n} máquinas instaladas na sala.', { mode: targetLabels[target], ceiling: ceilingMsg, n: finalRoom.length }) + upperMsg + (ignoredInventoryUnits.length > 0 ? ' ' + t('{n} máquina(s) do inventário abaixo de {min} PH/s foram ignoradas.', { n: ignoredInventoryUnits.length, min: minInsertPowerParsed }) : ''),
             type: 'success'
         });
     };
 
     const handleProcessInventory = () => {
+        if (sheetNotReady()) {
+            setShowTextModal(false);
+            return;
+        }
         if (!inventoryRawText.trim()) {
             setStatusMessage({ text: t("Insira o texto do inventário para processar."), type: 'error' });
             return;
@@ -1549,7 +1795,7 @@ export const RoomOrganizer: React.FC = () => {
             const merged = [...prev];
             items.forEach(newItem => {
                 const cleanNewName = normalizeMinerName(newItem.name);
-                const existing = merged.find(m => normalizeMinerName(m.name) === cleanNewName && m.level === newItem.level && m.power === newItem.power && m.bonus_percent === newItem.bonus_percent && m.size === newItem.size);
+                const existing = merged.find(m => normalizeMinerName(m.name) === cleanNewName && m.power === newItem.power && m.bonus_percent === newItem.bonus_percent && m.size === newItem.size);
                 if (existing) {
                     existing.quantity = (existing.quantity || 1) + (newItem.quantity || 1);
                 } else {
@@ -1565,6 +1811,7 @@ export const RoomOrganizer: React.FC = () => {
     };
 
     const handleLoadRoom = async () => {
+        if (sheetNotReady()) return;
         if (!userLink.trim()) {
             setStatusMessage({ text: t("Insira o link do perfil ou ID do jogador."), type: 'error' });
             return;
@@ -1710,7 +1957,7 @@ export const RoomOrganizer: React.FC = () => {
         setSalaMiners(prev => prev.filter(m => m.id !== minerId));
         setInventoryMiners(prev => {
             const cleanItemName = normalizeMinerName(item.name);
-            const existing = prev.find(m => normalizeMinerName(m.name) === cleanItemName && m.level === item.level && m.power === item.power && m.bonus_percent === item.bonus_percent && m.size === item.size);
+            const existing = prev.find(m => normalizeMinerName(m.name) === cleanItemName && m.power === item.power && m.bonus_percent === item.bonus_percent && m.size === item.size);
             if (existing) {
                 return prev.map(m => m.id === existing.id ? { ...m, quantity: (m.quantity || 1) + 1 } : m);
             } else {
@@ -1789,7 +2036,7 @@ export const RoomOrganizer: React.FC = () => {
         setDiscardMiners(prev => prev.filter(m => m.id !== minerId));
         setInventoryMiners(prev => {
             const cleanItemName = normalizeMinerName(item.name);
-            const existing = prev.find(m => normalizeMinerName(m.name) === cleanItemName && m.level === item.level && m.power === item.power && m.bonus_percent === item.bonus_percent && m.size === item.size);
+            const existing = prev.find(m => normalizeMinerName(m.name) === cleanItemName && m.power === item.power && m.bonus_percent === item.bonus_percent && m.size === item.size);
             if (existing) {
                 return prev.map(m => m.id === existing.id ? { ...m, quantity: (m.quantity || 1) + 1 } : m);
             } else {
@@ -1815,7 +2062,7 @@ export const RoomOrganizer: React.FC = () => {
             const merged = [...prev];
             toMove.forEach(item => {
                 const cleanItemName = normalizeMinerName(item.name);
-                const existing = merged.find(m => normalizeMinerName(m.name) === cleanItemName && m.level === item.level && m.power === item.power && m.bonus_percent === item.bonus_percent && m.size === item.size);
+                const existing = merged.find(m => normalizeMinerName(m.name) === cleanItemName && m.power === item.power && m.bonus_percent === item.bonus_percent && m.size === item.size);
                 if (existing) {
                     existing.quantity = (existing.quantity || 1) + 1;
                 } else {
@@ -1857,7 +2104,7 @@ export const RoomOrganizer: React.FC = () => {
             const merged = [...prev];
             target.forEach(item => {
                 const cleanItemName = normalizeMinerName(item.name);
-                const existing = merged.find(m => normalizeMinerName(m.name) === cleanItemName && (item.level === undefined || m.level === item.level) && m.power === item.power && m.bonus_percent === item.bonus_percent && m.size === item.size);
+                const existing = merged.find(m => normalizeMinerName(m.name) === cleanItemName && m.power === item.power && m.bonus_percent === item.bonus_percent && m.size === item.size);
                 if (existing) {
                     existing.quantity = (existing.quantity || 1) + 1;
                 } else {
@@ -2100,13 +2347,10 @@ export const RoomOrganizer: React.FC = () => {
 
         // Uma máquina que saiu e voltou para a sala (pelo otimizador ou manualmente) ganha um id novo.
         // Para não mandar retirar e recolocar a MESMA máquina, cancelamos os pares idênticos
-        // (mesmo nome, nível, poder, bônus e tamanho): ela simplesmente fica onde está.
-        const minerSignature = (m: OrganizerMiner): string =>
-            `${normalizeMinerName(m.name)}|${m.level ?? 0}|${Math.round(m.power || 0)}|${Math.round((m.bonus_percent || 0) * 100)}|${m.size === 1 ? 1 : 2}`;
-
+        // (mesmo nome, poder, bônus e tamanho): ela simplesmente fica onde está.
         const addedBySignature = new Map<string, OrganizerMiner[]>();
         addedById.forEach(m => {
-            const sig = minerSignature(m);
+            const sig = getMinerKey(m);
             if (!addedBySignature.has(sig)) addedBySignature.set(sig, []);
             addedBySignature.get(sig)!.push(m);
         });
@@ -2115,7 +2359,7 @@ export const RoomOrganizer: React.FC = () => {
         const unchangedRemoved: OrganizerMiner[] = [];
         const removed: OrganizerMiner[] = [];
         removedById.forEach(m => {
-            const candidates = addedBySignature.get(minerSignature(m));
+            const candidates = addedBySignature.get(getMinerKey(m));
             const twin = candidates && candidates.shift();
             if (twin) {
                 matchedAddedIds.add(twin.id);
@@ -2454,6 +2698,7 @@ export const RoomOrganizer: React.FC = () => {
 
     return (
         <div className="space-y-8 animate-fade-in max-w-[1700px] w-full mx-auto px-2 sm:px-4 md:px-6 pb-24 font-sans">
+            <SheetStatusNotice status={sheetStatus} />
             <div className="text-center space-y-2">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 text-blue-500 font-black text-xs uppercase tracking-widest">
                     <Sparkles size={14} /> {t('Ferramenta de Otimização')}
