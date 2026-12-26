@@ -53,6 +53,7 @@ export const Seo: React.FC = () => {
         const url = fullUrl(withLang(lang, base));
         document.documentElement.lang = LANG_INFO[lang].html;
         document.title = meta.title;
+        document.head.querySelector('link[rel="manifest"]')?.setAttribute('href', LANG_INFO[lang].manifest);
         setMeta('meta[name="description"]', 'content', meta.description);
         setMeta('meta[property="og:title"]', 'content', meta.title);
         setMeta('meta[property="og:description"]', 'content', meta.description);

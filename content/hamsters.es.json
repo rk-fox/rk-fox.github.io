@@ -80,7 +80,7 @@
   },
   "descanso": {
    "nome": "Tiempo de descanso (Relax Time)",
-   "texto": "Después de una expedición el hámster descansa 24 horas si salió bien y 48 horas si falló. Esta habilidad recorta (o aumenta) ese descanso en porcentaje."
+   "texto": "Después de una expedición el hámster descansa 24 horas si salió bien. Si falló, descansa las mismas 24 horas cuando pagas el rescate y 48 horas cuando no lo pagas. Esta habilidad recorta (o aumenta) ese descanso en porcentaje."
   },
   "tempo": {
    "nome": "Tiempo de expedición (Expedition Time)",
@@ -96,7 +96,7 @@
   },
   "overtime": {
    "nome": "Horas extra (Overtime Duty)",
-   "texto": "Probabilidad de que el hámster se salte el descanso después de la expedición."
+   "texto": "Probabilidad de que el hámster se salte el descanso después de la expedición. Como depende de la suerte, en el gestor marcas \"Se saltó el descanso\" cuando ocurra."
   },
   "recompra": {
    "nome": "Descuento en el rescate (Buyback Discount)",
@@ -144,7 +144,7 @@
   },
   "keepItGoing": {
    "nome": "Keep It Going",
-   "texto": "Pone el descanso a cero después de una victoria, pero lo triplica después de un fallo."
+   "texto": "Pone el descanso a cero después de una victoria. Después de un fallo, son 72 horas con el rescate pagado y 144 sin pagarlo."
   },
   "ultimate": {
    "nome": "Habilidad Suprema (Ultimate)",
@@ -251,9 +251,11 @@
    "aviso": "El XP extra del 50% solo aparece en el bestiario; el anuncio de la venta habla solo de la influencia."
   },
   "mr-jack": {
-   "resumo": "Hámster gratuito de la elección del 8.º aniversario de RollerCoin. La comunidad votó su habilidad.",
+   "resumo": "Hámster gratuito de la elección del 8.º aniversario de RollerCoin. La comunidad votó su habilidad y ganó el Tiempo de Expedición.",
    "origem": "Elección del 8.º aniversario (mayo de 2026), gratis para quien votó.",
-   "aviso": "La habilidad se eligió por votación entre Overtime Duty y Tiempo de Expedición. No encontré el resultado ni el valor: compruébalo en el juego."
+   "habilidades": [
+    "Expediciones un 5% más cortas. Un mapa de 30 horas termina en 28h30."
+   ]
   },
   "plague-dancer": {
    "resumo": "El primer hámster de la 2.ª generación y el primero con Habilidad Suprema.",
@@ -432,7 +434,7 @@
    "resumo": "Hámster del pase de temporada de Halloween. Forma parte del Set Turno de Noche.",
    "origem": "Temporada RollerHouse of Horrors (septiembre de 2026).",
    "habilidades": [
-    "Descansa un 25% menos: 18 horas en lugar de 24 (36 horas después de un fallo).",
+    "Descansa un 25% menos: 18 horas en lugar de 24 (36 horas después de un fallo sin pagar el rescate).",
     "Suma 5 puntos porcentuales a la probabilidad de sobrevivir.",
     "Trae un cofre extra de XP de temporada en las expediciones exitosas."
    ],
@@ -445,11 +447,10 @@
    "resumo": "Puede encadenar expediciones sin parar mientras no falle. Forma parte del Set Turno de Noche.",
    "origem": "Halloween de 2026.",
    "habilidades": [
-    "No descansa después de una expedición exitosa, pero descansa el triple después de un fallo.",
+    "No descansa después de una expedición exitosa, pero descansa 72 horas después de un fallo (144 horas si no pagas el rescate).",
     "Paga la mitad del rescate cuando falla.",
     "Resta 5 puntos porcentuales a la probabilidad de sobrevivir."
    ],
-   "aviso": "El triple de descanso se calculó aquí como 3 × 24 h = 72 h. Comprueba en el juego si es eso o el triple del descanso de fallo.",
    "ultimate": {
     "nome": "Loot Conversion (sobrecargada)",
     "texto": "Convierte recompensas en RLT: 2 recompensas con 24 puntos, 3 con 30 y 5 con 36."
@@ -522,7 +523,7 @@
   "unclazoth": {
    "resumo": "El primero de la 3.ª generación y el que estrenó el Constructor de Habilidades. Forma parte del Set de la Ascensión.",
    "origem": "Evento El Ascenso de Uncle (mayo de 2026). Se puede fabricar con Goodncle, Badncle y Lana Mágica.",
-   "aviso": "Los valores del constructor crecen con el nivel. Comprueba en el juego el valor de tu nivel.",
+   "aviso": "Los valores del constructor crecen con el nivel. El gestor hace una estimación; comprueba en el juego el valor de tu nivel.",
    "construtor": [
     [
      "Botín extra de +20% (sube hasta +75% en el nivel 50)",
@@ -545,10 +546,9 @@
   "captain-jack-pot": {
    "resumo": "El capitán pirata, con suerte de 95. Forma parte del Set de los Piratas.",
    "origem": "Evento Pirates of the Oopsea (julio de 2026).",
-   "aviso": "No quedó claro si el relevo de descanso del espacio 1 vale para él mismo o para los otros hámsteres.",
    "construtor": [
     [
-     "Relevo de descanso: 5 minutos menos de descanso por hora de expedición (hasta 10 en el nivel 50)",
+     "Relevo de descanso: mientras está fuera, tus otros hámsteres descansan 5 minutos menos por hora de expedición (hasta 10 en el nivel 50)",
      "Relevo de carga: 5 minutos de carga de la Suprema por hora para los hámsteres del inventario (hasta 10)"
     ],
     [

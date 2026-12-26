@@ -128,7 +128,7 @@ const buildPages = (lang) => {
         lastmod: hamsterData.atualizadoEm,
         body: `<h1>${esc(c.hamstersIndex.heading)}</h1><p>${esc(
             tr('Todos os {n} hamsters de expedição lançados até agora, com atributos, habilidades explicadas em português e os sets de cada um.', { n: hamsterData.hamsters.length })
-        )}</p><ul>${hamsterData.hamsters
+        )}</p><p><a href="${L('/hamsters/gerenciador')}">${esc(tr('Abrir o gerenciador de hamsters'))}</a></p><ul>${hamsterData.hamsters
             .map((h) => `<li><a href="${L(`/hamsters/${h.slug}`)}">${esc(h.nome)}</a> (${esc(geracao(h.geracao))}): ${esc(tr('Vida'))} ${h.vida}, ${esc(tr('Força'))} ${h.forca}, ${esc(tr('Sorte'))} ${h.sorte}</li>`)
             .join('')}</ul><h2>${esc(tr('Sets de hamsters'))}</h2>${hamsterData.sets
             .map((s) => `<h3>${esc(s.nome)}</h3><p>${s.membros.map((m) => esc(nomeDe(m))).join(', ')}</p><ul>${s.niveis.map((n, i) => `<li>${esc(nivel(n, i))} ${esc(n.texto)}</li>`).join('')}</ul>`)
@@ -214,6 +214,7 @@ const render = ({ lang, route, title, description, body, nav, noindex = false, c
 
     let html = template
         .replace(/<html lang="[^"]*">/, `<html lang="${info.html}">`)
+        .replace('href="/manifest.webmanifest"', `href="${info.manifest}"`)
         .replace(/<title>[\s\S]*?<\/title>/, '')
         .replace(/\s*<meta name="description"[^>]*>/, '')
         .replace(/\s*<link rel="canonical"[^>]*>/, '')

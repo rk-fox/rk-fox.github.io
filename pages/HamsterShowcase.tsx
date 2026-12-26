@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Link, t } from '../components/i18n';
-import { Search, AlertTriangle, ArrowLeft, Sparkles, Layers, Wrench } from 'lucide-react';
+import { Search, AlertTriangle, ArrowLeft, Sparkles, Layers, Wrench, ClipboardList } from 'lucide-react';
 import { hamsterData, HamsterInfo, setsOf, totalStats, hamsterBySlug } from '../utils/hamsters';
 import { NotFound } from './ContentPages';
 
@@ -111,6 +111,9 @@ export const HamsterShowcase: React.FC = () => {
                     {t('Todos os {n} hamsters de expedição lançados até agora, com atributos, habilidades explicadas em português e os sets de cada um.', { n: HAMSTERS.length })}
                 </p>
                 <div className="flex flex-wrap justify-center gap-2">
+                    <Link to="/hamsters/gerenciador" className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm">
+                        <ClipboardList size={16} /> {t('Abrir o gerenciador de hamsters')}
+                    </Link>
                     <a href="#sets" className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-sm">
                         <Layers size={16} /> {t('Sets')}
                     </a>

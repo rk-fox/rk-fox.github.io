@@ -80,7 +80,7 @@
   },
   "descanso": {
    "nome": "Relax Time",
-   "texto": "After an expedition the hamster rests 24 hours if it succeeded and 48 hours if it failed. This skill cuts (or increases) that rest by a percentage."
+   "texto": "After an expedition the hamster rests 24 hours if it succeeded. If it failed, it rests the same 24 hours when you pay the buyback and 48 hours when you do not. This skill cuts (or increases) that rest by a percentage."
   },
   "tempo": {
    "nome": "Expedition Time",
@@ -96,7 +96,7 @@
   },
   "overtime": {
    "nome": "Overtime Duty",
-   "texto": "Chance of the hamster skipping the rest after the expedition."
+   "texto": "Chance of the hamster skipping the rest after the expedition. Since it depends on luck, in the manager you tick \"Skipped the rest\" when it happens."
   },
   "recompra": {
    "nome": "Buyback Discount",
@@ -144,7 +144,7 @@
   },
   "keepItGoing": {
    "nome": "Keep It Going",
-   "texto": "Resets the rest to zero after a win, but triples it after a failure."
+   "texto": "Resets the rest to zero after a win. After a failure, it is 72 hours with the buyback paid and 144 without paying."
   },
   "ultimate": {
    "nome": "Ultimate",
@@ -251,9 +251,11 @@
    "aviso": "The 50% extra XP only appears in the bestiary; the sale announcement only mentions the influence."
   },
   "mr-jack": {
-   "resumo": "Free hamster from the RollerCoin 8th anniversary election. The community voted on its skill.",
+   "resumo": "Free hamster from the RollerCoin 8th anniversary election. The community voted on its skill, and Expedition Time won.",
    "origem": "8th anniversary election (May 2026), free for those who voted.",
-   "aviso": "The skill was chosen by a vote between Overtime Duty and Expedition Time. I did not find the result or the value: check in the game."
+   "habilidades": [
+    "Expeditions 5% shorter. A 30-hour map ends in 28h30."
+   ]
   },
   "plague-dancer": {
    "resumo": "The first hamster of the 2nd generation and the first with an Ultimate.",
@@ -432,7 +434,7 @@
    "resumo": "Hamster of the Halloween season pass. Part of the Night Shift Set.",
    "origem": "RollerHouse of Horrors season (September 2026).",
    "habilidades": [
-    "Rests 25% less: 18 hours instead of 24 (36 hours after a failure).",
+    "Rests 25% less: 18 hours instead of 24 (36 hours after a failure without paying the buyback).",
     "Adds 5 percentage points to the survive chance.",
     "Brings an extra season XP chest on successful expeditions."
    ],
@@ -445,11 +447,10 @@
    "resumo": "Can chain expeditions non-stop as long as it does not fail. Part of the Night Shift Set.",
    "origem": "Halloween 2026.",
    "habilidades": [
-    "Does not rest after a successful expedition, but rests triple after a failure.",
+    "Does not rest after a successful expedition, but rests 72 hours after a failure (144 hours if you do not pay the buyback).",
     "Pays half the buyback when it fails.",
     "Takes 5 percentage points off the survive chance."
    ],
-   "aviso": "The triple rest was calculated here as 3 × 24 h = 72 h. Check in the game whether that is it or triple the failure rest.",
    "ultimate": {
     "nome": "Loot Conversion (overcharged)",
     "texto": "Converts rewards into RLT: 2 rewards with 24 points, 3 with 30 and 5 with 36."
@@ -522,7 +523,7 @@
   "unclazoth": {
    "resumo": "The first of the 3rd generation and the one that debuted the Skill Builder. Part of the Ascension Set.",
    "origem": "The Rise of Uncle event (May 2026). Can be crafted with Goodncle, Badncle and Magic Wool.",
-   "aviso": "The builder values grow with the level. Check in the game the value for your level.",
+   "aviso": "The builder values grow with the level. The manager makes an estimate; check in the game the value for your level.",
    "construtor": [
     [
      "Extra loot of +20% (goes up to +75% at level 50)",
@@ -545,10 +546,9 @@
   "captain-jack-pot": {
    "resumo": "The pirate captain, with 95 luck. Part of the Pirates Set.",
    "origem": "Pirates of the Oopsea event (July 2026).",
-   "aviso": "It was not clear whether the rest relay of slot 1 applies to itself or to the other hamsters.",
    "construtor": [
     [
-     "Rest relay: 5 minutes less rest per hour of expedition (up to 10 at level 50)",
+     "Rest relay: while it is out, your other hamsters rest 5 minutes less per hour of expedition (up to 10 at level 50)",
      "Charge relay: 5 minutes of Ultimate charge per hour for the hamsters in the inventory (up to 10)"
     ],
     [

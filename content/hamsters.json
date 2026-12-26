@@ -258,11 +258,12 @@
       "geracao": 1,
       "vida": 25, "forca": 25, "sorte": 15,
       "max": null,
-      "habilidades": [],
-      "mods": {},
-      "resumo": "Hamster gratuito da eleição de aniversário de 8 anos do RollerCoin. A comunidade votou na habilidade dele.",
-      "origem": "Eleição do 8º aniversário (maio de 2026), de graça para quem votou.",
-      "aviso": "A habilidade foi escolhida por votação entre Overtime Duty e Tempo de Expedição. Não encontrei o resultado nem o valor: confira no jogo."
+      "habilidades": [
+        { "tipo": "tempo", "valor": "-5%", "texto": "Expedições 5% mais curtas. Um mapa de 30 horas termina em 28h30." }
+      ],
+      "mods": { "tempo": -5 },
+      "resumo": "Hamster gratuito da eleição de aniversário de 8 anos do RollerCoin. A comunidade votou na habilidade dele, e ganhou o Tempo de Expedição.",
+      "origem": "Eleição do 8º aniversário (maio de 2026), de graça para quem votou."
     },
     {
       "slug": "plague-dancer",
@@ -480,7 +481,7 @@
       "geracao": 2,
       "vida": 35, "forca": 70, "sorte": 70,
       "habilidades": [
-        { "tipo": "descanso", "valor": "-25%", "texto": "Descansa 25% menos: 18 horas em vez de 24 (36 horas depois de uma falha)." },
+        { "tipo": "descanso", "valor": "-25%", "texto": "Descansa 25% menos: 18 horas em vez de 24 (36 horas depois de uma falha sem pagar o resgate)." },
         { "tipo": "sobrevivencia", "valor": "+5%", "texto": "Soma 5 pontos percentuais à chance de sobreviver." },
         { "tipo": "bauXPTemporada", "valor": "baú", "texto": "Traz um baú extra de XP de temporada nas expedições bem-sucedidas." }
       ],
@@ -495,15 +496,14 @@
       "geracao": 2,
       "vida": 80, "forca": 70, "sorte": 55,
       "habilidades": [
-        { "tipo": "keepItGoing", "valor": "0h / ×3", "texto": "Não descansa depois de uma expedição bem-sucedida, mas descansa o triplo depois de uma falha." },
+        { "tipo": "keepItGoing", "valor": "0h / ×3", "texto": "Não descansa depois de uma expedição bem-sucedida, mas descansa 72 horas depois de uma falha (144 horas se você não pagar o resgate)." },
         { "tipo": "recompra", "valor": "-50%", "texto": "Paga metade do resgate quando falha." },
         { "tipo": "sobrevivencia", "valor": "-5%", "texto": "Tira 5 pontos percentuais da chance de sobreviver." }
       ],
       "ultimate": { "nome": "Loot Conversion (sobrecarregada)", "carga": 36, "texto": "Converte recompensas em RLT: 2 recompensas com 24 pontos, 3 com 30 e 5 com 36." },
       "mods": { "especial": "keepItGoing" },
       "resumo": "Pode emendar expedições sem parar enquanto não falha. Faz parte do Set Turno da Noite.",
-      "origem": "Halloween de 2026.",
-      "aviso": "O triplo de descanso foi calculado aqui como 3 × 24 h = 72 h. Confira no jogo se é isso ou o triplo do descanso de falha."
+      "origem": "Halloween de 2026."
     },
     {
       "slug": "jack-o-mine",
@@ -603,7 +603,7 @@
       "mods": {},
       "resumo": "O primeiro da 3ª geração e o que estreou o Construtor de Habilidades. Faz parte do Set da Ascensão.",
       "origem": "Evento A Ascensão do Uncle (maio de 2026). Pode ser fabricado com Goodncle, Badncle e Lã Mágica.",
-      "aviso": "Os valores do construtor crescem com o nível. Confira no jogo o valor do seu nível."
+      "aviso": "Os valores do construtor crescem com o nível. O gerenciador faz uma estimativa; confira no jogo o valor do seu nível."
     },
     {
       "slug": "captain-jack-pot",
@@ -613,7 +613,7 @@
       "habilidades": [],
       "construtor": [
         { "espaco": 1, "opcoes": [
-          { "texto": "Revezamento de descanso: 5 minutos a menos de descanso por hora de expedição (até 10 no nível 50)", "mod": { "restRelay": 5 }, "modMax": { "restRelay": 10 } },
+          { "texto": "Revezamento de descanso: enquanto ele está fora, os outros hamsters descansam 5 minutos a menos por hora de expedição (até 10 no nível 50)", "mod": { "restRelay": 5 }, "modMax": { "restRelay": 10 } },
           { "texto": "Revezamento de carga: 5 minutos de carga da Suprema por hora para os hamsters do inventário (até 10)" }
         ] },
         { "espaco": 2, "opcoes": [
@@ -628,8 +628,7 @@
       "ultimate": { "nome": "Smart Study", "carga": 24, "texto": "Depois de ativar, pode sair em outra expedição na hora, sem descanso, e cada vitória dá 1 ponto de atributo extra." },
       "mods": {},
       "resumo": "O capitão pirata, com sorte de 95. Faz parte do Set dos Piratas.",
-      "origem": "Evento Pirates of the Oopsea (julho de 2026).",
-      "aviso": "Não ficou claro se o revezamento de descanso do espaço 1 vale para ele mesmo ou para os outros hamsters."
+      "origem": "Evento Pirates of the Oopsea (julho de 2026)."
     },
     {
       "slug": "gfeast",
@@ -754,11 +753,11 @@
     { "tipo": "forca", "nome": "Força (Strength)", "texto": "Ajuda nos trechos mais difíceis da expedição e entra na soma dos atributos." },
     { "tipo": "sorte", "nome": "Sorte (Luck)", "texto": "Influencia o sucesso e a qualidade das recompensas, puxando os baús para raridades melhores." },
     { "tipo": "sobrevivencia", "nome": "Chance de sobreviver (Survive Chance)", "texto": "Pontos percentuais somados direto à chance de voltar vivo. A chance final é a chance básica (pela soma dos atributos), mais ou menos o ajuste da dificuldade do mapa (de +5% na dificuldade 1 até -5% na 10), mais essas habilidades e os bônus de set." },
-    { "tipo": "descanso", "nome": "Tempo de descanso (Relax Time)", "texto": "Depois de uma expedição o hamster descansa 24 horas se deu certo e 48 horas se falhou. Esta habilidade corta (ou aumenta) esse descanso em porcentagem." },
+    { "tipo": "descanso", "nome": "Tempo de descanso (Relax Time)", "texto": "Depois de uma expedição o hamster descansa 24 horas se deu certo. Se falhou, descansa as mesmas 24 horas quando você paga o resgate e 48 horas quando não paga. Esta habilidade corta (ou aumenta) esse descanso em porcentagem." },
     { "tipo": "tempo", "nome": "Tempo de expedição (Expedition Time)", "texto": "Encurta a duração das expedições em porcentagem. Um mapa de 30 horas com -50% termina em 15." },
     { "tipo": "xp", "nome": "XP extra", "texto": "Mais experiência por expedição. Cada nível dá 1 ponto de atributo para distribuir. As expedições levam o hamster até o nível 50; a Academia (Gym) leva até o 100." },
     { "tipo": "loot", "nome": "Loot extra (Extra Loot)", "texto": "Aumenta as recompensas em RLT, RST, peças e poder temporário. Não multiplica mineradores." },
-    { "tipo": "overtime", "nome": "Hora extra (Overtime Duty)", "texto": "Chance de o hamster pular o descanso depois da expedição." },
+    { "tipo": "overtime", "nome": "Hora extra (Overtime Duty)", "texto": "Chance de o hamster pular o descanso depois da expedição. Como é sorte, no gerenciador você marca \"Pulou o descanso\" quando acontecer." },
     { "tipo": "recompra", "nome": "Desconto no resgate (Buyback Discount)", "texto": "Quando a expedição falha, você paga um resgate para receber as recompensas. Valor negativo deixa o resgate mais barato; positivo, mais caro." },
     { "tipo": "influencer", "nome": "Influência (Influencer)", "texto": "O hamster repassa parte do XP que ganha para os outros hamsters da conta." },
     { "tipo": "remoteBonus", "nome": "Bônus remoto (Remote Bonus)", "texto": "Enquanto o hamster está vivo numa expedição, sua sala de mineração ganha um bônus percentual." },
@@ -770,7 +769,7 @@
     { "tipo": "speedUpWalk", "nome": "Caminhada de Speed Up", "texto": "Gera itens de Speed Up conforme as horas de expedição. Cada Speed Up corta 1 hora de uma expedição." },
     { "tipo": "especialista", "nome": "Especialista local (Local Expert)", "texto": "Limita a dificuldade que conta para o hamster, protegendo a chance de sobreviver nos mapas mais difíceis." },
     { "tipo": "semDescanso", "nome": "Sem descanso", "texto": "O hamster pode sair em outra expedição logo que volta." },
-    { "tipo": "keepItGoing", "nome": "Keep It Going", "texto": "Zera o descanso depois de uma vitória, mas triplica depois de uma falha." },
+    { "tipo": "keepItGoing", "nome": "Keep It Going", "texto": "Zera o descanso depois de uma vitória. Depois de uma falha, são 72 horas com o resgate pago e 144 sem pagar." },
     { "tipo": "ultimate", "nome": "Habilidade Suprema (Ultimate)", "texto": "Poder especial da 2ª e 3ª gerações. Carrega cerca de 1 ponto por hora da duração original da expedição (Speed Ups não aceleram), não passa do máximo e zera depois de usada. Você ativa antes de mandar o hamster. Hamsters novos chegam com a carga cheia." },
     { "tipo": "sobrecarregada", "nome": "Suprema sobrecarregada (Overcharged)", "texto": "Suprema com 3 níveis de carga. Só vale o nível que estiver completo: 29 pontos numa escala 18/24/30 ainda contam como o nível 2." },
     { "tipo": "construtor", "nome": "Construtor de Habilidades", "texto": "Na 3ª geração, cada um dos 3 espaços tem duas opções. Você escolhe a combinação quando o hamster está parado e pode trocar depois." },

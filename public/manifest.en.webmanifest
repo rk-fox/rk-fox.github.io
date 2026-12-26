@@ -1,0 +1,68 @@
+{
+  "name": "RK FOX: tools for RollerCoin",
+  "short_name": "RK FOX",
+  "description": "Hamster manager, calculators and guides for RollerCoin players.",
+  "lang": "en",
+  "start_url": "/en/hamsters/gerenciador/",
+  "id": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Hamster Manager",
+      "short_name": "Hamsters",
+      "url": "/en/hamsters/gerenciador/",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Hamster Showcase",
+      "short_name": "Showcase",
+      "url": "/en/hamsters/",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Room Organizer",
+      "short_name": "Organizer",
+      "url": "/en/organizer/",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ]
+}
