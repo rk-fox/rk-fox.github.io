@@ -436,7 +436,7 @@ export const pages = [
         blocks: [
             {
                 type: 'p',
-                text: 'This policy explains which information the RK FOX site (rk-fox.github.io) uses, what for and with whom it is shared. Last updated: December 13, 2026.',
+                text: 'This policy explains which information the RK FOX site (rk-fox.github.io) uses, what for and with whom it is shared. Last updated: December 26, 2026.',
             },
             { type: 'h2', text: 'Data you provide' },
             {
@@ -466,6 +466,10 @@ export const pages = [
                 type: 'p',
                 text: 'You can turn off personalized advertising in Google Ads Settings (adssettings.google.com) and learn more about how Google uses data at policies.google.com/technologies/ads. You can also block or delete cookies in your browser settings.',
             },
+            {
+                type: 'p',
+                text: 'The site may also show ads from cryptocurrency advertising networks, such as Coinzilla, Bitmedia and A-ADS (aads.com). These networks may use cookies or similar technologies to show ads, count views and clicks and prevent fraud. Each one has its own privacy policy, which applies to the data it collects.',
+            },
             { type: 'h2', text: 'Third-party services' },
             {
                 type: 'ul',
@@ -473,6 +477,7 @@ export const pages = [
                     'RollerCoin: source of the public profile, network and coin data.',
                     'Google (Sheets, Apps Script, Fonts and AdSense): miners spreadsheet, visit counter, ranking, site fonts and ads.',
                     'CoinGecko: coin prices, queried by RK FOX itself twice a day, with no visitor data.',
+                    'Coinzilla, Bitmedia and A-ADS: cryptocurrency ads, when active.',
                     'GitHub Pages and content delivery networks (CDN): hosting and site libraries.',
                 ],
             },
