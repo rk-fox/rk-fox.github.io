@@ -1,9 +1,10 @@
 // Regras do alerta: o que é uma leitura válida e o que conta como queda.
 // Sem rede e sem banco, para poder testar sozinho (test/regras.test.js).
 
-export const INTERVALO_MIN = 15; // de quantos em quantos minutos cada perfil é lido
+export const INTERVALO_MIN = 5; // de quantos em quantos minutos cada perfil é lido
+export const PAUSA_MAX_MIN = 15; // maior pausa quando o jogo não responde
 export const POR_RODADA = 20; // perfis lidos por minuto, no máximo
-export const MAX_JOGADORES = INTERVALO_MIN * POR_RODADA; // 300: acima disso a leitura atrasaria
+export const MAX_JOGADORES = INTERVALO_MIN * POR_RODADA; // 100: acima disso a leitura atrasaria (com 1 minuto seriam 20; com 15, 300)
 
 // O Freon só avisa se cair mais que 1% dele mesmo (ignora arredondamento).
 export const FREON_MINIMO = 0.01;

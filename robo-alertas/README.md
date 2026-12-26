@@ -28,7 +28,7 @@ Se o endereço do Worker for outro, troque `ENDERECO` em `wrangler.jsonc`, senã
 | Freon | `freon` | queda de mais de 1% dele mesmo |
 | Temporário | `temp` | queda maior que o poder dos miners (`TEMPORARIO_X_MINERS`) |
 
-- Lê cada perfil a cada 15 minutos (`INTERVALO_MIN`). Subida ou valor igual só é guardado.
+- Lê cada perfil a cada 5 minutos (`INTERVALO_MIN`). Subida ou valor igual só é guardado.
 - Antes de avisar, lê de novo depois de 10 segundos. Leitura com erro não conta como queda.
 - Trocar de miner não gera aviso: o Freon e o temporário são comparados também em relação ao poder dos miners.
 - Se o jogo não responder, o robô espaça as tentativas até 15 minutos.
@@ -36,7 +36,7 @@ Se o endereço do Worker for outro, troque `ENDERECO` em `wrangler.jsonc`, senã
 
 ## Limites do plano gratuito
 
-Até 300 jogadores: 20 leituras por minuto × 15 minutos. O que segura é o limite de 50 chamadas externas por execução.
+Até 100 jogadores: 20 leituras por minuto × 5 minutos. O limite acompanha o intervalo: com 1 minuto cabem 20, e com 15 cabem 300. O que segura é o limite de 50 chamadas externas por execução.
 O resto fica folgado: cerca de 1.440 execuções por dia, de 100 mil, e 30 mil gravações por dia, de 100 mil.
 
 ## Dados

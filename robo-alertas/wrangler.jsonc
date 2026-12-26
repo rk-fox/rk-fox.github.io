@@ -8,7 +8,7 @@
   "compatibility_flags": ["global_fetch_strictly_public"],
   "workers_dev": true,
   "preview_urls": false,
-  // Acorda a cada minuto, mas cada perfil só é lido a cada 15 (INTERVALO_MIN em src/regras.js).
+  // Acorda a cada minuto, mas cada perfil só é lido a cada 5 (INTERVALO_MIN em src/regras.js).
   // Assim as leituras ficam espalhadas, em vez de irem todas de uma vez para o jogo.
   "triggers": { "crons": ["* * * * *"] },
   "durable_objects": { "bindings": [{ "name": "CENTRAL", "class_name": "Central" }] },

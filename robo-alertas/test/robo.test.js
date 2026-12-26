@@ -49,7 +49,7 @@ const montar = async () => {
     const env = { TELEGRAM_TOKEN: 'token', ENDERECO: 'https://alerta.teste', PROXY: 'https://proxy.teste/?', ESPERA_MS: 0 };
     const c = new Central({ storage: { sql } }, env);
     // Uma rodada depois de n minutos; devolve só o que foi enviado nela.
-    m.passar = async (n = 15) => {
+    m.passar = async (n = 5) => {
         mock.timers.tick(n * MIN);
         m.enviadas.length = 0;
         m.leituras = 0;
@@ -96,12 +96,12 @@ test('dia normal: guarda a subida, avisa cada queda uma vez', async () => {
     assert.equal((await m.passar()).length, 2); // o temporário já tinha caído
 });
 
-test('lê cada perfil a cada 15 minutos, não a cada minuto', async () => {
+test('lê cada perfil a cada 5 minutos, não a cada minuto', async () => {
     const { c, m } = await montar();
     await inscrever(c, m, 1, 'RKFox');
     let n = 0;
     for (let i = 0; i < 60; i++) { await m.passar(1); n += m.leituras; }
-    assert.equal(n, 4);
+    assert.equal(n, 12);
 });
 
 test('leitura errada que se corrige não avisa', async () => {
@@ -200,23 +200,23 @@ test('conversa: idiomas, perfil errado, texto solto, troca de perfil', async () 
     assert.equal(c.total(), 2);
 });
 
-test('cheio: 300 jogadores, todos lidos em 15 minutos; o 301º não entra', async () => {
+test('cheio: 100 jogadores, todos lidos em 5 minutos; o 101º não entra', async () => {
     const { c, m } = await montar();
     m.jogo.Todos = { ...base };
-    for (let i = 1; i <= 300; i++) {
+    for (let i = 1; i <= 100; i++) {
         await inscrever(c, m, i, 'Todos'); // 5 s entre um e outro, então 12 por minuto
     }
-    assert.equal(c.total(), 300);
+    assert.equal(c.total(), 100);
     await inscrever(c, m, 999, 'Todos');
     assert.match(m.enviadas.at(-1)[1], /vagas acabaram/);
     assert.equal(c.info().vagas, false);
     for (let i = 0; i < 30; i++) await m.passar(1); // assenta
     let n = 0;
-    for (let i = 0; i < 15; i++) { await m.passar(1); n += m.leituras; assert.ok(m.leituras <= 20); }
-    assert.equal(n, 300);
+    for (let i = 0; i < 5; i++) { await m.passar(1); n += m.leituras; assert.ok(m.leituras <= 20); }
+    assert.equal(n, 100);
     // Fim do evento do Freon: cai para todo mundo de uma vez, e cada um recebe um aviso só.
     m.jogo.Todos = { ...base, freon: 0 };
     const recebidos = [];
     for (let i = 0; i < 60; i++) recebidos.push(...(await m.passar(1)));
-    assert.equal(recebidos.length, 300);
+    assert.equal(recebidos.length, 100);
 });
