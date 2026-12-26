@@ -1,0 +1,222 @@
+// Testa o robô inteiro com jogo e Telegram simulados e relógio controlado.
+import test, { mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
+import { DatabaseSync } from 'node:sqlite';
+
+registerHooks({
+    resolve: (s, c, n) => (s === 'cloudflare:workers' ? { url: 'data:text/javascript,export class DurableObject{constructor(ctx,env){this.ctx=ctx;this.env=env}}', shortCircuit: true } : n(s, c)),
+});
+const { Central } = await import('../src/index.js');
+
+mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-26T12:00:00Z') });
+const MIN = 60000;
+const base = { miners: 1266414000000, hamster_expedition_bonus_percent: 105800, freon: 47408969734687.99, temp: 6333482500175 };
+const b64 = (s) => Buffer.from(s).toString('base64url');
+
+const montar = async () => {
+    const db = new DatabaseSync(':memory:');
+    const sql = { exec: (q, ...p) => { const rows = db.prepare(q).all(...p); return { toArray: () => rows, one: () => rows[0] }; } };
+    const m = { jogo: {}, enviadas: [], metodos: [], chamadas: 0, leituras: 0, falhaJogo: null, falhaProxy: null, telegram: () => null, naEspera: null };
+    globalThis.fetch = async (url, init) => {
+        m.chamadas++;
+        if (url.startsWith('https://api.telegram.org/')) {
+            const metodo = url.split('/').pop();
+            const corpo = JSON.parse(init.body);
+            m.metodos.push([metodo, corpo]);
+            if (metodo === 'getMe') return Response.json({ ok: true, result: { username: 'alerta_teste_bot' } });
+            if (metodo === 'sendMessage') {
+                const r = m.telegram(corpo);
+                if (r) return Response.json({ ok: false, description: r[1] }, { status: r[0] });
+                m.enviadas.push([corpo.chat_id, corpo.text]);
+            }
+            return Response.json({ ok: true, result: true });
+        }
+        const proxy = url.startsWith('https://proxy.teste/?');
+        const u = url.replace('https://proxy.teste/?', '');
+        const falha = proxy ? m.falhaProxy : m.falhaJogo;
+        if (falha) return new Response('<html>bloqueado</html>', { status: falha });
+        m.leituras++;
+        const perfil = /public-user-profile-data\/(.+)$/.exec(u);
+        if (perfil) {
+            const nick = decodeURIComponent(perfil[1]);
+            return Response.json({ data: m.jogo[nick] ? { avatar_id: `avatar-${b64(nick)}` } : null });
+        }
+        const nick = Buffer.from(/user-power-data\/avatar-(.+)$/.exec(u)[1], 'base64url').toString();
+        const p = m.jogo[nick];
+        return Response.json({ data: Array.isArray(p) ? (p.length > 1 ? p.shift() : p[0]) : p });
+    };
+    const env = { TELEGRAM_TOKEN: 'token', ENDERECO: 'https://alerta.teste', PROXY: 'https://proxy.teste/?', ESPERA_MS: 0 };
+    const c = new Central({ storage: { sql } }, env);
+    // Uma rodada depois de n minutos; devolve só o que foi enviado nela.
+    m.passar = async (n = 15) => {
+        mock.timers.tick(n * MIN);
+        m.enviadas.length = 0;
+        m.leituras = 0;
+        m.chamadas = 0;
+        await c.rodada();
+        assert.ok(m.chamadas <= 50, `passou de 50 chamadas: ${m.chamadas}`);
+        return m.enviadas.map((x) => x[1]);
+    };
+    await c.rodada(); // liga o bot
+    return { c, m, env };
+};
+const inscrever = async (c, m, chat, nick, idioma = 'pt') => {
+    m.jogo[nick] ??= { ...base };
+    await c.mensagem(chat, `/start ${idioma}_${b64(nick)}`, 'pt-br');
+    mock.timers.tick(5000);
+};
+
+test('liga o bot sozinho, uma vez só', async () => {
+    const { c, m } = await montar();
+    const gancho = m.metodos.find((x) => x[0] === 'setWebhook')[1];
+    assert.equal(gancho.url, 'https://alerta.teste/telegram');
+    assert.match(gancho.secret_token, /^[a-f0-9]{64}$/);
+    assert.deepEqual(c.info(), { ativo: true, bot: 'alerta_teste_bot', vagas: true });
+    const n = m.metodos.length;
+    await m.passar();
+    assert.equal(m.metodos.length, n);
+});
+
+test('dia normal: guarda a subida, avisa cada queda uma vez', async () => {
+    const { c, m } = await montar();
+    await inscrever(c, m, 1, 'RKFox');
+    assert.match(m.enviadas[0][1], /Alerta ligado para RKFox[\s\S]*Hamsters: 13,4 ZH\/s[\s\S]*Freon: 47,41 ZH\/s[\s\S]*Temporário: 6,33 ZH\/s/);
+    assert.deepEqual(await m.passar(), []); // igual
+    m.jogo.RKFox = { ...base, hamster_expedition_bonus_percent: 149800 }; // mandou outro hamster
+    assert.deepEqual(await m.passar(), []);
+    m.jogo.RKFox = { ...base }; // esse outro morreu: volta ao valor do começo, e é queda
+    assert.deepEqual(await m.passar(), ['🐹 Caiu o poder dos hamsters (-5,57 ZH/s). Um deles morreu ou concluiu a expedição.']);
+    assert.deepEqual(await m.passar(), []); // não repete
+    m.jogo.RKFox = { ...base, freon: 31605979823125 };
+    assert.deepEqual(await m.passar(), ['❄️ Caiu o poder do Freon (-15,8 ZH/s). Hora de refazer a rotação.']);
+    m.jogo.RKFox = { ...m.jogo.RKFox, temp: 1412500175 };
+    assert.deepEqual(await m.passar(), ['⚡ Caiu o poder temporário (-6,33 ZH/s). Um hamster morreu ou voltou da expedição.']);
+    m.jogo.RKFox = { ...base, hamster_expedition_bonus_percent: 0, freon: 0, temp: 0 };
+    assert.equal((await m.passar()).length, 2); // o temporário já tinha caído
+});
+
+test('lê cada perfil a cada 15 minutos, não a cada minuto', async () => {
+    const { c, m } = await montar();
+    await inscrever(c, m, 1, 'RKFox');
+    let n = 0;
+    for (let i = 0; i < 60; i++) { await m.passar(1); n += m.leituras; }
+    assert.equal(n, 4);
+});
+
+test('leitura errada que se corrige não avisa', async () => {
+    const { c, m } = await montar();
+    await inscrever(c, m, 1, 'RKFox');
+    m.jogo.RKFox = [{ ...base, hamster_expedition_bonus_percent: 0, freon: 0, temp: 0 }, { ...base }];
+    assert.deepEqual(await m.passar(), []);
+    m.jogo.RKFox = { ...base, miners: 0, hamster_expedition_bonus_percent: 0, freon: 0, temp: 0 };
+    assert.deepEqual(await m.passar(), []);
+    m.jogo.RKFox = { ...base };
+    assert.deepEqual(await m.passar(), []);
+});
+
+test('jogo fora do ar: não avisa, diminui o ritmo e percebe a queda na volta', async () => {
+    const { c, m } = await montar();
+    await inscrever(c, m, 1, 'RKFox');
+    m.falhaJogo = 503;
+    m.falhaProxy = 503;
+    assert.deepEqual(await m.passar(), []);
+    let n = 0;
+    for (let i = 0; i < 60; i++) { await m.passar(1); n += m.chamadas; }
+    assert.ok(n <= 16, `insistiu demais: ${n} chamadas em 1 hora`);
+    m.falhaJogo = m.falhaProxy = null;
+    m.jogo.RKFox = { ...base, freon: 0 };
+    assert.equal((await m.passar(16)).length, 1);
+});
+
+test('se o jogo recusar o robô, lê pelo proxy do site', async () => {
+    const { c, m } = await montar();
+    m.falhaJogo = 403;
+    await inscrever(c, m, 1, 'RKFox');
+    assert.match(m.enviadas[0][1], /Alerta ligado/);
+    m.jogo.RKFox = { ...base, freon: 0 };
+    assert.equal((await m.passar()).length, 1);
+    assert.equal(c.via, 'proxy');
+});
+
+test('Telegram fora do ar: o aviso sai no minuto seguinte, uma vez', async () => {
+    const { c, m } = await montar();
+    await inscrever(c, m, 1, 'RKFox');
+    m.jogo.RKFox = { ...base, hamster_expedition_bonus_percent: 50000, freon: 0 };
+    m.telegram = (x) => (/Freon/.test(x.text) ? [500, 'erro'] : null);
+    assert.equal((await m.passar()).length, 1);
+    m.telegram = () => null;
+    const depois = await m.passar(1);
+    assert.equal(depois.length, 1);
+    assert.match(depois[0], /Freon/);
+    assert.deepEqual(await m.passar(1), []);
+});
+
+test('parar apaga tudo; bloquear o bot também', async () => {
+    const { c, m } = await montar();
+    await inscrever(c, m, 1, 'A');
+    await inscrever(c, m, 2, 'B');
+    await c.mensagem(1, '/parar', 'pt');
+    assert.equal(c.jogador(1), null);
+    m.jogo.B = { ...base, freon: 0 };
+    m.telegram = () => [403, 'Forbidden: bot was blocked by the user'];
+    await m.passar();
+    assert.equal(c.total(), 0);
+});
+
+test('quem manda /parar no meio da conferência não recebe aviso', async () => {
+    const { c, m, env } = await montar();
+    await inscrever(c, m, 1, 'RKFox');
+    m.jogo.RKFox = { ...base, freon: 0 };
+    env.ESPERA_MS = 50;
+    setTimeout(() => c.apagar(1), 20);
+    assert.deepEqual(await m.passar(), []);
+    assert.equal(c.total(), 0);
+});
+
+test('conversa: idiomas, perfil errado, texto solto, troca de perfil', async () => {
+    const { c, m } = await montar();
+    const ultima = () => m.enviadas.at(-1)[1];
+    m.jogo.Ana = { ...base };
+    m.jogo['João 1'] = { ...base };
+    await c.mensagem(1, '/start', 'es-MX');
+    assert.match(ultima(), /Mándame el nombre/);
+    await c.mensagem(1, 'NaoExiste', 'es');
+    assert.match(ultima(), /No encontré/);
+    await c.mensagem(1, 'Ana', 'es');
+    assert.match(ultima(), /Espera unos segundos/);
+    mock.timers.tick(6000);
+    await c.mensagem(1, 'https://rollercoin.com/p/Ana', 'es');
+    assert.match(ultima(), /Alerta activada para Ana/);
+    await c.mensagem(1, 'gracias', 'es');
+    assert.equal(c.jogador(1).nick, 'Ana');
+    mock.timers.tick(6000);
+    await c.mensagem(1, '/perfil João 1', 'es');
+    assert.equal(c.jogador(1).nick, 'João 1');
+    await inscrever(c, m, 2, 'Ana', 'en');
+    assert.match(ultima(), /Alert on for Ana[\s\S]*47\.41 ZH\/s/);
+    await c.mensagem(2, '/status', 'pt');
+    assert.match(ultima(), /Last check: 0 min ago/);
+    assert.equal(c.total(), 2);
+});
+
+test('cheio: 300 jogadores, todos lidos em 15 minutos; o 301º não entra', async () => {
+    const { c, m } = await montar();
+    m.jogo.Todos = { ...base };
+    for (let i = 1; i <= 300; i++) {
+        await inscrever(c, m, i, 'Todos'); // 5 s entre um e outro, então 12 por minuto
+    }
+    assert.equal(c.total(), 300);
+    await inscrever(c, m, 999, 'Todos');
+    assert.match(m.enviadas.at(-1)[1], /vagas acabaram/);
+    assert.equal(c.info().vagas, false);
+    for (let i = 0; i < 30; i++) await m.passar(1); // assenta
+    let n = 0;
+    for (let i = 0; i < 15; i++) { await m.passar(1); n += m.leituras; assert.ok(m.leituras <= 20); }
+    assert.equal(n, 300);
+    // Fim do evento do Freon: cai para todo mundo de uma vez, e cada um recebe um aviso só.
+    m.jogo.Todos = { ...base, freon: 0 };
+    const recebidos = [];
+    for (let i = 0; i < 60; i++) recebidos.push(...(await m.passar(1)));
+    assert.equal(recebidos.length, 300);
+});
