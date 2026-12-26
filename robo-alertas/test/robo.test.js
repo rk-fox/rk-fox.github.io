@@ -89,11 +89,24 @@ test('dia normal: guarda a subida, avisa cada queda uma vez', async () => {
     assert.deepEqual(await m.passar(), ['🐹 Caiu o poder dos hamsters (-5,57 ZH/s). Um deles morreu ou concluiu a expedição.']);
     assert.deepEqual(await m.passar(), []); // não repete
     m.jogo.RKFox = { ...base, freon: 31605979823125 };
-    assert.deepEqual(await m.passar(), ['❄️ Caiu o poder do Freon (-15,8 ZH/s). Hora de refazer a rotação.']);
+    assert.deepEqual(await m.passar(), ['❄️ Caiu o poder do Freon (-15,8 ZH/s). Um hamster deve ter saído: hora de refazer a rotação.']);
     m.jogo.RKFox = { ...m.jogo.RKFox, temp: 1412500175 };
     assert.deepEqual(await m.passar(), ['⚡ Caiu o poder temporário (-6,33 ZH/s). Um hamster morreu ou voltou da expedição.']);
     m.jogo.RKFox = { ...base, hamster_expedition_bonus_percent: 0, freon: 0, temp: 0 };
     assert.equal((await m.passar()).length, 2); // o temporário já tinha caído
+});
+
+test('líquido do Freon vazando aos poucos nunca vira aviso, nem somado', async () => {
+    const { c, m } = await montar();
+    await inscrever(c, m, 1, 'RKFox');
+    let pct = 3743;
+    for (let i = 0; i < 40; i++) {
+        pct -= 6; // no fim, sumiram 240 pontos
+        m.jogo.RKFox = { ...base, freon: (base.miners * pct) / 100 };
+        assert.deepEqual(await m.passar(), []);
+    }
+    m.jogo.RKFox = { ...base, freon: (base.miners * (pct - 1143)) / 100 };
+    assert.equal((await m.passar()).length, 1);
 });
 
 test('lê cada perfil a cada 5 minutos, não a cada minuto', async () => {

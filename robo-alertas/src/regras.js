@@ -9,8 +9,11 @@ export const POR_RODADA = 20; // perfis lidos por minuto, no máximo
 // Acima do teto, a leitura atrasaria.
 export const MAX_JOGADORES = 10;
 
-// O Freon só avisa se cair mais que 1% dele mesmo (ignora arredondamento).
-export const FREON_MINIMO = 0.01;
+// O Freon junta o líquido e os hamsters, e o jogo só dá a soma. O líquido vaza aos poucos (de 2% a 5%
+// do tanque por vez) e só volta pagando, então não interessa avisar. Já um hamster que sai derruba
+// muito de uma vez. Por isso só avisa se o bônus do Freon cair 160 pontos ou mais entre duas leituras
+// (em % do poder dos miners: de 3.743% para 2.600%, por exemplo, são 1.143 pontos).
+export const FREON_MINIMO_PCT = 160;
 // O temporário só avisa se a queda for maior que o poder dos miners do jogador × este número.
 // Hamster com Remote Power dá de 3 a 7 vezes o poder dos miners; joguinho dá bem menos.
 export const TEMPORARIO_X_MINERS = 1;
@@ -49,8 +52,9 @@ export const queda = (poder, antes, leitura) => {
     if (!antes || agora === null) return 0;
     if (poder === 'hamsters') return agora < antes.v ? ((antes.v - agora) / 10000) * leitura.miners : 0;
     const caiu = quedaReal(antes, agora, leitura.miners);
-    const minimo = poder === 'freon' ? antes.v * FREON_MINIMO : leitura.miners * TEMPORARIO_X_MINERS;
-    return caiu > minimo ? caiu : 0;
+    // 0,01 de folga, para o arredondamento da conta não perder uma queda de exatos 160.
+    if (poder === 'freon') return (caiu / leitura.miners) * 100 >= FREON_MINIMO_PCT - 0.01 ? caiu : 0;
+    return caiu > leitura.miners * TEMPORARIO_X_MINERS ? caiu : 0;
 };
 
 export const quedas = (guardado, leitura) => PODERES.filter((p) => queda(p, guardado[p], leitura) > 0);

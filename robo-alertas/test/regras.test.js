@@ -24,6 +24,16 @@ test('temporário: só quando a queda passa do poder dos miners', () => {
     assert.deepEqual(quedas(antes, ler({ temp: base.temp - base.miners })), []);
     assert.deepEqual(quedas(antes, ler({ temp: base.temp - base.miners * 1.01 })), ['temporario']);
 });
+test('Freon: avisa quando sai hamster (160% ou mais), e não quando o líquido vaza', () => {
+    const com = (pct) => ler({ freon: (base.miners * pct) / 100 }); // 3.743% na conta: 313% de líquido + 3 hamsters de 1.143%
+    const de = (pct) => guardado(com(pct));
+    assert.deepEqual(quedas(de(3743), com(2600)), ['freon']); // saiu um hamster
+    assert.deepEqual(quedas(de(3743), com(2594)), ['freon']); // hamster e um vazamento juntos
+    assert.deepEqual(quedas(de(3743), com(3737)), []); // vazou 2% do tanque
+    assert.deepEqual(quedas(de(1000), com(841)), []);
+    assert.deepEqual(quedas(de(1000), com(840)), ['freon']); // exatamente 160
+    assert.deepEqual(quedas(de(160), com(0)), ['freon']);
+});
 test('trocar miner não parece queda', () => {
     const f = 0.4; // tirou 60% dos miners: tudo que é proporcional cai junto
     const menos = { miners: base.miners * f, freon: base.freon * f, temp: 1412500175 + 5 * base.miners * f };

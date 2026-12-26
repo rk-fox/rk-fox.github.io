@@ -25,13 +25,15 @@ Se o endereço do Worker for outro, troque `ENDERECO` em `wrangler.jsonc`, senã
 | Poder | Campo da API | Quando avisa |
 | --- | --- | --- |
 | Hamsters | `hamster_expedition_bonus_percent` | qualquer queda do bônus |
-| Freon | `freon` | queda de mais de 1% dele mesmo |
+| Freon | `freon` | queda de 160 pontos ou mais no bônus, em % do poder dos miners (`FREON_MINIMO_PCT`) |
 | Temporário | `temp` | queda maior que o poder dos miners (`TEMPORARIO_X_MINERS`) |
 
 - Lê cada perfil a cada 5 minutos (`INTERVALO_MIN`). Subida ou valor igual só é guardado.
 - Antes de avisar, lê de novo depois de 10 segundos. Leitura com erro não conta como queda.
 - Trocar de miner não gera aviso: o Freon e o temporário são comparados também em relação ao poder dos miners.
 - Se o jogo não responder, o robô espaça as tentativas até 15 minutos.
+- No Freon, o que interessa é o hamster que saiu. O líquido vaza aos poucos e não gera aviso, mesmo somando muitos vazamentos, porque cada leitura substitui a anterior. Se um tanque com 160% ou mais de líquido zerar de uma vez, o aviso sai do mesmo jeito: o jogo só mostra a soma.
+- Quem tem o módulo Ham Efficiency baixo pode ter hamster que vale menos de 160% no Freon, e a saída dele não gera aviso. No nível 1, isso vale para todos.
 - O robô não sabe se o hamster morreu ou concluiu, nem qual foi.
 
 ## Limites do plano gratuito
