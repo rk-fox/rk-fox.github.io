@@ -2,6 +2,8 @@
 // A chave é o texto em português exatamente como aparece no código, em t('...').
 // Texto sem tradução aqui aparece em português. Para conferir o que falta: node scripts/i18n-check.mjs
 export const UI = {
+    "Fechar anúncio": { en: "Close ad", es: "Cerrar anuncio" },
+    "Anúncio": { en: "Ad", es: "Anuncio" },
     "Tipos": { en: "Types", es: "Tipos" },
     "Qtd": { en: "Qty", es: "Cant." },
     "Pts": { en: "Pts", es: "Pts" },

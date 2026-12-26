@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { Link, LanguageSwitcher, t, lp, stripLang } from './i18n';
 import { Moon, Sun, Mail, Globe, MessageCircle, ChevronLeft, Youtube } from 'lucide-react';
 import { Banner } from './Banner';
+import { AAdsSticky, AADS_ALTURA } from './AAdsSticky';
 
 interface LayoutProps {
     children: React.ReactNode;
@@ -10,6 +11,8 @@ interface LayoutProps {
 
 export const Layout: React.FC<LayoutProps> = ({ children }) => {
     const [darkMode, setDarkMode] = useState(false);
+    // Anúncio fixo da A-ADS no rodapé; fechado, some até a próxima visita.
+    const [aadsAberto, setAadsAberto] = useState(true);
     const location = useLocation();
 
     // Toggle Dark Mode
@@ -128,6 +131,10 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
                     </p>
                 </div>
             </footer>
+
+            {/* Espaço reservado para o anúncio fixo não cobrir o fim da página. */}
+            {aadsAberto && <div aria-hidden="true" className={`${AADS_ALTURA} shrink-0`} />}
+            {aadsAberto && <AAdsSticky onClose={() => setAadsAberto(false)} />}
         </div>
     );
 };
