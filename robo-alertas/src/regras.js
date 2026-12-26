@@ -4,7 +4,10 @@
 export const INTERVALO_MIN = 5; // de quantos em quantos minutos cada perfil é lido
 export const PAUSA_MAX_MIN = 15; // maior pausa quando o jogo não responde
 export const POR_RODADA = 20; // perfis lidos por minuto, no máximo
-export const MAX_JOGADORES = INTERVALO_MIN * POR_RODADA; // 100: acima disso a leitura atrasaria (com 1 minuto seriam 20; com 15, 300)
+// Quantas pessoas podem se cadastrar. Fase de testes: 10. Para abrir para mais gente, aumente este número.
+// O teto do plano gratuito é INTERVALO_MIN × POR_RODADA: 100 com 5 minutos, 200 com 10, 300 com 15.
+// Acima do teto, a leitura atrasaria.
+export const MAX_JOGADORES = 10;
 
 // O Freon só avisa se cair mais que 1% dele mesmo (ignora arredondamento).
 export const FREON_MINIMO = 0.01;

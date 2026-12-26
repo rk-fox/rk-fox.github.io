@@ -61,6 +61,8 @@ export class Central extends DurableObject {
         this.sql.exec(`CREATE TABLE IF NOT EXISTS jogadores (
             chat INTEGER PRIMARY KEY, nick TEXT NOT NULL, avatar TEXT NOT NULL, idioma TEXT NOT NULL,
             poder TEXT NOT NULL, lido_em INTEGER NOT NULL, proxima INTEGER NOT NULL)`);
+        // Quem já estava cadastrado passa a seguir o intervalo atual, se ele tiver diminuído.
+        this.sql.exec('UPDATE jogadores SET proxima = lido_em + ?1 WHERE proxima > lido_em + ?1', INTERVALO_MIN * MIN);
         this.sql.exec('CREATE TABLE IF NOT EXISTS config (chave TEXT PRIMARY KEY, valor TEXT NOT NULL)');
         this.via = 'direto'; // caminho até o jogo que funcionou por último: 'direto' ou 'proxy'
         this.rodando = false;

@@ -200,17 +200,38 @@ test('conversa: idiomas, perfil errado, texto solto, troca de perfil', async () 
     assert.equal(c.total(), 2);
 });
 
-test('cheio: 100 jogadores, todos lidos em 5 minutos; o 101º não entra', async () => {
+test('fase de testes: entram 10 pessoas, a 11ª não; saindo uma, abre a vaga', async () => {
     const { c, m } = await montar();
     m.jogo.Todos = { ...base };
-    for (let i = 1; i <= 100; i++) {
-        await inscrever(c, m, i, 'Todos'); // 5 s entre um e outro, então 12 por minuto
-    }
-    assert.equal(c.total(), 100);
-    await inscrever(c, m, 999, 'Todos');
+    for (let i = 1; i <= 10; i++) await inscrever(c, m, i, 'Todos');
+    assert.equal(c.total(), 10);
+    await inscrever(c, m, 11, 'Todos');
     assert.match(m.enviadas.at(-1)[1], /vagas acabaram/);
     assert.equal(c.info().vagas, false);
-    for (let i = 0; i < 30; i++) await m.passar(1); // assenta
+    await inscrever(c, m, 3, 'Todos'); // quem já está dentro pode refazer o cadastro
+    assert.match(m.enviadas.at(-1)[1], /Alerta ligado para Todos[\s\S]*a cada 5 minutos/);
+    await c.mensagem(1, '/parar', 'pt');
+    await inscrever(c, m, 11, 'Todos');
+    assert.match(m.enviadas.at(-1)[1], /Alerta ligado/);
+    assert.equal(c.total(), 10);
+});
+
+test('quem se cadastrou nos 15 minutos continua e passa para 5', async () => {
+    const { c, m, env } = await montar();
+    await inscrever(c, m, 1, 'RKFox');
+    c.sql.exec('UPDATE jogadores SET proxima = lido_em + ?', 15 * MIN);
+    new Central(c.ctx, env); // a Cloudflare recria o objeto a cada publicação
+    assert.equal(c.total(), 1);
+    m.jogo.RKFox = { ...base, freon: 0 };
+    assert.equal((await m.passar(5)).length, 1);
+});
+
+test('no teto do plano: 100 jogadores lidos em 5 minutos', async () => {
+    const { c, m } = await montar();
+    await inscrever(c, m, 1, 'Todos');
+    // Os outros entram direto na tabela, porque o limite da fase de testes é menor.
+    for (let i = 2; i <= 100; i++) c.sql.exec('INSERT INTO jogadores SELECT ?, nick, avatar, idioma, poder, lido_em, proxima FROM jogadores WHERE chat = 1', i);
+    for (let i = 0; i < 20; i++) await m.passar(1); // assenta
     let n = 0;
     for (let i = 0; i < 5; i++) { await m.passar(1); n += m.leituras; assert.ok(m.leituras <= 20); }
     assert.equal(n, 100);

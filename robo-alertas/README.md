@@ -36,7 +36,9 @@ Se o endereço do Worker for outro, troque `ENDERECO` em `wrangler.jsonc`, senã
 
 ## Limites do plano gratuito
 
-Até 100 jogadores: 20 leituras por minuto × 5 minutos. O limite acompanha o intervalo: com 1 minuto cabem 20, e com 15 cabem 300. O que segura é o limite de 50 chamadas externas por execução.
+**Fase de testes: 10 pessoas** (`MAX_JOGADORES` em `src/regras.js`). Para abrir para mais gente, aumente esse número. Quem já está cadastrado continua.
+
+O teto do plano gratuito é de 100 jogadores: 20 leituras por minuto × 5 minutos. Ele acompanha o intervalo: com 1 minuto cabem 20, com 10 cabem 200 e com 15 cabem 300. O que segura é o limite de 50 chamadas externas por execução.
 O resto fica folgado: cerca de 1.440 execuções por dia, de 100 mil, e 30 mil gravações por dia, de 100 mil.
 
 ## Dados
