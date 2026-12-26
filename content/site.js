@@ -458,7 +458,7 @@ export const pages = [
         blocks: [
             {
                 type: 'p',
-                text: 'Esta política explica quais informações o site RK FOX (rk-fox.github.io) usa, para quê e com quem elas são compartilhadas. Última atualização: 13 de dezembro de 2026.',
+                text: 'Esta política explica quais informações o site RK FOX (rk-fox.github.io) usa, para quê e com quem elas são compartilhadas. Última atualização: 26 de dezembro de 2026.',
             },
             { type: 'h2', text: 'Dados que você informa' },
             {
@@ -491,6 +491,10 @@ export const pages = [
                 type: 'p',
                 text: 'Você pode desativar a publicidade personalizada nas Configurações de anúncios do Google (adssettings.google.com) e saber mais sobre como o Google usa dados em policies.google.com/technologies/ads. Também é possível bloquear ou apagar cookies nas configurações do seu navegador.',
             },
+            {
+                type: 'p',
+                text: 'O site também pode exibir anúncios de redes de publicidade do setor de criptomoedas, como Coinzilla, Bitmedia e A-ADS (aads.com). Essas redes podem usar cookies ou tecnologias parecidas para exibir anúncios, contar visualizações e cliques e evitar fraude. Cada uma tem a própria política de privacidade, que vale para os dados que ela coleta.',
+            },
             { type: 'h2', text: 'Serviços de terceiros' },
             {
                 type: 'ul',
@@ -498,6 +502,7 @@ export const pages = [
                     'RollerCoin: fonte dos dados públicos de perfil, rede e moedas.',
                     'Google (Sheets, Apps Script, Fonts e AdSense): planilha de mineradores, contador de acessos, ranking, fontes do site e anúncios.',
                     'CoinGecko: preços das moedas, consultados pelo próprio RK FOX duas vezes por dia, sem dados de visitantes.',
+                    'Coinzilla, Bitmedia e A-ADS: anúncios do setor de criptomoedas, quando ativos.',
                     'GitHub Pages e redes de distribuição de conteúdo (CDN): hospedagem e bibliotecas do site.',
                 ],
             },

@@ -436,7 +436,7 @@ export const pages = [
         blocks: [
             {
                 type: 'p',
-                text: 'Esta política explica qué información usa el sitio RK FOX (rk-fox.github.io), para qué y con quién se comparte. Última actualización: 13 de diciembre de 2026.',
+                text: 'Esta política explica qué información usa el sitio RK FOX (rk-fox.github.io), para qué y con quién se comparte. Última actualización: 26 de diciembre de 2026.',
             },
             { type: 'h2', text: 'Datos que indicas' },
             {
@@ -466,6 +466,10 @@ export const pages = [
                 type: 'p',
                 text: 'Puedes desactivar la publicidad personalizada en la Configuración de anuncios de Google (adssettings.google.com) y saber más sobre cómo Google usa los datos en policies.google.com/technologies/ads. También puedes bloquear o borrar cookies en la configuración de tu navegador.',
             },
+            {
+                type: 'p',
+                text: 'El sitio también puede mostrar anuncios de redes de publicidad del sector de las criptomonedas, como Coinzilla, Bitmedia y A-ADS (aads.com). Estas redes pueden usar cookies o tecnologías parecidas para mostrar anuncios, contar vistas y clics y evitar fraudes. Cada una tiene su propia política de privacidad, que se aplica a los datos que recoge.',
+            },
             { type: 'h2', text: 'Servicios de terceros' },
             {
                 type: 'ul',
@@ -473,6 +477,7 @@ export const pages = [
                     'RollerCoin: fuente de los datos públicos de perfil, red y monedas.',
                     'Google (Sheets, Apps Script, Fonts y AdSense): hoja de mineros, contador de visitas, ranking, fuentes del sitio y anuncios.',
                     'CoinGecko: precios de las monedas, consultados por el propio RK FOX dos veces al día, sin datos de visitantes.',
+                    'Coinzilla, Bitmedia y A-ADS: anuncios del sector de las criptomonedas, cuando estén activos.',
                     'GitHub Pages y redes de distribución de contenido (CDN): alojamiento y bibliotecas del sitio.',
                 ],
             },
