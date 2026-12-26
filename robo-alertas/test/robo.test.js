@@ -49,7 +49,7 @@ const montar = async () => {
     const env = { TELEGRAM_TOKEN: 'token', ENDERECO: 'https://alerta.teste', PROXY: 'https://proxy.teste/?', ESPERA_MS: 0 };
     const c = new Central({ storage: { sql } }, env);
     // Uma rodada depois de n minutos; devolve só o que foi enviado nela.
-    m.passar = async (n = 15) => {
+    m.passar = async (n = 5) => {
         mock.timers.tick(n * MIN);
         m.enviadas.length = 0;
         m.leituras = 0;
@@ -89,19 +89,32 @@ test('dia normal: guarda a subida, avisa cada queda uma vez', async () => {
     assert.deepEqual(await m.passar(), ['🐹 Caiu o poder dos hamsters (-5,57 ZH/s). Um deles morreu ou concluiu a expedição.']);
     assert.deepEqual(await m.passar(), []); // não repete
     m.jogo.RKFox = { ...base, freon: 31605979823125 };
-    assert.deepEqual(await m.passar(), ['❄️ Caiu o poder do Freon (-15,8 ZH/s). Hora de refazer a rotação.']);
+    assert.deepEqual(await m.passar(), ['❄️ Caiu o poder do Freon (-15,8 ZH/s). Um hamster deve ter saído: hora de refazer a rotação.']);
     m.jogo.RKFox = { ...m.jogo.RKFox, temp: 1412500175 };
     assert.deepEqual(await m.passar(), ['⚡ Caiu o poder temporário (-6,33 ZH/s). Um hamster morreu ou voltou da expedição.']);
     m.jogo.RKFox = { ...base, hamster_expedition_bonus_percent: 0, freon: 0, temp: 0 };
     assert.equal((await m.passar()).length, 2); // o temporário já tinha caído
 });
 
-test('lê cada perfil a cada 15 minutos, não a cada minuto', async () => {
+test('líquido do Freon vazando aos poucos nunca vira aviso, nem somado', async () => {
+    const { c, m } = await montar();
+    await inscrever(c, m, 1, 'RKFox');
+    let pct = 3743;
+    for (let i = 0; i < 40; i++) {
+        pct -= 6; // no fim, sumiram 240 pontos
+        m.jogo.RKFox = { ...base, freon: (base.miners * pct) / 100 };
+        assert.deepEqual(await m.passar(), []);
+    }
+    m.jogo.RKFox = { ...base, freon: (base.miners * (pct - 1143)) / 100 };
+    assert.equal((await m.passar()).length, 1);
+});
+
+test('lê cada perfil a cada 5 minutos, não a cada minuto', async () => {
     const { c, m } = await montar();
     await inscrever(c, m, 1, 'RKFox');
     let n = 0;
     for (let i = 0; i < 60; i++) { await m.passar(1); n += m.leituras; }
-    assert.equal(n, 4);
+    assert.equal(n, 12);
 });
 
 test('leitura errada que se corrige não avisa', async () => {
@@ -200,23 +213,44 @@ test('conversa: idiomas, perfil errado, texto solto, troca de perfil', async () 
     assert.equal(c.total(), 2);
 });
 
-test('cheio: 300 jogadores, todos lidos em 15 minutos; o 301º não entra', async () => {
+test('fase de testes: entram 10 pessoas, a 11ª não; saindo uma, abre a vaga', async () => {
     const { c, m } = await montar();
     m.jogo.Todos = { ...base };
-    for (let i = 1; i <= 300; i++) {
-        await inscrever(c, m, i, 'Todos'); // 5 s entre um e outro, então 12 por minuto
-    }
-    assert.equal(c.total(), 300);
-    await inscrever(c, m, 999, 'Todos');
+    for (let i = 1; i <= 10; i++) await inscrever(c, m, i, 'Todos');
+    assert.equal(c.total(), 10);
+    await inscrever(c, m, 11, 'Todos');
     assert.match(m.enviadas.at(-1)[1], /vagas acabaram/);
     assert.equal(c.info().vagas, false);
-    for (let i = 0; i < 30; i++) await m.passar(1); // assenta
+    await inscrever(c, m, 3, 'Todos'); // quem já está dentro pode refazer o cadastro
+    assert.match(m.enviadas.at(-1)[1], /Alerta ligado para Todos[\s\S]*a cada 5 minutos/);
+    await c.mensagem(1, '/parar', 'pt');
+    await inscrever(c, m, 11, 'Todos');
+    assert.match(m.enviadas.at(-1)[1], /Alerta ligado/);
+    assert.equal(c.total(), 10);
+});
+
+test('quem se cadastrou nos 15 minutos continua e passa para 5', async () => {
+    const { c, m, env } = await montar();
+    await inscrever(c, m, 1, 'RKFox');
+    c.sql.exec('UPDATE jogadores SET proxima = lido_em + ?', 15 * MIN);
+    new Central(c.ctx, env); // a Cloudflare recria o objeto a cada publicação
+    assert.equal(c.total(), 1);
+    m.jogo.RKFox = { ...base, freon: 0 };
+    assert.equal((await m.passar(5)).length, 1);
+});
+
+test('no teto do plano: 100 jogadores lidos em 5 minutos', async () => {
+    const { c, m } = await montar();
+    await inscrever(c, m, 1, 'Todos');
+    // Os outros entram direto na tabela, porque o limite da fase de testes é menor.
+    for (let i = 2; i <= 100; i++) c.sql.exec('INSERT INTO jogadores SELECT ?, nick, avatar, idioma, poder, lido_em, proxima FROM jogadores WHERE chat = 1', i);
+    for (let i = 0; i < 20; i++) await m.passar(1); // assenta
     let n = 0;
-    for (let i = 0; i < 15; i++) { await m.passar(1); n += m.leituras; assert.ok(m.leituras <= 20); }
-    assert.equal(n, 300);
+    for (let i = 0; i < 5; i++) { await m.passar(1); n += m.leituras; assert.ok(m.leituras <= 20); }
+    assert.equal(n, 100);
     // Fim do evento do Freon: cai para todo mundo de uma vez, e cada um recebe um aviso só.
     m.jogo.Todos = { ...base, freon: 0 };
     const recebidos = [];
     for (let i = 0; i < 60; i++) recebidos.push(...(await m.passar(1)));
-    assert.equal(recebidos.length, 300);
+    assert.equal(recebidos.length, 100);
 });

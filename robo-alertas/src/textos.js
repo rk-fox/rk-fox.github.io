@@ -16,7 +16,7 @@ export const poder = (ghs, idioma) => {
 const T = {
     pt: {
         hamsters: (q) => `🐹 Caiu o poder dos hamsters (-${q}). Um deles morreu ou concluiu a expedição.`,
-        freon: (q) => `❄️ Caiu o poder do Freon (-${q}). Hora de refazer a rotação.`,
+        freon: (q) => `❄️ Caiu o poder do Freon (-${q}). Um hamster deve ter saído: hora de refazer a rotação.`,
         temporario: (q) => `⚡ Caiu o poder temporário (-${q}). Um hamster morreu ou voltou da expedição.`,
         pedir: 'Oi! Eu aviso quando cair o seu poder de hamsters, do Freon ou temporário no RollerCoin.\n\nMe mande o nome do seu perfil, ou o link dele.\n\nO que eu guardo sobre você está em /ajuda.',
         ligado: (nick, h, f, t) => `✅ Alerta ligado para ${nick}.\n\nHamsters: ${h}\nFreon: ${f}\nTemporário: ${t}\n\nLeio a cada ${INTERVALO_MIN} minutos e só escrevo se cair. Para parar e apagar tudo, mande /parar.`,
@@ -36,7 +36,7 @@ const T = {
     },
     en: {
         hamsters: (q) => `🐹 Your hamster power dropped (-${q}). One of them died or finished its expedition.`,
-        freon: (q) => `❄️ Your Freon power dropped (-${q}). Time to redo the rotation.`,
+        freon: (q) => `❄️ Your Freon power dropped (-${q}). A hamster probably left it: time to redo the rotation.`,
         temporario: (q) => `⚡ Your temporary power dropped (-${q}). A hamster died or came back from its expedition.`,
         pedir: 'Hi! I tell you when your hamster, Freon or temporary power drops in RollerCoin.\n\nSend me your profile name, or its link.\n\nWhat I keep about you is in /help.',
         ligado: (nick, h, f, t) => `✅ Alert on for ${nick}.\n\nHamsters: ${h}\nFreon: ${f}\nTemporary: ${t}\n\nI check every ${INTERVALO_MIN} minutes and only write if it drops. To stop and erase everything, send /stop.`,
@@ -56,7 +56,7 @@ const T = {
     },
     es: {
         hamsters: (q) => `🐹 Bajó el poder de los hámsters (-${q}). Uno de ellos murió o terminó la expedición.`,
-        freon: (q) => `❄️ Bajó el poder del Freon (-${q}). Hora de rehacer la rotación.`,
+        freon: (q) => `❄️ Bajó el poder del Freon (-${q}). Es probable que haya salido un hámster: hora de rehacer la rotación.`,
         temporario: (q) => `⚡ Bajó el poder temporal (-${q}). Un hámster murió o volvió de la expedición.`,
         pedir: '¡Hola! Te aviso cuando baje tu poder de hámsters, del Freon o temporal en RollerCoin.\n\nMándame el nombre de tu perfil, o su enlace.\n\nLo que guardo sobre ti está en /ayuda.',
         ligado: (nick, h, f, t) => `✅ Alerta activada para ${nick}.\n\nHámsters: ${h}\nFreon: ${f}\nTemporal: ${t}\n\nLeo cada ${INTERVALO_MIN} minutos y solo escribo si baja. Para parar y borrar todo, manda /parar.`,

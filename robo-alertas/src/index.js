@@ -1,12 +1,12 @@
 // Robô de alertas de poder do RollerCoin.
 // Cada jogador se cadastra conversando com o bot no Telegram; o robô lê o poder público do
-// perfil a cada 15 minutos e manda uma mensagem quando cai o poder dos hamsters, do Freon ou
+// perfil a cada 5 minutos e manda uma mensagem quando cai o poder dos hamsters, do Freon ou
 // o temporário. Subida ou valor igual só é guardado.
 //
 // Roda na Cloudflare (Workers + um Durable Object, que é onde fica a lista de jogadores).
 // Como ligar: README.md desta pasta.
 import { DurableObject } from 'cloudflare:workers';
-import { INTERVALO_MIN, POR_RODADA, MAX_JOGADORES, PODERES, lerPoder, guardar, queda, quedas, limparNick } from './regras.js';
+import { INTERVALO_MIN, PAUSA_MAX_MIN, POR_RODADA, MAX_JOGADORES, PODERES, lerPoder, guardar, queda, quedas, limparNick } from './regras.js';
 import { texto, poder, idiomaDe, comandos } from './textos.js';
 
 const MIN = 60000;
@@ -61,6 +61,8 @@ export class Central extends DurableObject {
         this.sql.exec(`CREATE TABLE IF NOT EXISTS jogadores (
             chat INTEGER PRIMARY KEY, nick TEXT NOT NULL, avatar TEXT NOT NULL, idioma TEXT NOT NULL,
             poder TEXT NOT NULL, lido_em INTEGER NOT NULL, proxima INTEGER NOT NULL)`);
+        // Quem já estava cadastrado passa a seguir o intervalo atual, se ele tiver diminuído.
+        this.sql.exec('UPDATE jogadores SET proxima = lido_em + ?1 WHERE proxima > lido_em + ?1', INTERVALO_MIN * MIN);
         this.sql.exec('CREATE TABLE IF NOT EXISTS config (chave TEXT PRIMARY KEY, valor TEXT NOT NULL)');
         this.via = 'direto'; // caminho até o jogo que funcionou por último: 'direto' ou 'proxy'
         this.rodando = false;
@@ -282,7 +284,7 @@ export class Central extends DurableObject {
         if (!respondeu) {
             const falhas = Number(this.config('falhas') || 0) + 1;
             this.gravarConfig('falhas', falhas);
-            this.gravarConfig('pausa_ate', Date.now() + Math.min(INTERVALO_MIN, 2 ** falhas) * MIN);
+            this.gravarConfig('pausa_ate', Date.now() + Math.min(PAUSA_MAX_MIN, 2 ** falhas) * MIN);
             console.warn(`RollerCoin não respondeu (status ${lidos.at(-1).r.status}); falha seguida nº ${falhas}`);
             return;
         }
@@ -291,8 +293,8 @@ export class Central extends DurableObject {
 
         const suspeitos = [];
         for (const { j, leitura } of lidos) {
-            // Leitura que falhou não é queda: mantém o que estava guardado e tenta em 5 minutos.
-            if (!leitura) this.adiar(j, 5);
+            // Leitura que falhou não é queda: mantém o que estava guardado e tenta na próxima vez.
+            if (!leitura) this.adiar(j, INTERVALO_MIN);
             else if (quedas(JSON.parse(j.poder), leitura).length) suspeitos.push(j);
             else this.salvar(j, leitura, []);
         }
