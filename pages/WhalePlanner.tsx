@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { t, decSep } from '../components/i18n';
 import { Search, Info, TrendingDown, TrendingUp, Zap, Award, LayoutGrid, RefreshCw, Trophy, X } from 'lucide-react';
 import { useSheetDatabase, isMinerSellable } from '../utils/sheetDatabase';
+import { SheetStatusNotice } from '../components/SheetStatusNotice';
 
 interface DBItem {
     name: string;
@@ -40,7 +41,7 @@ export type CriterionFilter = 'menor_eficiencia' | 'maior_eficiencia' | 'mais_po
 
 export const WhalePlanner: React.FC = () => {
     const hasRun = useRef(false);
-    const { sheetDb } = useSheetDatabase();
+    const { sheetDb, status: sheetStatus } = useSheetDatabase();
 
     useEffect(() => {
         if (hasRun.current) return;
@@ -157,6 +158,10 @@ export const WhalePlanner: React.FC = () => {
 
     const handleSearch = async () => {
         if (!userLink) return;
+        if (sheetStatus !== 'ready') {
+            alert(sheetStatus === 'error' ? t('Erro: a planilha de miners não respondeu. A ferramenta fica bloqueada até ela carregar, para não calcular com dados desatualizados.') : t('A planilha de miners ainda está carregando. Tente de novo em alguns segundos.'));
+            return;
+        }
         setLoading(true);
 
         try {
@@ -552,6 +557,7 @@ export const WhalePlanner: React.FC = () => {
 
     return (
         <div className="space-y-8 animate-fade-in max-w-7xl mx-auto px-4">
+            <SheetStatusNotice status={sheetStatus} />
             <div className="text-center mb-12">
                 <h2 className="font-display text-4xl font-black text-slate-800 dark:text-white uppercase tracking-tighter">{t('Planejador de Baleias')}</h2>
                 <p className="text-slate-500 dark:text-slate-400 max-w-md mx-auto">{t('Identifique os mineradores de menor impacto e planeje substituições estratégicas')}</p>

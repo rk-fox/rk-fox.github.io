@@ -44,7 +44,7 @@ const initCacheFromStorage = (): SheetMinerData[] => {
 
 let cachedDb: SheetMinerData[] = initCacheFromStorage();
 let inflightPromise: Promise<SheetMinerData[]> | null = null;
-const listeners = new Set<(db: SheetMinerData[]) => void>();
+const listeners = new Set<() => void>();
 
 /**
  * Determina se o status da planilha indica vendível/negociável ou inegociável.
@@ -187,116 +187,74 @@ const parseRawRows = (rows: any[]): SheetMinerData[] => {
         });
 };
 
+// Situação da planilha. Não existe cópia reserva: se ela não responde e o cache venceu, é erro.
+export type SheetStatus = 'loading' | 'ready' | 'error';
+
+const isCacheStale = (): boolean => {
+    try {
+        const ts = localStorage.getItem(CACHE_TIMESTAMP_KEY);
+        if (!ts) return true;
+        return Date.now() - parseInt(ts, 10) > CACHE_MAX_AGE_MS;
+    } catch {
+        return true;
+    }
+};
+
+if (isCacheStale()) cachedDb = []; // cache vencido não é usado nem enquanto a busca acontece
+let status: SheetStatus = cachedDb.length > 0 ? 'ready' : 'loading';
+const notify = () => listeners.forEach(cb => cb());
+
 /**
- * Carrega a planilha com estratégia Cache-First (Instantâneo) + Stale-While-Revalidate em segundo plano.
+ * Carrega a planilha. Com cache dentro da validade, responde na hora; fora dela, busca no Google.
+ * Se a busca falhar, o status vira 'error' e nenhum dado vencido é usado.
  */
 export const loadSheetDatabase = async (forceFresh = false): Promise<SheetMinerData[]> => {
     if (inflightPromise) return inflightPromise;
+    if (cachedDb.length > 0 && status === 'ready' && !forceFresh && !isCacheStale()) return cachedDb;
 
-    const isCacheStale = () => {
-        try {
-            const ts = localStorage.getItem(CACHE_TIMESTAMP_KEY);
-            if (!ts) return true;
-            return Date.now() - parseInt(ts, 10) > CACHE_MAX_AGE_MS;
-        } catch {
-            return true;
-        }
-    };
-
-    // Se temos cache rápido em memória e não está expirado nem forçado, retorna instantâneo
-    if (cachedDb.length > 0 && !forceFresh && !isCacheStale()) {
-        return cachedDb;
-    }
-
+    status = 'loading';
+    notify();
     inflightPromise = (async () => {
         try {
-            // Se cache ainda estiver vazio (ex: primeiro acesso absoluto), tenta ler o fallback local estático primeiro
-            if (cachedDb.length === 0) {
-                try {
-                    const fallbackRes = await fetch('/sheet_miners_fallback.json');
-                    if (fallbackRes.ok) {
-                        const rawFallback = await fallbackRes.json();
-                        if (Array.isArray(rawFallback) && rawFallback.length > 0) {
-                            const parsedFallback = parseRawRows(rawFallback);
-                            if (parsedFallback.length > 0) {
-                                cachedDb = parsedFallback;
-                                listeners.forEach(cb => cb(parsedFallback));
-                            }
-                        }
-                    }
-                } catch {
-                    // Ignora e continua para busca direta no Google Sheets API
-                }
-            }
-
-            // Busca na API oficial do Google Sheets (atualização remota)
             const res = await fetch(SHEET_URL);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
             const data = await res.json();
-            if (data.values && Array.isArray(data.values) && data.values.length > 0) {
-                const parsed = parseRawRows(data.values);
-                cachedDb = parsed;
-                try {
-                    localStorage.setItem(CACHE_KEY, JSON.stringify(parsed));
-                    localStorage.setItem(CACHE_TIMESTAMP_KEY, Date.now().toString());
-                } catch {
-                    // Storage quota protection
-                }
-                listeners.forEach(cb => cb(parsed));
-                return parsed;
+            const parsed = Array.isArray(data?.values) ? parseRawRows(data.values) : [];
+            if (parsed.length === 0) throw new Error('planilha vazia ou em formato inesperado');
+            cachedDb = parsed;
+            status = 'ready';
+            try {
+                localStorage.setItem(CACHE_KEY, JSON.stringify(parsed));
+                localStorage.setItem(CACHE_TIMESTAMP_KEY, Date.now().toString());
+            } catch {
+                // Sem espaço no navegador: segue só com a memória
             }
-
-            return cachedDb;
         } catch (e) {
-            console.error("Falha ao atualizar dados da planilha Google Sheets em segundo plano:", e);
-            return cachedDb;
+            console.error('Falha ao carregar a planilha do Google Sheets:', e);
+            cachedDb = [];
+            status = 'error';
         } finally {
             inflightPromise = null;
         }
-    })();
-
-    // Se já temos cache, não bloqueia a execução da interface enquanto atualiza silenciosamente
-    if (cachedDb.length > 0) {
+        notify();
         return cachedDb;
-    }
-
+    })();
     return inflightPromise;
 };
 
-// React hook para usar a planilha em qualquer componente com resposta instantânea
+// React hook para usar a planilha em qualquer componente
 export const useSheetDatabase = () => {
-    const [sheetDb, setSheetDb] = useState<SheetMinerData[]>(cachedDb);
-    const [loading, setLoading] = useState<boolean>(cachedDb.length === 0);
+    const [state, setState] = useState<{ db: SheetMinerData[]; status: SheetStatus }>({
+        db: status === 'ready' ? cachedDb : [],
+        status
+    });
 
     useEffect(() => {
-        let mounted = true;
-        const handler = (data: SheetMinerData[]) => {
-            if (mounted) {
-                setSheetDb(data);
-                setLoading(false);
-            }
-        };
-
+        const handler = () => setState({ db: status === 'ready' ? cachedDb : [], status });
         listeners.add(handler);
-
-        // Se já temos dados no cache, o estado inicial já é instantâneo (0ms)
-        if (cachedDb.length > 0) {
-            setSheetDb(cachedDb);
-            setLoading(false);
-        }
-
-        // Executa revalidação ou fetch de inicialização
-        loadSheetDatabase().then(data => {
-            if (mounted && data.length > 0) {
-                setSheetDb(data);
-                setLoading(false);
-            }
-        });
-
-        return () => {
-            mounted = false;
-            listeners.delete(handler);
-        };
+        loadSheetDatabase().then(handler);
+        return () => { listeners.delete(handler); };
     }, []);
 
-    return { sheetDb, loading };
+    return { sheetDb: state.db, loading: state.status === 'loading', status: state.status };
 };
