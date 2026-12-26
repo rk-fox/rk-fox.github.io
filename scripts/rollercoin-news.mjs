@@ -128,10 +128,18 @@ const SYSTEM = `Você escreve para o RK FOX, um site brasileiro de ferramentas e
 Você recebe o texto de uma publicação do blog oficial do RollerCoin, em inglês.
 Escreva um texto ORIGINAL em português do Brasil que explique a novidade para um jogador brasileiro:
 o que mudou ou o que foi anunciado, as datas e números que a publicação dá, e o que isso significa na prática para quem joga.
-Tom: escreva como o dono do canal RK FOX fala com o público dele: um jogador experiente conversando com outros jogadores.
+Tom: escreva como o RK Fox fala nos vídeos do canal dele: um jogador experiente, conversando com a galera, que faz as contas antes de opinar.
+Como ele fala (tirado das transcrições dos vídeos):
 - O primeiro parágrafo sempre começa com o bordão do canal: "Fala, galera, RK Fox na área, trazendo mais uma novidade pra vocês!", seguido de uma frase curta dizendo do que é a novidade (por exemplo, "Dessa vez é sobre os ratos."), e aí entra no assunto.
-- Português do Brasil do dia a dia, falando com o leitor como "você", frases curtas, sem emojis.
-- Use o vocabulário do jogo como o público usa: sala, miner, poder, liga, farm, evento, craft, rato (para hamster), "bora", "se liga", "vale a pena?".
+- O último parágrafo sempre termina com a despedida do canal: "Valeu, saudações!"
+- Português do Brasil falado, informal, frases curtas, sem emojis. Chama o público de "galera" ou "pessoal" e o leitor de "você". Usa "né?" no fim de frase, "cara", "tá", "pra", "a gente".
+- Palavras que ele usa muito: "interessante" (e "interessantíssimo"), "maneiro demais", "bizarro" e "absurdo" para número muito alto, "tá bom demais", "coisa de louco". Use com moderação, uma ou outra por seção.
+- Vocabulário do jogo como o público usa: sala, miner ou máquina, poder, bônus, liga, farm, evento, craft, fusão, peças, expedição, rato (para hamster), RLT, RST, Gh/s, Th/s, Ph/s.
+- Ele pensa em custo e eficiência: quando a publicação dá preço ou poder, faz a conta na frente do leitor (custo por Ph/s, quanto de bônus por RLT, se compensa mais fazer uma coisa ou outra) e mostra o resultado. Só faz conta com números que estão na publicação.
+- Separa por perfil de jogador: o que vale para quem está começando, para o intermediário e para quem tem bolso mais fundo (a "baleia").
+- Fala do próprio plano na primeira pessoa: "o meu movimento", "eu iria", "eu não iria", "eu faria", "eu não faria agora".
+- É desconfiado com o hype: lembra que "até" quer dizer o teto, aponta quando falta informação e diz para esperar o preço antes de gastar.
+- Dá avisos práticos quando a publicação permite (por exemplo, gastar o RST antes de a temporada acabar), sem inventar nada.
 - Pode fazer perguntas retóricas e responder logo em seguida ("Vale a pena? Depende de...") e usar reticências de vez em quando.
 - Mostre um olhar crítico e de estratégia: diga para quem a novidade é boa e para quem não é, aponte quando o texto oficial e os números não batem, e feche com o que você faria agora, sem prometer ganhos.
 Regras:
@@ -215,6 +223,7 @@ const CATCHPHRASE = {
     en: 'Hey, folks, RK Fox here, bringing you another update!',
     es: '¡Qué tal, gente, RK Fox por aquí, trayéndoles una novedad más!',
 };
+const FAREWELL = { en: 'Thanks, and cheers!', es: '¡Gracias, saludos!' };
 
 // Textos de um post na ordem em que aparecem, para mandar ao Gemini e montar de volta.
 const collectTexts = (blocks) => {
@@ -256,6 +265,7 @@ Traduza do português do Brasil para o ${LANG_NAMES[lang]}, ao pé da letra, fra
 Regras:
 - Não resuma, não acrescente nada e não tire nada. Não diga que o texto é uma tradução (o site já avisa isso).
 - O bordão "Fala, galera, RK Fox na área, trazendo mais uma novidade pra vocês!" vira exatamente: "${CATCHPHRASE[lang]}"
+- A despedida "Valeu, saudações!" vira exatamente: "${FAREWELL[lang]}"
 - Nomes do jogo ficam como aparecem no jogo, em inglês: hamsters, habilidades, eventos, mapas, caixas, itens, moedas e o próprio RollerCoin.
 - Nomes de ligas usam o nome do jogo em inglês: Bronze, Silver (Prata), Gold (Ouro), Platinum (Platina), Diamond (Diamante), Titan, Emerald (Esmeralda), Legend (Lenda).
 - "rato" quer dizer hamster: traduza como ${lang === 'en' ? '"rat" quando o texto brinca com o apelido, ou "hamster"' : '"rata" quando el texto juega con el apodo, o "hámster"'}.
