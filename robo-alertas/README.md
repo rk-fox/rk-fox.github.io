@@ -28,7 +28,7 @@ Se o endereço do Worker for outro, troque `ENDERECO` em `wrangler.jsonc`, senã
 | Freon | `freon` | queda de 160 pontos ou mais no bônus, em % do poder dos miners (`FREON_MINIMO_PCT`) |
 | Temporário | `temp` | queda maior que o poder dos miners (`TEMPORARIO_X_MINERS`) |
 
-- Lê cada perfil a cada 5 minutos (`INTERVALO_MIN`). Subida ou valor igual só é guardado.
+- Das 5h às 23h, lê cada perfil a cada 5 minutos (`INTERVALO_MIN`). Das 23h às 5h, a cada 30 (`INTERVALO_NOITE_MIN`), e às 5h todos voltam aos 5. Vale o horário de Brasília para todo mundo. Subida ou valor igual só é guardado.
 - Antes de avisar, lê de novo depois de 10 segundos. Leitura com erro não conta como queda.
 - Trocar de miner não gera aviso: o Freon e o temporário são comparados também em relação ao poder dos miners.
 - Se o jogo não responder, o robô espaça as tentativas até 15 minutos.

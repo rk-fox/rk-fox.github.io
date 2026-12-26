@@ -1,12 +1,12 @@
 // Robô de alertas de poder do RollerCoin.
 // Cada jogador se cadastra conversando com o bot no Telegram; o robô lê o poder público do
-// perfil a cada 5 minutos e manda uma mensagem quando cai o poder dos hamsters, do Freon ou
+// perfil a cada 5 minutos (30 de madrugada) e manda uma mensagem quando cai o poder dos hamsters, do Freon ou
 // o temporário. Subida ou valor igual só é guardado.
 //
 // Roda na Cloudflare (Workers + um Durable Object, que é onde fica a lista de jogadores).
 // Como ligar: README.md desta pasta.
 import { DurableObject } from 'cloudflare:workers';
-import { INTERVALO_MIN, PAUSA_MAX_MIN, POR_RODADA, MAX_JOGADORES, PODERES, lerPoder, guardar, queda, quedas, limparNick } from './regras.js';
+import { INTERVALO_MIN, INTERVALO_NOITE_MIN, DIA_COMECA, DIA_TERMINA, proximaLeitura, PAUSA_MAX_MIN, POR_RODADA, MAX_JOGADORES, PODERES, lerPoder, guardar, queda, quedas, limparNick } from './regras.js';
 import { texto, poder, idiomaDe, comandos } from './textos.js';
 
 const MIN = 60000;
@@ -61,9 +61,16 @@ export class Central extends DurableObject {
         this.sql.exec(`CREATE TABLE IF NOT EXISTS jogadores (
             chat INTEGER PRIMARY KEY, nick TEXT NOT NULL, avatar TEXT NOT NULL, idioma TEXT NOT NULL,
             poder TEXT NOT NULL, lido_em INTEGER NOT NULL, proxima INTEGER NOT NULL)`);
-        // Quem já estava cadastrado passa a seguir o intervalo atual, se ele tiver diminuído.
-        this.sql.exec('UPDATE jogadores SET proxima = lido_em + ?1 WHERE proxima > lido_em + ?1', INTERVALO_MIN * MIN);
         this.sql.exec('CREATE TABLE IF NOT EXISTS config (chave TEXT PRIMARY KEY, valor TEXT NOT NULL)');
+        // Se o ritmo de leitura mudou, quem já estava cadastrado passa a seguir o novo. Só na mudança:
+        // a Cloudflare recria este objeto a qualquer hora, e isso não pode encurtar a espera da madrugada.
+        const ritmo = [INTERVALO_MIN, INTERVALO_NOITE_MIN, DIA_COMECA, DIA_TERMINA].join('/');
+        if (this.config('ritmo') !== ritmo) {
+            for (const j of this.sql.exec('SELECT chat, lido_em FROM jogadores').toArray()) {
+                this.sql.exec('UPDATE jogadores SET proxima = ? WHERE chat = ?', proximaLeitura(j.lido_em), j.chat);
+            }
+            this.gravarConfig('ritmo', ritmo);
+        }
         this.via = 'direto'; // caminho até o jogo que funcionou por último: 'direto' ou 'proxy'
         this.rodando = false;
         this.pedidos = new Map(); // chat -> hora do último pedido de cadastro
@@ -239,7 +246,7 @@ export class Central extends DurableObject {
         const lido = Date.now();
         this.sql.exec(
             'INSERT OR REPLACE INTO jogadores (chat, nick, avatar, idioma, poder, lido_em, proxima) VALUES (?, ?, ?, ?, ?, ?, ?)',
-            chat, nick, avatar, idioma, JSON.stringify(guardado), lido, lido + INTERVALO_MIN * MIN
+            chat, nick, avatar, idioma, JSON.stringify(guardado), lido, proximaLeitura(lido)
         );
         await this.enviar(chat, texto(idioma, 'ligado', ...this.resumo(this.jogador(chat))));
     }
@@ -294,7 +301,7 @@ export class Central extends DurableObject {
         const suspeitos = [];
         for (const { j, leitura } of lidos) {
             // Leitura que falhou não é queda: mantém o que estava guardado e tenta na próxima vez.
-            if (!leitura) this.adiar(j, INTERVALO_MIN);
+            if (!leitura) this.adiar(j);
             else if (quedas(JSON.parse(j.poder), leitura).length) suspeitos.push(j);
             else this.salvar(j, leitura, []);
         }
@@ -326,8 +333,11 @@ export class Central extends DurableObject {
         }
     }
 
+    // Sem minutos, espera o intervalo normal da hora.
     adiar(j, minutos) {
-        this.sql.exec('UPDATE jogadores SET proxima = ? WHERE chat = ? AND avatar = ?', Date.now() + minutos * MIN, j.chat, j.avatar);
+        const agora = Date.now();
+        const quando = minutos === undefined ? proximaLeitura(agora) : agora + minutos * MIN;
+        this.sql.exec('UPDATE jogadores SET proxima = ? WHERE chat = ? AND avatar = ?', quando, j.chat, j.avatar);
     }
 
     // Guarda a leitura nova. O poder cujo aviso não saiu continua com o valor antigo,
@@ -338,7 +348,7 @@ export class Central extends DurableObject {
         const agora = Date.now();
         this.sql.exec(
             'UPDATE jogadores SET poder = ?, lido_em = ?, proxima = ? WHERE chat = ? AND avatar = ?',
-            JSON.stringify(guardado), agora, agora + (naoEnviados.length ? 1 : INTERVALO_MIN) * MIN, j.chat, j.avatar
+            JSON.stringify(guardado), agora, naoEnviados.length ? agora + MIN : proximaLeitura(agora), j.chat, j.avatar
         );
     }
 }

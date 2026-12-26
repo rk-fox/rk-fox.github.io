@@ -222,21 +222,52 @@ test('fase de testes: entram 10 pessoas, a 11ª não; saindo uma, abre a vaga', 
     assert.match(m.enviadas.at(-1)[1], /vagas acabaram/);
     assert.equal(c.info().vagas, false);
     await inscrever(c, m, 3, 'Todos'); // quem já está dentro pode refazer o cadastro
-    assert.match(m.enviadas.at(-1)[1], /Alerta ligado para Todos[\s\S]*a cada 5 minutos/);
+    assert.match(m.enviadas.at(-1)[1], /Alerta ligado para Todos[\s\S]*a cada 5 minutos, ou a cada 30 de madrugada/);
     await c.mensagem(1, '/parar', 'pt');
     await inscrever(c, m, 11, 'Todos');
     assert.match(m.enviadas.at(-1)[1], /Alerta ligado/);
     assert.equal(c.total(), 10);
 });
 
-test('quem se cadastrou nos 15 minutos continua e passa para 5', async () => {
+test('quem se cadastrou no ritmo antigo continua e passa para o novo', async () => {
     const { c, m, env } = await montar();
     await inscrever(c, m, 1, 'RKFox');
     c.sql.exec('UPDATE jogadores SET proxima = lido_em + ?', 15 * MIN);
+    c.gravarConfig('ritmo', '15');
     new Central(c.ctx, env); // a Cloudflare recria o objeto a cada publicação
     assert.equal(c.total(), 1);
     m.jogo.RKFox = { ...base, freon: 0 };
     assert.equal((await m.passar(5)).length, 1);
+});
+
+test('um dia inteiro: 5 minutos de dia, 30 de madrugada, mesmo com o objeto recriado', async () => {
+    const { c, m, env } = await montar();
+    mock.timers.setTime(Date.parse('2026-12-27T01:50:00Z')); // 22h50 em Brasília
+    await inscrever(c, m, 1, 'RKFox');
+    let robo = c;
+    const lidas = [];
+    for (let i = 0; i < 24 * 60; i++) {
+        mock.timers.tick(MIN);
+        if (i % 7 === 0) robo = new Central(c.ctx, env); // a Cloudflare pode recriar a qualquer hora
+        m.leituras = 0;
+        await robo.rodada();
+        if (m.leituras) lidas.push(new Date(Date.now() - 3 * 60 * MIN).toISOString().slice(11, 16));
+    }
+    const noite = lidas.filter((h) => h >= '23:10' || h < '05:00');
+    assert.ok(noite.length >= 11 && noite.length <= 13, noite.join(' '));
+    assert.ok(lidas.some((h) => h >= '05:00' && h <= '05:01'), 'ninguém leu às 5h');
+    const manha = lidas.filter((h) => h >= '05:00' && h < '06:00');
+    assert.ok(manha.length >= 11, manha.join(' '));
+    // Queda de madrugada também avisa.
+    mock.timers.setTime(Date.parse('2026-12-28T05:00:00Z'));
+    await robo.rodada();
+    m.jogo.RKFox = { ...base, hamster_expedition_bonus_percent: 0 };
+    m.enviadas.length = 0;
+    for (let i = 0; i < 31; i++) { mock.timers.tick(MIN); await robo.rodada(); }
+    assert.equal(m.enviadas.length, 1);
+    await robo.mensagem(1, '/ajuda', 'pt');
+    assert.match(m.enviadas.at(-1)[1], /das 5h às 23h, leio o seu poder a cada 5 minutos\. Das 23h às 5h, a cada 30/);
+    mock.timers.setTime(Date.parse('2026-12-28T12:00:00Z'));
 });
 
 test('no teto do plano: 100 jogadores lidos em 5 minutos', async () => {
