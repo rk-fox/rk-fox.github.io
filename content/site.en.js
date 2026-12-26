@@ -40,6 +40,7 @@ export const home = {
                 'Room Planner: lists the miners that weigh the least in your total power and simulates replacements.',
                 'Farm Calculator: estimates how much you receive per block, per day and per month in each coin of your league.',
                 'Burn Planner: adds up the points each miner is worth in a burn event.',
+                'Power Alerts: tells you on Telegram when your hamster, Freon or temporary power drops.',
                 'Community Ranking: tracks the power growth of community members month by month.',
                 'Hamster Showcase: every expedition hamster with stats, explained skills and sets.',
             ],
@@ -335,6 +336,47 @@ export const tools = [
         ],
     },
     {
+        path: '/alertas',
+        name: 'Power Alerts',
+        title: 'RollerCoin power alerts on Telegram: hamsters, Freon and temporary | RK FOX',
+        description:
+            'Get a Telegram message when your hamster, Freon or temporary power drops in RollerCoin. Free, no password.',
+        heading: 'RollerCoin Power Alerts',
+        guideHeading: 'How the alerts work',
+        blocks: [
+            { type: 'p', text: 'The bot reads the public power of your profile every 15 minutes and stores the value. If a reading comes out lower, you get a Telegram message saying which of the three dropped. When the power rises or stays the same, it doesn\'t write.' },
+            { type: 'h2', text: 'What each alert means' },
+            {
+                type: 'ul',
+                items: [
+                    'Hamsters: the bonus from hamsters on expedition dropped. One of them died or finished. Close the expedition in the game so its rest starts, and send another one.',
+                    'Freon: the Freon power dropped. It is time to redo the rotation. The Freon hamster comes back and starts resting by itself.',
+                    'Temporary: the temporary power of a hamster with Remote Power dropped, because it died or came back from its expedition. The alert only goes out if the drop is larger than the power of your miners, so the end of the power from a mini-game does not set it off.',
+                ],
+            },
+            { type: 'h2', text: 'How to turn it on' },
+            {
+                type: 'ol',
+                items: [
+                    'Type your profile name in the field above, with upper and lower case exactly as in the game, and tap the button.',
+                    'In Telegram, tap Start. The bot answers with your three current values.',
+                    'Done. To see the stored values, send /status. To change the profile, send /profile and the name.',
+                ],
+            },
+            {
+                type: 'faq',
+                items: [
+                    { q: 'How soon does the alert arrive?', a: 'Within 15 minutes of the drop, plus a few seconds for the bot to read again and confirm.' },
+                    { q: 'Does the bot know if the hamster died or finished?', a: 'No. The power drops the same way in both cases. Open the game to check.' },
+                    { q: 'Do I have to give my password?', a: 'No. The bot only reads the public data of the profile. Never give your game password to anyone.' },
+                    { q: 'How do I stop?', a: 'Send /stop to the bot. It turns the alert off and erases your data right away.' },
+                    { q: 'How many people fit?', a: 'Up to 300. The limit keeps the tool free and doesn\'t overload the game\'s server.' },
+                ],
+            },
+            { type: 'p', text: AVISO_INDEPENDENTE },
+        ],
+    },
+    {
         path: '/ranking',
         name: 'Community Ranking',
         title: 'RK FOX Community Ranking on RollerCoin | RK FOX',
@@ -445,6 +487,7 @@ export const pages = [
                     'RollerCoin profile name or link: used to fetch the public data of the profile (power, bonus, room and league). The query goes through an RK FOX intermediate server, which only forwards the request to RollerCoin.',
                     'Inventory text pasted into the tools: processed in your own browser and not sent to RK FOX.',
                     'Request to join the Ranking: the nick and the avatar link you fill in are saved in an RK FOX spreadsheet to build the ranking.',
+                    'Power Alerts: if you turn the alerts on, the bot stores the number of your Telegram chat, the name and public identifier of your profile, the language and the last reading of your power. This is used only to send the alerts. Send /stop to the bot to erase everything right away.',
                 ],
             },
             { type: 'p', text: 'The site has no registration, does not ask for a password and does not collect payment data.' },
@@ -478,6 +521,7 @@ export const pages = [
                     'Google (Sheets, Apps Script, Fonts and AdSense): miners spreadsheet, visit counter, ranking, site fonts and ads.',
                     'CoinGecko: coin prices, queried by RK FOX itself twice a day, with no visitor data.',
                     'Coinzilla, Bitmedia and A-ADS: cryptocurrency ads, when active.',
+                    'Telegram and Cloudflare (optional): if you turn on Power Alerts, the messages go through Telegram and the alert data is kept on Cloudflare\'s servers.',
                     'GitHub Pages and content delivery networks (CDN): hosting and site libraries.',
                 ],
             },

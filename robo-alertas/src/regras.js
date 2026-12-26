@@ -1,0 +1,68 @@
+// Regras do alerta: o que é uma leitura válida e o que conta como queda.
+// Sem rede e sem banco, para poder testar sozinho (test/regras.test.js).
+
+export const INTERVALO_MIN = 15; // de quantos em quantos minutos cada perfil é lido
+export const POR_RODADA = 20; // perfis lidos por minuto, no máximo
+export const MAX_JOGADORES = INTERVALO_MIN * POR_RODADA; // 300: acima disso a leitura atrasaria
+
+// O Freon só avisa se cair mais que 1% dele mesmo (ignora arredondamento).
+export const FREON_MINIMO = 0.01;
+// O temporário só avisa se a queda for maior que o poder dos miners do jogador × este número.
+// Hamster com Remote Power dá de 3 a 7 vezes o poder dos miners; joguinho dá bem menos.
+export const TEMPORARIO_X_MINERS = 1;
+
+const numero = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null);
+
+// Resposta de user-power-data -> { miners, hamsters, freon, temporario }, tudo em GH/s,
+// menos hamsters, que é o bônus em centésimos de % (105800 = 1.058%).
+// O bônus dos hamsters é lido em %, e não em GH/s, porque em GH/s ele também muda quando a
+// pessoa troca de miner. Leitura sem sentido devolve null; campo que faltar fica null.
+export const lerPoder = (json) => {
+    const d = json?.data;
+    const miners = numero(d?.miners);
+    if (!miners) return null;
+    const p = {
+        miners,
+        hamsters: numero(d.hamster_expedition_bonus_percent),
+        freon: numero(d.freon),
+        temporario: numero(d.temp),
+    };
+    return p.hamsters === null && p.freon === null && p.temporario === null ? null : p;
+};
+
+export const PODERES = ['hamsters', 'freon', 'temporario'];
+
+// Valor guardado de um poder: { v: valor, m: miners naquela hora }.
+export const guardar = (leitura, poder) => ({ v: leitura[poder], m: leitura.miners });
+
+// Freon e temporário acompanham o poder dos miners. Para uma troca de miner não parecer queda,
+// ela só conta se o poder caiu em GH/s E também em relação aos miners; vale a menor das duas.
+const quedaReal = (antes, agora, miners) => Math.min(antes.v - agora, (antes.v / antes.m - agora / miners) * miners);
+
+// Compara o valor guardado com a leitura nova. Devolve quanto caiu, em GH/s, ou 0 se não é caso de aviso.
+export const queda = (poder, antes, leitura) => {
+    const agora = leitura[poder];
+    if (!antes || agora === null) return 0;
+    if (poder === 'hamsters') return agora < antes.v ? ((antes.v - agora) / 10000) * leitura.miners : 0;
+    const caiu = quedaReal(antes, agora, leitura.miners);
+    const minimo = poder === 'freon' ? antes.v * FREON_MINIMO : leitura.miners * TEMPORARIO_X_MINERS;
+    return caiu > minimo ? caiu : 0;
+};
+
+export const quedas = (guardado, leitura) => PODERES.filter((p) => queda(p, guardado[p], leitura) > 0);
+
+// "https://rollercoin.com/p/Fulano", "rollercoin.com/p/Fulano/" ou "Fulano" -> "Fulano".
+export const limparNick = (texto) => {
+    let s = String(texto || '').trim();
+    const m = /rollercoin\.com\/(?:[a-z]{2}\/)?p\/([^/?#\s]+)/i.exec(s);
+    if (m) {
+        s = m[1];
+        try {
+            s = decodeURIComponent(s);
+        } catch {
+            /* fica como veio */
+        }
+    }
+    s = s.replace(/^@/, '').trim();
+    return s && s.length <= 48 && !/[\u0000-\u001f/?#\\]/.test(s) ? s : null;
+};

@@ -57,6 +57,7 @@ export const home = {
                 'Planejador de Salas: lista os mineradores que menos pesam no seu poder total e simula substituições.',
                 'Calculadora de Farm: estima quanto você recebe por bloco, por dia e por mês em cada moeda da sua liga.',
                 'Planejador de Queima: soma os pontos que cada minerador vale num evento de queima.',
+                'Alertas de Poder: avisa no Telegram quando cai o poder dos seus hamsters, do Freon ou o temporário.',
                 'Ranking da Comunidade: acompanha a evolução de poder dos membros da comunidade mês a mês.',
                 'Vitrine de Hamsters: todos os hamsters de expedição com atributos, habilidades explicadas e sets.',
             ],
@@ -352,6 +353,47 @@ export const tools = [
         ],
     },
     {
+        path: '/alertas',
+        name: 'Alertas de Poder',
+        title: 'Alertas de poder do RollerCoin no Telegram: hamsters, Freon e temporário | RK FOX',
+        description:
+            'Receba uma mensagem no Telegram quando cair o poder dos seus hamsters, do Freon ou temporário no RollerCoin. Grátis e sem senha.',
+        heading: 'Alertas de Poder do RollerCoin',
+        guideHeading: 'Como funcionam os alertas',
+        blocks: [
+            { type: 'p', text: 'O robô lê o poder público do seu perfil a cada 15 minutos e guarda o valor. Se numa leitura o poder estiver menor, você recebe uma mensagem no Telegram dizendo qual dos três caiu. Quando sobe ou fica igual, ele não escreve.' },
+            { type: 'h2', text: 'O que cada aviso quer dizer' },
+            {
+                type: 'ul',
+                items: [
+                    'Hamsters: caiu o bônus dos hamsters em expedição. Um deles morreu ou concluiu. Finalize a expedição no jogo para o descanso começar e mande outro no lugar.',
+                    'Freon: caiu o poder do Freon. É hora de refazer a rotação. O hamster do Freon volta e começa a descansar sozinho.',
+                    'Temporário: caiu o poder temporário de um hamster com Remote Power, porque ele morreu ou voltou da expedição. O aviso só sai se a queda for maior que o poder dos seus miners, para o fim do poder de um joguinho não virar alerta.',
+                ],
+            },
+            { type: 'h2', text: 'Como ligar' },
+            {
+                type: 'ol',
+                items: [
+                    'Escreva o nome do seu perfil no campo acima, com maiúsculas e minúsculas iguais às do jogo, e toque no botão.',
+                    'No Telegram, toque em Iniciar. O robô responde com os três valores de agora.',
+                    'Pronto. Para ver os valores guardados, mande /status. Para trocar de perfil, mande /perfil e o nome.',
+                ],
+            },
+            {
+                type: 'faq',
+                items: [
+                    { q: 'Em quanto tempo o aviso chega?', a: 'Em até 15 minutos depois da queda, mais alguns segundos para o robô ler de novo e confirmar.' },
+                    { q: 'O robô sabe se o hamster morreu ou concluiu?', a: 'Não. Nos dois casos o poder cai do mesmo jeito. Abra o jogo para conferir.' },
+                    { q: 'Preciso dar a minha senha?', a: 'Não. O robô só lê os dados públicos do perfil. Nunca passe a senha do jogo a ninguém.' },
+                    { q: 'Como paro?', a: 'Mande /parar ao robô. Ele desliga o alerta e apaga os seus dados na hora.' },
+                    { q: 'Quantas pessoas cabem?', a: 'Até 300. O limite mantém a ferramenta gratuita e não sobrecarrega o servidor do jogo.' },
+                ],
+            },
+            { type: 'p', text: AVISO_INDEPENDENTE },
+        ],
+    },
+    {
         path: '/ranking',
         name: 'Ranking da Comunidade',
         title: 'Ranking da Comunidade RK FOX no RollerCoin | RK FOX',
@@ -467,6 +509,7 @@ export const pages = [
                     'Nome ou link do perfil do RollerCoin: usado para buscar os dados públicos do perfil (poder, bônus, sala e liga). A consulta passa por um servidor intermediário do RK FOX, que só repassa o pedido ao RollerCoin.',
                     'Texto do inventário colado nas ferramentas: processado no seu próprio navegador e não enviado ao RK FOX.',
                     'Pedido de inclusão no Ranking: o nick e o link do avatar que você preenche são gravados numa planilha do RK FOX para montar o ranking.',
+                    'Alertas de Poder: se você ligar os alertas, o robô guarda o número da sua conversa no Telegram, o nome e o identificador público do seu perfil, o idioma e a última leitura do seu poder. Serve só para mandar os avisos. Mande /parar ao robô para apagar tudo na hora.',
                 ],
             },
             {
@@ -503,6 +546,7 @@ export const pages = [
                     'Google (Sheets, Apps Script, Fonts e AdSense): planilha de mineradores, contador de acessos, ranking, fontes do site e anúncios.',
                     'CoinGecko: preços das moedas, consultados pelo próprio RK FOX duas vezes por dia, sem dados de visitantes.',
                     'Coinzilla, Bitmedia e A-ADS: anúncios do setor de criptomoedas, quando ativos.',
+                    'Telegram e Cloudflare (opcional): se você ligar os Alertas de Poder, as mensagens passam pelo Telegram, e os dados do alerta ficam nos servidores da Cloudflare.',
                     'GitHub Pages e redes de distribuição de conteúdo (CDN): hospedagem e bibliotecas do site.',
                 ],
             },

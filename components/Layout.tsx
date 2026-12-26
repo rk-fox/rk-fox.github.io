@@ -117,6 +117,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
                     <nav className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm font-medium text-slate-500 dark:text-slate-400">
                         <Link to="/guias" className="hover:text-blue-500">{t('Guias')}</Link>
                         <Link to="/hamsters" className="hover:text-blue-500">Hamsters</Link>
+                        <Link to="/alertas" className="hover:text-blue-500">{t('Alertas')}</Link>
                         <Link to="/sobre" className="hover:text-blue-500">{t('Sobre')}</Link>
                         <Link to="/contato" className="hover:text-blue-500">{t('Contato')}</Link>
                         <Link to="/privacidade" className="hover:text-blue-500">{t('Política de Privacidade')}</Link>

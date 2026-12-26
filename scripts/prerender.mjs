@@ -64,7 +64,7 @@ const buildPages = (lang) => {
             })
             .join('\n');
 
-    const nav = `<nav><a href="${L('/')}">${esc(tr('Início'))}</a> · <a href="${L('/guias')}">${esc(tr('Guias'))}</a> · <a href="${L('/hamsters')}">Hamsters</a> · <a href="${L('/sobre')}">${esc(tr('Sobre'))}</a> · <a href="${L('/contato')}">${esc(tr('Contato'))}</a> · <a href="${L('/privacidade')}">${esc(tr('Política de Privacidade'))}</a></nav>`;
+    const nav = `<nav><a href="${L('/')}">${esc(tr('Início'))}</a> · <a href="${L('/guias')}">${esc(tr('Guias'))}</a> · <a href="${L('/hamsters')}">Hamsters</a> · <a href="${L('/alertas')}">${esc(tr('Alertas'))}</a> · <a href="${L('/sobre')}">${esc(tr('Sobre'))}</a> · <a href="${L('/contato')}">${esc(tr('Contato'))}</a> · <a href="${L('/privacidade')}">${esc(tr('Política de Privacidade'))}</a></nav>`;
 
     const page = (opts) => {
         const route = L(opts.route);

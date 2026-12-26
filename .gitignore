@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Robô de alertas
+.wrangler
+.dev.vars

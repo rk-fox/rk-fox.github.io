@@ -10,6 +10,7 @@ import { BurnPlanner } from './pages/BurnPlanner';
 import { EventPass } from './pages/EventPass';
 import { Ranking } from './pages/Ranking';
 import { RoomOrganizer } from './pages/RoomOrganizer';
+import { PowerAlerts } from './pages/PowerAlerts';
 import { HamsterShowcase, HamsterDetail } from './pages/HamsterShowcase';
 import {
   ToolPage,
@@ -32,6 +33,7 @@ const ROUTES: { path: string; element: React.ReactNode }[] = [
   { path: '/burn', element: <ToolPage path="/burn"><BurnPlanner /></ToolPage> },
   { path: '/event', element: <EventPass /> },
   { path: '/ranking', element: <ToolPage path="/ranking"><Ranking /></ToolPage> },
+  { path: '/alertas', element: <ToolPage path="/alertas"><PowerAlerts /></ToolPage> },
   { path: '/organizer', element: <ToolPage path="/organizer"><RoomOrganizer /></ToolPage> },
   { path: '/room-organizer', element: <ToolPage path="/organizer"><RoomOrganizer /></ToolPage> },
   { path: '/hamsters', element: <HamsterShowcase /> },

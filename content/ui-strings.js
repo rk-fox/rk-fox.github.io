@@ -2,6 +2,15 @@
 // A chave é o texto em português exatamente como aparece no código, em t('...').
 // Texto sem tradução aqui aparece em português. Para conferir o que falta: node scripts/i18n-check.mjs
 export const UI = {
+    "Alertas": { en: "Alerts", es: "Alertas" },
+    "Alertas de Poder": { en: "Power Alerts", es: "Alertas de Poder" },
+    "Receba uma mensagem no Telegram quando cair o seu poder de hamsters, do Freon ou temporário.": { en: "Get a Telegram message when your hamster, Freon or temporary power drops.", es: "Recibe un mensaje en Telegram cuando baje tu poder de hámsters, del Freon o temporal." },
+    "Nome ou link do seu perfil no RollerCoin": { en: "Name or link of your RollerCoin profile", es: "Nombre o enlace de tu perfil de RollerCoin" },
+    "Ligar alertas no Telegram": { en: "Turn on alerts in Telegram", es: "Activar alertas en Telegram" },
+    "Verificando o robô...": { en: "Checking the bot...", es: "Comprobando el bot..." },
+    "Os alertas não estão no ar agora. Volte daqui a pouco.": { en: "The alerts are not running right now. Come back in a while.", es: "Las alertas no están funcionando ahora. Vuelve en un rato." },
+    "As vagas acabaram por enquanto. Volte outro dia.": { en: "All spots are taken for now. Come back another day.", es: "No quedan plazas por ahora. Vuelve otro día." },
+    "O Telegram abre na conversa com o robô. Toque em Iniciar para confirmar.": { en: "Telegram opens the chat with the bot. Tap Start to confirm.", es: "Telegram abre el chat con el bot. Toca Iniciar para confirmar." },
     "Fechar anúncio": { en: "Close ad", es: "Cerrar anuncio" },
     "Anúncio": { en: "Ad", es: "Anuncio" },
     "Tipos": { en: "Types", es: "Tipos" },

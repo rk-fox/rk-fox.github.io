@@ -1,0 +1,24 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "alerta-poder",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  // Sem esta opção, um Worker não consegue chamar outro da mesma conta pelo endereço
+  // workers.dev (erro 1042). O robô usa isso quando precisa ler o jogo pelo proxy do site.
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  "workers_dev": true,
+  "preview_urls": false,
+  // Acorda a cada minuto, mas cada perfil só é lido a cada 15 (INTERVALO_MIN em src/regras.js).
+  // Assim as leituras ficam espalhadas, em vez de irem todas de uma vez para o jogo.
+  "triggers": { "crons": ["* * * * *"] },
+  "durable_objects": { "bindings": [{ "name": "CENTRAL", "class_name": "Central" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Central"] }],
+  "vars": {
+    // Endereço público deste Worker. Se a sua conta usar outro subdomínio, troque aqui
+    // e em pages/PowerAlerts.tsx.
+    "ENDERECO": "https://alerta-poder.rk-foxx-159.workers.dev",
+    "PROXY": "https://summer-night-03c0.rk-foxx-159.workers.dev/?"
+  },
+  "observability": { "enabled": true }
+  // O token do bot NÃO fica aqui: ele é o segredo TELEGRAM_TOKEN, criado no painel da Cloudflare.
+}
