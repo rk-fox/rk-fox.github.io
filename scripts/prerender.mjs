@@ -115,7 +115,7 @@ const buildPages = (lang) => {
         page({ route: g.path, title: g.title, description: g.description, lastmod: g.date, body: `<h1>${esc(g.heading)}</h1>${blocksToHtml(g.blocks)}` });
     }
 
-    // Vitrine de hamsters: uma página com todos e uma página para cada hamster.
+    // Vitrine de hamsters: uma página com todos (indexada) e uma página para cada hamster (fora da busca).
     const glossario = Object.fromEntries(hamsterData.glossario.map((g) => [g.tipo, g.nome]));
     const setsDe = (slug) => hamsterData.sets.filter((s) => s.membros.includes(slug));
     const nomeDe = (slug) => hamsterData.hamsters.find((h) => h.slug === slug)?.nome || slug;
@@ -151,7 +151,9 @@ const buildPages = (lang) => {
         partes.push(`<h2>${esc(tr('Como conseguir'))}</h2><p>${esc(h.origem)}</p>`);
         if (h.aviso) partes.push(`<p>${esc(tr('Ainda não confirmado:'))} ${esc(h.aviso)}</p>`);
         partes.push(`<p><a href="${L('/hamsters')}">${esc(tr('Todos os hamsters'))}</a></p>`);
-        page({ route: meta.path, title: meta.title, description: meta.description, lastmod: hamsterData.atualizadoEm, body: partes.join('') });
+        // Páginas de cada hamster ficam fora da busca (noindex e fora do sitemap): são curtas e
+        // parecidas entre si, o que pesa na avaliação do AdSense. A vitrine continua indexada.
+        page({ route: meta.path, title: meta.title, description: meta.description, lastmod: hamsterData.atualizadoEm, body: partes.join(''), noindex: true });
     }
 
     // Novidades: só entram no sitemap quando houver publicações.
