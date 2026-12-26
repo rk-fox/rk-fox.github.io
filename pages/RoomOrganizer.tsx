@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { t, getLang, locale, decSep } from '../components/i18n';
 import {
     SheetMinerTier,
     SheetMinerData,
@@ -7,6 +8,7 @@ import {
     findSheetMiner,
     isSellableStatus
 } from '../utils/sheetDatabase';
+import { SheetStatusNotice } from '../components/SheetStatusNotice';
 
 export type { SheetMinerTier, SheetMinerData };
 import {
@@ -43,7 +45,7 @@ import {
     Wand2
 } from 'lucide-react';
 // @ts-ignore - tetos das ligas compartilhados com o guia de ligas
-import { leagueCapTiers } from '../content/ligas.js';
+import { leagueCapTiers, leagueNameIn, LEAGUES } from '../content/ligas.js';
 
 export interface OrganizerMiner {
     id: string; // ID único da instância
@@ -91,6 +93,7 @@ export interface LeagueCapTier {
     name: string;
     numeral: string;
     value: string;
+    display: string;
     unit: 'PH' | 'EH' | 'ZH';
     tooltip: string;
 }
@@ -171,6 +174,16 @@ export const LEAGUE_CAP_PRESETS: LeagueCapPreset[] = [
     }
 ];
 
+// Nome da liga e valores dos tetos no idioma da página.
+const localizedPreset = (p: LeagueCapPreset): LeagueCapPreset => {
+    const league = LEAGUES.find((l: any) => l.id === p.id);
+    return {
+        ...p,
+        leagueName: league ? leagueNameIn(league, getLang()) : p.leagueName,
+        tiers: leagueCapTiers(p.id, getLang()) as LeagueCapTier[]
+    };
+};
+
 export const resolveLeagueCap = (leagueInput: any): { value: string; unit: 'GH' | 'TH' | 'PH' | 'EH' | 'ZH'; tierName: string } | null => {
     if (!leagueInput) return null;
     let raw = '';
@@ -201,7 +214,8 @@ export const resolveLeagueCap = (leagueInput: any): { value: string; unit: 'GH' 
 
     if (!leaguePresetId) return null;
 
-    const preset = LEAGUE_CAP_PRESETS.find(p => p.id === leaguePresetId);
+    const basePreset = LEAGUE_CAP_PRESETS.find(p => p.id === leaguePresetId);
+    const preset = basePreset ? localizedPreset(basePreset) : undefined;
     if (!preset || !preset.tiers || preset.tiers.length === 0) return null;
 
     let tierIndex = 0; // 0 = I, 1 = II, 2 = III
@@ -217,7 +231,7 @@ export const resolveLeagueCap = (leagueInput: any): { value: string; unit: 'GH' 
 
     const tier = preset.tiers[tierIndex] || preset.tiers[0];
     return {
-        value: tier.value,
+        value: tier.display,
         unit: tier.unit,
         tierName: `${preset.leagueName} ${tier.numeral}`
     };
@@ -226,8 +240,9 @@ export const resolveLeagueCap = (leagueInput: any): { value: string; unit: 'GH' 
 // ============================================================================
 // OTIMIZADOR DE SALA (Força e Auto Real) com teto rígido de poder real
 //  - 'power'     : maximiza o PODER BRUTO com poderReal <= teto (sem teto: máximo bruto por células)
+//                  Com teto, devolve também a cota superior, que prova o quanto falta para o máximo.
 //  - 'real_power': maximiza o PODER REAL (teto opcional)
-// Regras do jogo: o bônus de uma máquina só conta 1x por (nome + nível).
+// Regras do jogo: o bônus de uma máquina só conta 1x (mesmo nome, poder, bônus e tamanho).
 // Cópias repetidas e máquinas com 0% de bônus só somam poder bruto.
 // ============================================================================
 export interface OptimizerItem {
@@ -243,6 +258,7 @@ export interface OptimizerResult {
     bruto: number;
     bonus: number;
     real: number;
+    upper?: number;     // cota superior do poder bruto (só no modo 'power' com teto): nenhuma sala passa disso
 }
 
 export async function optimizeRoomSelection<T extends OptimizerItem>(
@@ -283,7 +299,7 @@ export async function optimizeRoomSelection<T extends OptimizerItem>(
         }
     };
 
-    const evalC = (c: number[]) => {
+    const evalC = (c: ArrayLike<number>) => {
         let P = 0, B = setBonus, cells = 0;
         for (let i = 0; i < n; i++) {
             if (!c[i]) continue;
@@ -419,10 +435,215 @@ export async function optimizeRoomSelection<T extends OptimizerItem>(
     }
     if (top.length === 0) top.push(new Array(n).fill(0));
 
+    // 2c) PODER BRUTO COM TETO: busca por tipo inteiro (pacote com todas as cópias) e cota superior.
+    //     Aqui o bônus é CUSTO: cada 1% a mais reduz o bruto permitido (bruto <= teto / (1 + bônus)).
+    //     Como só a 1ª cópia paga o bônus, a decisão certa é por tipo ("entra com todas as cópias ou
+    //     fica fora"), e não cópia a cópia.
+    //     a) relaxação lagrangiana: preço λ por 1% de bônus e μ por célula => cota superior do bruto;
+    //     b) ramificação e poda: só testa os desvios da relaxação que ainda poderiam bater o recorde.
+    const solveCapped = async (starts: number[][]): Promise<{ c: number[]; upper: number }> => {
+        const maxCopies = types.map(t => Math.min(t.items.length, Math.floor(capacity / t.size)));
+        const paying: number[] = []; // tipos com bônus (os de 0% entram de graça se houver célula)
+        for (let i = 0; i < n; i++) if (types[i].bonus > 0) paying.push(i);
+        const byDensity = types.map((_, i) => i).sort((a, b) => types[b].power / types[b].size - types[a].power / types[a].size);
+        const maxPowerAt = (B: number) => cap / (1 + (setBonus + B) / 100);     // bruto permitido com bônus B
+        const maxBonusAt = (P: number) => 100 * (cap / P - 1) - setBonus;       // bônus permitido com bruto P
+
+        // Enche a sala usando só os tipos permitidos, do mais denso ao menos denso, sem passar do teto
+        const fill = (use: Uint8Array): { c: Int32Array; P: number } => {
+            let B = 0;
+            for (const i of paying) if (use[i]) B += types[i].bonus;
+            const limit = maxPowerAt(B) * (1 - 1e-13);
+            const c = new Int32Array(n);
+            let P = 0, room = capacity;
+            for (const i of byDensity) {
+                if (room <= 0) break;
+                const t = types[i];
+                if (t.power <= 0 || (t.bonus > 0 && !use[i])) continue;
+                const k = Math.min(maxCopies[i], Math.floor(room / t.size), Math.floor((limit - P) / t.power));
+                if (k > 0) { c[i] = k; P += k * t.power; room -= k * t.size; }
+            }
+            return { c, P };
+        };
+
+        // Cota superior L(β, λ, μ): vale para qualquer sala com bônus <= β
+        const packageValue = (i: number, mu: number) => maxCopies[i] * Math.max(0, types[i].power - mu * types[i].size);
+        const boundAt = (beta: number, mu: number): { L: number; lambda: number } => {
+            let L = mu * capacity, left = beta, lambda = 0;
+            const list: { v: number; b: number }[] = [];
+            for (let i = 0; i < n; i++) {
+                const v = packageValue(i, mu);
+                if (v <= 0) continue;
+                if (types[i].bonus > 0) list.push({ v, b: types[i].bonus }); else L += v;
+            }
+            list.sort((x, y) => y.v / y.b - x.v / x.b);
+            for (const x of list) {
+                if (x.b <= left) { L += x.v; left -= x.b; }
+                else { lambda = x.v / x.b; L += lambda * left; break; }
+            }
+            return { L, lambda };
+        };
+        const maxDensity = byDensity.length ? types[byDensity[0]].power / types[byDensity[0]].size : 0;
+        const tightest = (beta: number): { L: number; lambda: number; mu: number } => {
+            let lo = 0, hi = maxDensity;
+            for (let k = 0; k < 45; k++) {
+                const a = lo + (hi - lo) / 3, b = hi - (hi - lo) / 3;
+                if (boundAt(beta, a).L <= boundAt(beta, b).L) hi = b; else lo = a;
+            }
+            const mu = (lo + hi) / 2, atMu = boundAt(beta, mu), atZero = boundAt(beta, 0);
+            return atZero.L <= atMu.L ? { ...atZero, mu: 0 } : { ...atMu, mu };
+        };
+
+        // O melhor bruto possível está onde a cota (cresce com o bônus) cruza o teto (cai com o bônus)
+        const allBonus = paying.reduce((a, i) => a + types[i].bonus, 0);
+        let bLo = 0, bHi = allBonus;
+        for (let k = 0; k < 40; k++) {
+            const m = (bLo + bHi) / 2;
+            if (tightest(m).L <= maxPowerAt(m)) bLo = m; else bHi = m;
+            if ((k & 3) === 0) { report(5 + (10 * k) / 40); await tick(); }
+        }
+        const upper = Math.min(tightest(bHi).L, maxPowerAt(bLo));
+
+        let best = starts[0]?.slice() ?? new Array(n).fill(0), bestP = 0;
+        const consider = (c: ArrayLike<number>) => {
+            const e = evalC(c);
+            if (e.ok && e.P > bestP * (1 + 1e-13)) { best = Array.from(c); bestP = e.P; }
+        };
+        starts.forEach(consider);
+
+        // Partidas: a própria relaxação, para vários orçamentos de bônus ao redor do cruzamento
+        for (let k = -40; k <= 40; k++) {
+            const beta = Math.max(0, bLo * (1 + k / 200));
+            const { lambda, mu } = tightest(beta);
+            const use = new Uint8Array(n);
+            for (const i of paying) if (packageValue(i, mu) > lambda * types[i].bonus) use[i] = 1;
+            consider(fill(use).c);
+            await tick();
+        }
+        best = await improve(best, [15, 20]);
+        bestP = evalC(best).P;
+
+        const deadline = Date.now() + (opts.maxMs ?? 20000);
+        let seed = opts.seed ?? 123456789;
+        const rand = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+        // Ramificação e poda. Desviar da relaxação custa |r_i|, e bônus não usado custa λ por 1%.
+        // Se o custo somado passa da distância entre a cota e o recorde, nada abaixo pode ganhar.
+        const branch = async (maxNodes: number, from: number, to: number): Promise<boolean> => {
+            for (let round = 0; round < 12 && bestP < upper * (1 - 1e-9); round++) {
+                const beta = Math.min(allBonus, maxBonusAt(bestP));
+                const { L, lambda, mu } = tightest(beta);
+                const gap0 = L - bestP;
+                if (gap0 <= bestP * 1e-9) break;
+                const use = new Uint8Array(n);
+                let B0 = 0;
+                const core: { i: number; cost: number; dB: number }[] = [];
+                for (const i of paying) {
+                    const r = packageValue(i, mu) - lambda * types[i].bonus;
+                    if (r > 0) { use[i] = 1; B0 += types[i].bonus; }
+                    if (Math.abs(r) <= gap0 && packageValue(i, mu) >= bestP * 2e-4) core.push({ i, cost: Math.abs(r), dB: r > 0 ? -types[i].bonus : types[i].bonus });
+                }
+                core.sort((a, b) => b.cost - a.cost); // desvios caros primeiro: poda mais cedo
+                const m = core.length;
+                const canUp = new Float64Array(m + 1), canDown = new Float64Array(m + 1);
+                for (let k = m - 1; k >= 0; k--) {
+                    canUp[k] = canUp[k + 1] + Math.max(0, core[k].dB);
+                    canDown[k] = canDown[k + 1] + Math.min(0, core[k].dB);
+                }
+                const before = bestP;
+                let nodes = 0, stopped = false;
+                // pilha explícita: em cada nível, 0 = seguir a relaxação, 1 = desviar, 2 = voltar
+                const state = new Uint8Array(m + 1), pen = new Float64Array(m + 1), bon = new Float64Array(m + 1);
+                bon[0] = B0;
+                let d = 0;
+                const viable = (k: number) => {
+                    const slackLow = beta - (bon[k] + canUp[k]);                 // bônus que sobra no melhor caso
+                    if (bon[k] + canDown[k] > beta + 1e-9) return false;
+                    return pen[k] + lambda * Math.max(0, slackLow) < L - bestP * (1 + 1e-10);
+                };
+                if (viable(0)) while (d >= 0) {
+                    if ((++nodes & 16383) === 0) {
+                        report(from + (to - from) * Math.min(1, nodes / maxNodes));
+                        await tick();
+                        if (nodes > maxNodes || Date.now() > deadline) { stopped = true; break; }
+                    }
+                    if (d === m) {
+                        const f = fill(use);
+                        if (f.P > bestP * (1 + 1e-13)) consider(f.c);
+                        d--; continue;
+                    }
+                    const s = state[d];
+                    if (s === 2) { use[core[d].i] ^= 1; state[d] = 0; d--; continue; }
+                    state[d] = s + 1;
+                    if (s === 0) { pen[d + 1] = pen[d]; bon[d + 1] = bon[d]; }
+                    else { use[core[d].i] ^= 1; pen[d + 1] = pen[d] + core[d].cost; bon[d + 1] = bon[d] + core[d].dB; }
+                    if (viable(d + 1)) { d++; state[d] = 0; }
+                }
+                if (bestP > before * (1 + 1e-13)) { best = await improve(best); bestP = evalC(best).P; }
+                if (stopped) return false;
+                if (bestP <= before * (1 + 1e-13)) return true;
+            }
+            return true;
+        };
+        if (!(await branch(400_000, 20, 35))) {
+            // Busca local em cima do CONJUNTO de tipos: liga/desliga 1 ou 2 tipos por vez e enche de novo.
+            // Número fixo de chacoalhadas e semente fixa => mesmo resultado em qualquer computador.
+            const { lambda, mu } = tightest(bLo);
+            const cost = (i: number) => Math.abs(packageValue(i, mu) - lambda * types[i].bonus);
+            const ratio = (i: number) => Math.abs(Math.log(Math.max(1e-9, packageValue(i, mu)) / Math.max(1e-9, lambda * types[i].bonus)));
+            const heavy = paying.filter(i => packageValue(i, mu) >= bestP * 1e-3).sort((a, b) => ratio(a) - ratio(b)).slice(0, 45);
+            const light = paying.filter(i => !heavy.includes(i)).sort((a, b) => cost(a) - cost(b)).slice(0, 70 - heavy.length);
+            const near = [...heavy, ...light];
+            const climb = async (use: Uint8Array, start: number): Promise<number> => {
+                let P = start, better = near.length > 0;
+                while (better && Date.now() < deadline) {
+                    better = false;
+                    await tick();
+                    for (let x = 0; x < near.length; x++) {
+                        use[near[x]] ^= 1;
+                        let p = fill(use).P;
+                        if (p > P * (1 + 1e-13)) { P = p; better = true; continue; }
+                        let kept = false;
+                        for (let y = x + 1; y < near.length; y++) {
+                            use[near[y]] ^= 1;
+                            p = fill(use).P;
+                            if (p > P * (1 + 1e-13)) { P = p; better = true; kept = true; break; }
+                            use[near[y]] ^= 1;
+                        }
+                        if (!kept) use[near[x]] ^= 1;
+                    }
+                }
+                return P;
+            };
+            const cur = new Uint8Array(n);
+            for (const i of paying) if (best[i] > 0) cur[i] = 1;
+            let curP = await climb(cur, fill(cur).P);
+            consider(fill(cur).c);
+            const kicks = 12;
+            for (let k = 0; k < kicks && Date.now() < deadline && bestP < upper * (1 - 1e-6); k++) {
+                report(35 + (35 * k) / kicks);
+                const t = cur.slice();
+                for (let j = 0; j < 4 && near.length; j++) t[near[Math.floor(rand() * near.length)]] ^= 1;
+                const p = await climb(t, fill(t).P);
+                if (p >= curP) { cur.set(t); curP = p; consider(fill(cur).c); }
+            }
+
+            best = await improve(best, [70, 75]);
+            bestP = evalC(best).P;
+            await branch(2_000_000, 75, 97);
+        }
+        return { c: best, upper };
+    };
+
     report(5);
     await tick(true);
+    // Poder bruto com teto e mais de 40 tipos: usa a busca por tipo inteiro, que também devolve a cota
+    // superior. Se o resultado já encosta na cota, não há o que melhorar e o recozimento é dispensado.
+    const capped = kind === 'power' && cap !== Infinity && n > 40 ? await solveCapped(top) : null;
+    const cappedP = capped ? evalC(capped.c).P : 0;
+    const nearUpper = capped !== null && cappedP >= capped.upper * (1 - 5e-4);
     const improved: number[][] = [];
-    for (let t = 0; t < top.length; t++) {
+    if (nearUpper) improved.push(capped!.c);
+    else for (let t = 0; t < top.length; t++) {
         improved.push(await improve(top[t], [5 + (45 * t) / top.length, 5 + (45 * (t + 1)) / top.length]));
         report(5 + (45 * (t + 1)) / top.length);
     }
@@ -466,7 +687,7 @@ export async function optimizeRoomSelection<T extends OptimizerItem>(
     }
     if (curVal > win.e.value) { win.c = cur; win.e = evalC(cur); }
 
-    } else {
+    } else if (!nearUpper) {
     // 4) Recozimento simulado (simulated annealing): milhões de trocas baratas, com número FIXO de
     //    movimentos e semente fixa => o resultado se repete em qualquer computador.
     //    O tempo só entra como trava de segurança (se estourar, para e devolve o melhor até ali).
@@ -555,6 +776,8 @@ export async function optimizeRoomSelection<T extends OptimizerItem>(
         if (e.ok && e.value > polishedVal * (1 + 1e-12)) { polished = res; polishedVal = e.value; }
     }
     if (polishedVal > win.e.value) { win.c = polished; win.e = evalC(polished); }
+    // Longe da cota as duas buscas rodam e vale a melhor
+    if (capped && cappedP > win.e.value) { win.c = capped.c; win.e = evalC(capped.c); }
 
     }
 
@@ -564,7 +787,7 @@ export async function optimizeRoomSelection<T extends OptimizerItem>(
     // Cópias que já estão na sala têm prioridade para ficar (pool vem com a sala primeiro)
     const inRoom: number[] = [], leftover: number[] = [];
     types.forEach((t, i) => t.items.forEach((idx, k) => (k < win.c[i] ? inRoom : leftover).push(idx)));
-    return { inRoom, leftover, cells: win.e.cells, bruto: win.e.P, bonus: win.e.B, real: win.e.real };
+    return { inRoom, leftover, cells: win.e.cells, bruto: win.e.P, bonus: win.e.B, real: win.e.real, upper: capped?.upper };
 }
 
 // ============================================================================
@@ -605,7 +828,7 @@ export const RoomOrganizer: React.FC = () => {
     const [statusMessage, setStatusMessage] = useState<{ text: string; type: 'success' | 'error' | 'info' } | null>(null);
 
     // Base do Google Sheets para detecção de níveis oficiais e status de venda
-    const { sheetDb: sheetDatabase } = useSheetDatabase();
+    const { sheetDb: sheetDatabase, status: sheetStatus } = useSheetDatabase();
     const sheetDataRef = useRef<SheetMinerData[]>(sheetDatabase);
 
     useEffect(() => {
@@ -707,10 +930,10 @@ export const RoomOrganizer: React.FC = () => {
         const sign = ghs > 0 && showSign ? '+' : ghs < 0 ? '-' : '';
         const absVal = Math.abs(ghs);
         if (absVal === 0) return '0 GH/s';
-        if (absVal >= 1e9) return `${sign}${(absVal / 1e9).toFixed(3).replace('.', ',')} EH/s`;
-        if (absVal >= 1e6) return `${sign}${(absVal / 1e6).toFixed(3).replace('.', ',')} PH/s`;
-        if (absVal >= 1e3) return `${sign}${(absVal / 1e3).toFixed(3).replace('.', ',')} TH/s`;
-        return `${sign}${absVal.toFixed(3).replace('.', ',')} GH/s`;
+        if (absVal >= 1e9) return `${sign}${(absVal / 1e9).toFixed(3).replace('.', decSep())} EH/s`;
+        if (absVal >= 1e6) return `${sign}${(absVal / 1e6).toFixed(3).replace('.', decSep())} PH/s`;
+        if (absVal >= 1e3) return `${sign}${(absVal / 1e3).toFixed(3).replace('.', decSep())} TH/s`;
+        return `${sign}${absVal.toFixed(3).replace('.', decSep())} GH/s`;
     };
 
     const formatBonusDelta = (val: number) => {
@@ -725,11 +948,19 @@ export const RoomOrganizer: React.FC = () => {
 
     const normalizeMinerName = (name: string): string => (name || '').replace(/\s*\(!\)\s*$/, '').trim().toLowerCase();
 
-    // Chave única para identificação e controle de duplicadas (nome normalizado + nível)
-    const getMinerKey = (m: OrganizerMiner): string => {
-        const cleanName = normalizeMinerName(m.name);
-        return `${cleanName}_lvl_${m.level ?? 0}`;
+    // Poder arredondado como o jogo mostra no inventário (3 casas na unidade). A sala vem com o valor exato
+    // (1.894.940.000 GH/s) e o inventário com o valor da tela (1.895 Eh/s): é a mesma máquina.
+    const displayedPower = (ghs: number): string => {
+        const p = Math.round(ghs || 0);
+        for (const unit of [1e12, 1e9, 1e6, 1e3]) if (p >= unit) return `${(p / unit).toFixed(3)}e${unit}`;
+        return String(p);
     };
+
+    // IDENTIDADE DA MÁQUINA: nome + poder + bônus + tamanho, tudo vindo do jogo. É a ÚNICA regra que diz se
+    // duas máquinas são iguais (e portanto se o bônus conta de novo). O nível fica de fora de propósito:
+    // ele pode vir da planilha ou de estimativa, e serve só para exibição.
+    const getMinerKey = (m: OrganizerMiner): string =>
+        `${normalizeMinerName(m.name)}|${displayedPower(m.power)}|${Math.round((m.bonus_percent || 0) * 100)}|${m.size === 1 ? 1 : 2}`;
 
     // Projeção inteligente de níveis para itens não catalogados com múltiplos patamares de força e bônus
     const projectUncatalogedMinerTiers = (miners: OrganizerMiner[]) => {
@@ -759,6 +990,17 @@ export const RoomOrganizer: React.FC = () => {
                 ).values()
             ).sort((a, b) => a.power - b.power || a.bonus - b.bonus);
 
+            // Se os níveis que vieram do jogo já separam os patamares, eles valem mais que a posição na lista.
+            // (Reordenar aqui dava o mesmo nível a patamares diferentes quando falta o nível básico, e a
+            //  sala passava a contar um bônus só: poder real mostrado menor que o verdadeiro.)
+            const tiersByLevel = new Map<number, Set<string>>();
+            group.forEach(m => {
+                const lvl = m.level ?? 0;
+                if (!tiersByLevel.has(lvl)) tiersByLevel.set(lvl, new Set());
+                tiersByLevel.get(lvl)!.add(`${Math.round(m.power)}_${Math.round((m.bonus_percent || 0) * 100)}`);
+            });
+            if (Array.from(tiersByLevel.values()).every(v => v.size === 1)) return;
+
             if (uniqueTiers.length > 1) {
                 group.forEach(m => {
                     if (m.level === 0 || m.hasEstimatedLevel) {
@@ -780,7 +1022,7 @@ export const RoomOrganizer: React.FC = () => {
     const renderLevelBadge = (level: number = 0, isEstimated?: boolean, isLegacyStar?: boolean) => {
         if (isLegacyStar) {
             return (
-                <span className="inline-flex items-center gap-1" title="Minerador Legado (Level Único)">
+                <span className="inline-flex items-center gap-1" title={t('Minerador Legado (Level Único)')}>
                     <img
                         src="/images/legacy_star.png"
                         alt="★"
@@ -789,7 +1031,7 @@ export const RoomOrganizer: React.FC = () => {
                     {isEstimated && (
                         <span
                             className="text-[8px] font-black px-1 py-0.5 rounded bg-amber-500 text-white shadow-xs"
-                            title="Aviso: Máquina não catalogada na planilha oficial. Nível identificado pelo texto e bônus preservado."
+                            title={t('Aviso: Máquina não catalogada na planilha oficial. Nível identificado pelo texto e bônus preservado.')}
                         >
                             !
                         </span>
@@ -817,14 +1059,14 @@ export const RoomOrganizer: React.FC = () => {
             <span className="inline-flex items-center gap-1">
                 <span
                     className={`text-[8px] font-black px-1.5 py-0.5 rounded ${currentStyle}`}
-                    title={`Nível ${lvl + 1}${isEstimated ? ' (Nível extraído diretamente do texto)' : ''}`}
+                    title={`${t('Nível {n}', { n: lvl + 1 })}${isEstimated ? t(' (Nível extraído diretamente do texto)') : ''}`}
                 >
                     {label}
                 </span>
                 {isEstimated && (
                     <span
                         className="text-[8px] font-black px-1 py-0.5 rounded bg-amber-500 text-white shadow-xs"
-                        title="Aviso: Máquina não catalogada na planilha oficial. Nível identificado pelo texto e bônus preservado."
+                        title={t('Aviso: Máquina não catalogada na planilha oficial. Nível identificado pelo texto e bônus preservado.')}
                     >
                         !
                     </span>
@@ -1246,13 +1488,15 @@ export const RoomOrganizer: React.FC = () => {
             let hasEstimatedLevel = false;
             let finalCanBeSold = isSellable;
 
-            if (detected.detectedFromDb) {
+            // O nível que veio no texto do jogo vale mais que o da planilha, que só completa quando ele falta
+            if (textLevel > 0 && !isLegacyStar) {
+                finalLevel = textLevel;
+            } else if (detected.detectedFromDb) {
                 finalLevel = detected.level;
-                if (detected.isSellable !== undefined) finalCanBeSold = detected.isSellable;
             } else {
-                finalLevel = isLegacyStar ? 0 : textLevel;
                 hasEstimatedLevel = !isLegacyStar;
             }
+            if (detected.detectedFromDb && detected.isSellable !== undefined) finalCanBeSold = detected.isSellable;
 
             parsedList.push({
                 id: `inv_${filename}_lvl${finalLevel}_${Date.now()}_${Math.random().toString(36).substr(2, 7)}`,
@@ -1265,7 +1509,7 @@ export const RoomOrganizer: React.FC = () => {
                 canBeSold: finalCanBeSold,
                 quantity: qty,
                 source: 'inventory',
-                location_label: 'Inventário',
+                location_label: t('Inventário'),
                 hasEstimatedLevel,
                 isLegacyStar
             });
@@ -1315,6 +1559,18 @@ export const RoomOrganizer: React.FC = () => {
         return val * (multipliers[unit] || 1e9);
     };
 
+    // Sem a planilha carregada nada é importado nem otimizado
+    const sheetNotReady = (): boolean => {
+        if (sheetStatus === 'ready') return false;
+        setStatusMessage({
+            text: sheetStatus === 'error'
+                ? t('Erro: a planilha de miners não respondeu. A ferramenta fica bloqueada até ela carregar, para não calcular com dados desatualizados.')
+                : t('A planilha de miners ainda está carregando. Tente de novo em alguns segundos.'),
+            type: 'error'
+        });
+        return true;
+    };
+
     const openCeilingModal = () => {
         if (!ceilingInput.trim() && profileData?.league) {
             const suggested = resolveLeagueCap(profileData.league);
@@ -1328,6 +1584,7 @@ export const RoomOrganizer: React.FC = () => {
     };
 
     const openOptimizeModal = (target: AutoOptimizationTarget) => {
+        if (sheetNotReady()) return;
         setPendingOptimizeTarget(target);
         // Se houver máquinas no descarte, pergunta antes se devem ser consideradas
         if (discardMiners.length > 0) {
@@ -1352,7 +1609,6 @@ export const RoomOrganizer: React.FC = () => {
                 const qty = item.quantity || 1;
                 const existing = merged.find(m =>
                     normalizeMinerName(m.name) === normalizeMinerName(item.name) &&
-                    m.level === item.level &&
                     m.power === item.power &&
                     m.bonus_percent === item.bonus_percent &&
                     m.size === item.size
@@ -1384,6 +1640,7 @@ export const RoomOrganizer: React.FC = () => {
     // Ação: Otimizador Automático de Montagem de Sala (suporta teto máximo de poder real opcional)
     const handleAutoOptimize = async (target: AutoOptimizationTarget, maxRealPowerGhs?: number) => {
         if (optimizeProgress !== null) return; // já existe uma otimização em andamento
+        if (sheetNotReady()) return;
         const maxCapacity = initialRoomState?.maxCellsCapacity || 528;
         const manualBonus = Number(customSetBonus) || 0;
 
@@ -1417,26 +1674,20 @@ export const RoomOrganizer: React.FC = () => {
         });
 
         if (pool.length === 0) {
-            setStatusMessage({ text: "Nenhum minerador disponível para otimizar.", type: 'error' });
+            setStatusMessage({ text: t("Nenhum minerador disponível para otimizar."), type: 'error' });
             return;
         }
 
         projectUncatalogedMinerTiers(pool);
 
-        // Chave de agrupamento: nome + nível (o bônus conta 1x por chave).
-        // Se o mesmo nome+nível aparecer com poder/bônus/tamanho diferentes, as variantes viram
-        // tipos separados (só deixa o cálculo mais conservador: nunca ultrapassa o teto).
-        const firstOfKey = new Map<string, OrganizerMiner>();
-        const keyForOpt = (m: OrganizerMiner): string => {
+        // Mesma máquina na sala (valor exato) e no inventário (valor arredondado): usa o poder da sala,
+        // para a conta do teto ser feita com o número exato.
+        const exactPower = new Map<string, number>();
+        pool.forEach(m => {
             const k = getMinerKey(m);
-            const first = firstOfKey.get(k);
-            if (!first) {
-                firstOfKey.set(k, m);
-                return k;
-            }
-            if (first.power === m.power && first.bonus_percent === m.bonus_percent && first.size === m.size) return k;
-            return `${k}|${m.power}|${m.bonus_percent}|${m.size}`;
-        };
+            if (!exactPower.has(k)) exactPower.set(k, m.power);
+        });
+        pool.forEach(m => { m.power = exactPower.get(getMinerKey(m)) ?? m.power; });
 
         // A sala vem primeiro no pool: ao empatar, as cópias que já estão na sala têm prioridade
         // Barra de progresso: o otimizador cede a vez à tela entre os passos para a barra andar
@@ -1446,7 +1697,7 @@ export const RoomOrganizer: React.FC = () => {
         try {
             result = await optimizeRoomSelection(
                 pool,
-                keyForOpt,
+                getMinerKey,
                 maxCapacity,
                 manualBonus,
                 target,
@@ -1456,7 +1707,7 @@ export const RoomOrganizer: React.FC = () => {
         } catch (err) {
             console.error('Erro ao otimizar a sala:', err);
             setOptimizeProgress(null);
-            setStatusMessage({ text: "Erro inesperado ao otimizar a sala. Nada foi alterado.", type: 'error' });
+            setStatusMessage({ text: t("Erro inesperado ao otimizar a sala. Nada foi alterado."), type: 'error' });
             return;
         }
         setOptimizeProgress(null);
@@ -1470,7 +1721,6 @@ export const RoomOrganizer: React.FC = () => {
             const cleanItemName = normalizeMinerName(item.name);
             const existing = consolidatedInv.find(m =>
                 normalizeMinerName(m.name) === cleanItemName &&
-                m.level === item.level &&
                 m.power === item.power &&
                 m.bonus_percent === item.bonus_percent &&
                 m.size === item.size
@@ -1478,7 +1728,7 @@ export const RoomOrganizer: React.FC = () => {
             if (existing) {
                 existing.quantity = (existing.quantity || 1) + 1;
             } else {
-                consolidatedInv.push({ ...item, name: item.name.replace(/\s*\(!\)\s*$/, '').trim(), quantity: 1, source: 'inventory', location_label: 'Inventário' });
+                consolidatedInv.push({ ...item, name: item.name.replace(/\s*\(!\)\s*$/, '').trim(), quantity: 1, source: 'inventory', location_label: t('Inventário') });
             }
         });
 
@@ -1488,8 +1738,8 @@ export const RoomOrganizer: React.FC = () => {
         setSelectedSalaIds(new Set());
 
         const targetLabels: Record<AutoOptimizationTarget, string> = {
-            power: 'Foco em Poder Bruto',
-            real_power: 'Foco em Poder Real Total'
+            power: t('Foco em Poder Bruto'),
+            real_power: t('Foco em Poder Real Total')
         };
 
         const finalRoomReal = (() => {
@@ -1508,25 +1758,34 @@ export const RoomOrganizer: React.FC = () => {
         })();
 
         const ceilingMsg = maxRealPowerGhs
-            ? ` (Teto máx: ${formatPower(maxRealPowerGhs)} | Atingido: ${formatPower(finalRoomReal)})`
+            ? t(' (Teto máx: {max} | Atingido: {hit})', { max: formatPower(maxRealPowerGhs), hit: formatPower(finalRoomReal) })
+            : '';
+
+        // Quanto do máximo teórico foi atingido (arredonda para baixo: nunca mostra 100% sem ser)
+        const upperMsg = result.upper
+            ? ' ' + t('Poder bruto: {hit}, {pct}% do máximo teórico.', { hit: formatPower(result.bruto), pct: (Math.floor(Math.min(1, result.bruto / result.upper) * 10000) / 100).toFixed(2) })
             : '';
 
         setStatusMessage({
-            text: `Otimização concluída! Modo: ${targetLabels[target]}${ceilingMsg}. ${finalRoom.length} máquinas instaladas na sala.${ignoredInventoryUnits.length > 0 ? ` ${ignoredInventoryUnits.length} máquina(s) do inventário abaixo de ${minInsertPowerParsed} PH/s foram ignoradas.` : ''}`,
+            text: t('Otimização concluída! Modo: {mode}{ceiling}. {n} máquinas instaladas na sala.', { mode: targetLabels[target], ceiling: ceilingMsg, n: finalRoom.length }) + upperMsg + (ignoredInventoryUnits.length > 0 ? ' ' + t('{n} máquina(s) do inventário abaixo de {min} PH/s foram ignoradas.', { n: ignoredInventoryUnits.length, min: minInsertPowerParsed }) : ''),
             type: 'success'
         });
     };
 
     const handleProcessInventory = () => {
+        if (sheetNotReady()) {
+            setShowTextModal(false);
+            return;
+        }
         if (!inventoryRawText.trim()) {
-            setStatusMessage({ text: "Insira o texto do inventário para processar.", type: 'error' });
+            setStatusMessage({ text: t("Insira o texto do inventário para processar."), type: 'error' });
             return;
         }
 
         const items = parseInventoryText(inventoryRawText);
         if (items.length === 0) {
             setStatusMessage({
-                text: "Não foi possível encontrar mineradores no texto. Verifique se o texto inclui Nome, Tamanho, Poder e Bônus.",
+                text: t("Não foi possível encontrar mineradores no texto. Verifique se o texto inclui Nome, Tamanho, Poder e Bônus."),
                 type: 'error'
             });
             return;
@@ -1536,7 +1795,7 @@ export const RoomOrganizer: React.FC = () => {
             const merged = [...prev];
             items.forEach(newItem => {
                 const cleanNewName = normalizeMinerName(newItem.name);
-                const existing = merged.find(m => normalizeMinerName(m.name) === cleanNewName && m.level === newItem.level && m.power === newItem.power && m.bonus_percent === newItem.bonus_percent && m.size === newItem.size);
+                const existing = merged.find(m => normalizeMinerName(m.name) === cleanNewName && m.power === newItem.power && m.bonus_percent === newItem.bonus_percent && m.size === newItem.size);
                 if (existing) {
                     existing.quantity = (existing.quantity || 1) + (newItem.quantity || 1);
                 } else {
@@ -1547,13 +1806,14 @@ export const RoomOrganizer: React.FC = () => {
             return merged;
         });
 
-        setStatusMessage({ text: `${items.length} tipo(s) de mineradores importados com sucesso! Níveis identificados e bônus preservados.`, type: 'success' });
+        setStatusMessage({ text: t('{n} tipo(s) de mineradores importados com sucesso! Níveis identificados e bônus preservados.', { n: items.length }), type: 'success' });
         setShowTextModal(false);
     };
 
     const handleLoadRoom = async () => {
+        if (sheetNotReady()) return;
         if (!userLink.trim()) {
-            setStatusMessage({ text: "Insira o link do perfil ou ID do jogador.", type: 'error' });
+            setStatusMessage({ text: t("Insira o link do perfil ou ID do jogador."), type: 'error' });
             return;
         }
 
@@ -1566,7 +1826,7 @@ export const RoomOrganizer: React.FC = () => {
             const pData = profileJson?.data;
             const avatarId = pData?.avatar_id;
 
-            if (!avatarId) throw new Error("Perfil não encontrado ou inválido.");
+            if (!avatarId) throw new Error(t("Perfil não encontrado ou inválido."));
             setProfileData(pData);
 
             // Auto pré-preenchimento do Teto Máximo de Poder Real baseado na Liga Atual do jogador
@@ -1598,8 +1858,8 @@ export const RoomOrganizer: React.FC = () => {
                 const rack_x = rack?.placement?.x !== undefined ? rack.placement.x : undefined;
                 const rack_y = rack?.placement?.y !== undefined ? rack.placement.y : undefined;
                 const location_label = (room_level !== undefined && rack_y !== undefined && rack_x !== undefined)
-                    ? `Sala ${room_level + 1} • Linha ${rack_y + 1} • Rack ${rack_x + 1}`
-                    : 'Sala';
+                    ? t('Sala {room} • Linha {row} • Rack {rack}', { room: room_level + 1, row: rack_y + 1, rack: rack_x + 1 })
+                    : t('Sala');
 
                 let minerName = m.name || '';
                 let isLegacyStar = false;
@@ -1667,12 +1927,12 @@ export const RoomOrganizer: React.FC = () => {
 
             const freeSlots = Math.max(0, totalRoomCapacity - initialCellsCount);
             setStatusMessage({
-                text: `Sala carregada com sucesso! ${processed.length} mineradores e ${initialCellsCount} células ocupadas de ${totalRoomCapacity} células totais (${freeSlots > 0 ? `${freeSlots} livres` : '100% ocupada'}).`,
+                text: t('Sala carregada com sucesso! {n} mineradores e {used} células ocupadas de {total} células totais ({free}).', { n: processed.length, used: initialCellsCount, total: totalRoomCapacity, free: freeSlots > 0 ? t('{n} livres', { n: freeSlots }) : t('100% ocupada') }),
                 type: 'success'
             });
         } catch (e: any) {
             console.error("Erro ao carregar sala:", e);
-            setStatusMessage({ text: e.message || "Erro ao buscar dados do jogador na API.", type: 'error' });
+            setStatusMessage({ text: e.message || t("Erro ao buscar dados do jogador na API."), type: 'error' });
         } finally {
             setLoading(false);
         }
@@ -1697,11 +1957,11 @@ export const RoomOrganizer: React.FC = () => {
         setSalaMiners(prev => prev.filter(m => m.id !== minerId));
         setInventoryMiners(prev => {
             const cleanItemName = normalizeMinerName(item.name);
-            const existing = prev.find(m => normalizeMinerName(m.name) === cleanItemName && m.level === item.level && m.power === item.power && m.bonus_percent === item.bonus_percent && m.size === item.size);
+            const existing = prev.find(m => normalizeMinerName(m.name) === cleanItemName && m.power === item.power && m.bonus_percent === item.bonus_percent && m.size === item.size);
             if (existing) {
                 return prev.map(m => m.id === existing.id ? { ...m, quantity: (m.quantity || 1) + 1 } : m);
             } else {
-                return [{ ...item, name: item.name.replace(/\s*\(!\)\s*$/, '').trim(), id: `inv_${item.filename}_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`, quantity: 1, source: 'inventory', location_label: item.location_label || 'Inventário' }, ...prev];
+                return [{ ...item, name: item.name.replace(/\s*\(!\)\s*$/, '').trim(), id: `inv_${item.filename}_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`, quantity: 1, source: 'inventory', location_label: item.location_label || t('Inventário') }, ...prev];
             }
         });
         setSelectedSalaIds(prev => {
@@ -1725,7 +1985,7 @@ export const RoomOrganizer: React.FC = () => {
                 id: `room_from_inv_${item.filename}_${Date.now()}_${i}_${Math.random().toString(36).substr(2, 6)}`,
                 quantity: undefined,
                 source: 'room',
-                location_label: item.location_label || 'Inventário'
+                location_label: item.location_label || t('Inventário')
             });
         }
 
@@ -1776,7 +2036,7 @@ export const RoomOrganizer: React.FC = () => {
         setDiscardMiners(prev => prev.filter(m => m.id !== minerId));
         setInventoryMiners(prev => {
             const cleanItemName = normalizeMinerName(item.name);
-            const existing = prev.find(m => normalizeMinerName(m.name) === cleanItemName && m.level === item.level && m.power === item.power && m.bonus_percent === item.bonus_percent && m.size === item.size);
+            const existing = prev.find(m => normalizeMinerName(m.name) === cleanItemName && m.power === item.power && m.bonus_percent === item.bonus_percent && m.size === item.size);
             if (existing) {
                 return prev.map(m => m.id === existing.id ? { ...m, quantity: (m.quantity || 1) + 1 } : m);
             } else {
@@ -1802,7 +2062,7 @@ export const RoomOrganizer: React.FC = () => {
             const merged = [...prev];
             toMove.forEach(item => {
                 const cleanItemName = normalizeMinerName(item.name);
-                const existing = merged.find(m => normalizeMinerName(m.name) === cleanItemName && m.level === item.level && m.power === item.power && m.bonus_percent === item.bonus_percent && m.size === item.size);
+                const existing = merged.find(m => normalizeMinerName(m.name) === cleanItemName && m.power === item.power && m.bonus_percent === item.bonus_percent && m.size === item.size);
                 if (existing) {
                     existing.quantity = (existing.quantity || 1) + 1;
                 } else {
@@ -1819,21 +2079,21 @@ export const RoomOrganizer: React.FC = () => {
         const enriched = currentRoomStats.enrichedMiners;
         const target = enriched.filter(m => !m.isFirstInRoom && !m.canBeSold);
         if (target.length === 0) {
-            setStatusMessage({ text: "Não há mineradores repetidos inegociáveis na sala.", type: 'info' });
+            setStatusMessage({ text: t("Não há mineradores repetidos inegociáveis na sala."), type: 'info' });
             return;
         }
 
         const targetIds = new Set(target.map(m => m.id));
         setSalaMiners(prev => prev.filter(m => !targetIds.has(m.id)));
         setDiscardMiners(prev => [...target, ...prev]);
-        setStatusMessage({ text: `${target.length} minerador(es) repetido(s) inegociáveis movidos para o Descarte!`, type: 'success' });
+        setStatusMessage({ text: t('{n} minerador(es) repetido(s) inegociáveis movidos para o Descarte!', { n: target.length }), type: 'success' });
     };
 
     const handleMoveSellableDuplicatesToInventory = () => {
         const enriched = currentRoomStats.enrichedMiners;
         const target = enriched.filter(m => !m.isFirstInRoom && m.canBeSold);
         if (target.length === 0) {
-            setStatusMessage({ text: "Não há mineradores repetidos negociáveis na sala.", type: 'info' });
+            setStatusMessage({ text: t("Não há mineradores repetidos negociáveis na sala."), type: 'info' });
             return;
         }
 
@@ -1844,7 +2104,7 @@ export const RoomOrganizer: React.FC = () => {
             const merged = [...prev];
             target.forEach(item => {
                 const cleanItemName = normalizeMinerName(item.name);
-                const existing = merged.find(m => normalizeMinerName(m.name) === cleanItemName && (item.level === undefined || m.level === item.level) && m.power === item.power && m.bonus_percent === item.bonus_percent && m.size === item.size);
+                const existing = merged.find(m => normalizeMinerName(m.name) === cleanItemName && m.power === item.power && m.bonus_percent === item.bonus_percent && m.size === item.size);
                 if (existing) {
                     existing.quantity = (existing.quantity || 1) + 1;
                 } else {
@@ -1855,7 +2115,7 @@ export const RoomOrganizer: React.FC = () => {
             return merged;
         });
 
-        setStatusMessage({ text: `${target.length} minerador(es) repetido(s) negociáveis guardados no Inventário para venda!`, type: 'success' });
+        setStatusMessage({ text: t('{n} minerador(es) repetido(s) negociáveis guardados no Inventário para venda!', { n: target.length }), type: 'success' });
     };
 
     const handleRestoreInitialRoom = () => {
@@ -1875,7 +2135,7 @@ export const RoomOrganizer: React.FC = () => {
         const autoDetectedSetBonus = Math.max(0, parseFloat((initialRoomState.totalBonusPercent - initialBaseBonus).toFixed(2)));
         setCustomSetBonus(autoDetectedSetBonus);
 
-        setStatusMessage({ text: "Sala restaurada para o estado original!", type: 'info' });
+        setStatusMessage({ text: t("Sala restaurada para o estado original!"), type: 'info' });
     };
 
     // Ordenação e filtros limpos da Sala (9 opções estratégicas)
@@ -2071,9 +2331,9 @@ export const RoomOrganizer: React.FC = () => {
     const getMinerLocationLabel = (m: OrganizerMiner): string => {
         if (m.location_label) return m.location_label;
         if (m.room_level !== undefined && m.rack_y !== undefined && m.rack_x !== undefined) {
-            return `Sala ${m.room_level + 1} • Linha ${m.rack_y + 1} • Rack ${m.rack_x + 1}`;
+            return t('Sala {room} • Linha {row} • Rack {rack}', { room: m.room_level + 1, row: m.rack_y + 1, rack: m.rack_x + 1 });
         }
-        return 'Inventário';
+        return t('Inventário');
     };
 
     const getModificationsData = () => {
@@ -2087,13 +2347,10 @@ export const RoomOrganizer: React.FC = () => {
 
         // Uma máquina que saiu e voltou para a sala (pelo otimizador ou manualmente) ganha um id novo.
         // Para não mandar retirar e recolocar a MESMA máquina, cancelamos os pares idênticos
-        // (mesmo nome, nível, poder, bônus e tamanho): ela simplesmente fica onde está.
-        const minerSignature = (m: OrganizerMiner): string =>
-            `${normalizeMinerName(m.name)}|${m.level ?? 0}|${Math.round(m.power || 0)}|${Math.round((m.bonus_percent || 0) * 100)}|${m.size === 1 ? 1 : 2}`;
-
+        // (mesmo nome, poder, bônus e tamanho): ela simplesmente fica onde está.
         const addedBySignature = new Map<string, OrganizerMiner[]>();
         addedById.forEach(m => {
-            const sig = minerSignature(m);
+            const sig = getMinerKey(m);
             if (!addedBySignature.has(sig)) addedBySignature.set(sig, []);
             addedBySignature.get(sig)!.push(m);
         });
@@ -2102,7 +2359,7 @@ export const RoomOrganizer: React.FC = () => {
         const unchangedRemoved: OrganizerMiner[] = [];
         const removed: OrganizerMiner[] = [];
         removedById.forEach(m => {
-            const candidates = addedBySignature.get(minerSignature(m));
+            const candidates = addedBySignature.get(getMinerKey(m));
             const twin = candidates && candidates.shift();
             if (twin) {
                 matchedAddedIds.add(twin.id);
@@ -2127,7 +2384,7 @@ export const RoomOrganizer: React.FC = () => {
     const formatExportBonus = (bonusPercent: number, isDuplicate: boolean): string => {
         const rawBonus = `+${bonusPercent}%`;
         if (isDuplicate && bonusPercent > 0) {
-            return `${toStrikethrough(rawBonus)} [Repetido: +0%]`;
+            return `${toStrikethrough(rawBonus)} ${t('[Repetido: +0%]')}`;
         }
         return rawBonus;
     };
@@ -2146,9 +2403,9 @@ export const RoomOrganizer: React.FC = () => {
 
     const generateModificationsCSV = (): string => {
         const { removed, added, intermediate } = getModificationsData();
-        const userName = profileData?.name || 'Jogador';
+        const userName = profileData?.name || t('Jogador');
         const userLeague = profileData?.league?.title?.en || profileData?.league?.title?.pt || 'N/A';
-        const dateStr = new Date().toLocaleString('pt-BR');
+        const dateStr = new Date().toLocaleString(locale());
 
         // Métricas Intermediárias (após as remoções e antes das inserções)
         let interMinersPower = 0;
@@ -2171,47 +2428,47 @@ export const RoomOrganizer: React.FC = () => {
         const interTotalRealPower = interMinersPower * (1 + interTotalBonus / 100);
 
         const lines: string[] = [];
-        lines.push('RELATÓRIO DE MODIFICAÇÕES DA SALA - ROLLERCOIN');
-        lines.push(`Jogador:;${userName};Data:;${dateStr}`);
-        lines.push(`Liga Atual:;${userLeague}`);
+        lines.push(t('RELATÓRIO DE MODIFICAÇÕES DA SALA - ROLLERCOIN'));
+        lines.push(t('Jogador:;{a};Data:;{b}', { a: userName, b: dateStr }));
+        lines.push(t('Liga Atual:;{a}', { a: userLeague }));
         lines.push('');
-        lines.push('RESUMO DO PODER DO USUÁRIO');
-        lines.push('Métrica;Inicial;Intermediário (Pós-Remoção);Final;Variação (Delta);Variação (%)');
+        lines.push(t('RESUMO DO PODER DO USUÁRIO'));
+        lines.push(t('Métrica;Inicial;Intermediário (Pós-Remoção);Final;Variação (Delta);Variação (%)'));
 
         const initPoder = initialRoomState ? formatPower(initialRoomState.minersPower) : '0 GH/s';
         const finalPoder = formatPower(currentRoomStats.poderBruto);
         const deltaPoderStr = formatPower(liveDeltas.deltaPoder, true);
         const deltaPoderPctStr = formatPctChange(liveDeltas.deltaPoderPct);
-        lines.push(`Poder Bruto (Miners);${initPoder};${formatPower(interMinersPower)};${finalPoder};${deltaPoderStr};${deltaPoderPctStr}`);
+        lines.push(t('Poder Bruto (Miners);{a};{b};{c};{d};{e}', { a: initPoder, b: formatPower(interMinersPower), c: finalPoder, d: deltaPoderStr, e: deltaPoderPctStr }));
 
         const initBonus = initialRoomState ? initialRoomState.totalBonusPercent.toFixed(2) + '%' : '0.00%';
         const finalBonus = (currentRoomStats.bonusBruto || 0).toFixed(2) + '%';
         const deltaBonusStr = formatBonusDelta(liveDeltas.deltaBonus);
         const deltaBonusPctStr = formatPctChange(liveDeltas.deltaBonusPct);
-        lines.push(`Bônus Bruto Total;${initBonus};${interTotalBonus.toFixed(2)}%;${finalBonus};${deltaBonusStr};${deltaBonusPctStr}`);
+        lines.push(t('Bônus Bruto Total;{a};{b}%;{c};{d};{e}', { a: initBonus, b: interTotalBonus.toFixed(2), c: finalBonus, d: deltaBonusStr, e: deltaBonusPctStr }));
 
         const initSetBonus = initialRoomState ? ((initialRoomState.initialSetBonus ?? 0).toFixed(2) + '%') : '0.00%';
         const finalSetBonus = (Number(customSetBonus) || 0).toFixed(2) + '%';
         const deltaSetBonus = ((Number(customSetBonus) || 0) - (initialRoomState?.initialSetBonus || 0));
         const deltaSetBonusStr = (deltaSetBonus > 0 ? '+' : '') + deltaSetBonus.toFixed(2) + '%';
-        lines.push(`Bônus de Máquinas Únicas;${(initialRoomState?.initialBaseBonus || 0).toFixed(2)}%;${interBaseBonus.toFixed(2)}%;${(currentRoomStats.baseBonusBruto || 0).toFixed(2)}%;${((currentRoomStats.baseBonusBruto || 0) - (initialRoomState?.initialBaseBonus || 0) > 0 ? '+' : '') + ((currentRoomStats.baseBonusBruto || 0) - (initialRoomState?.initialBaseBonus || 0)).toFixed(2)}%;-`);
-        lines.push(`Bônus de Sets;${initSetBonus};${interSetBonus.toFixed(2)}%;${finalSetBonus};${deltaSetBonusStr};-`);
+        lines.push(t('Bônus de Máquinas Únicas;{a}%;{b}%;{c}%;{d}%;-', { a: (initialRoomState?.initialBaseBonus || 0).toFixed(2), b: interBaseBonus.toFixed(2), c: (currentRoomStats.baseBonusBruto || 0).toFixed(2), d: ((currentRoomStats.baseBonusBruto || 0) - (initialRoomState?.initialBaseBonus || 0) > 0 ? '+' : '') + ((currentRoomStats.baseBonusBruto || 0) - (initialRoomState?.initialBaseBonus || 0)).toFixed(2) }));
+        lines.push(t('Bônus de Sets;{a};{b}%;{c};{d};-', { a: initSetBonus, b: interSetBonus.toFixed(2), c: finalSetBonus, d: deltaSetBonusStr }));
 
         const initReal = initialRoomState ? formatPower(initialRoomState.totalRealPower) : '0 GH/s';
         const finalReal = formatPower(currentRoomStats.poderReal);
         const deltaRealStr = formatPower(liveDeltas.deltaRealPower, true);
         const deltaRealPctStr = formatPctChange(liveDeltas.deltaRealPowerPct);
-        lines.push(`Poder Real Efetivo;${initReal};${formatPower(interTotalRealPower)};${finalReal};${deltaRealStr};${deltaRealPctStr}`);
+        lines.push(t('Poder Real Efetivo;{a};{b};{c};{d};{e}', { a: initReal, b: formatPower(interTotalRealPower), c: finalReal, d: deltaRealStr, e: deltaRealPctStr }));
 
-        const initCells = initialRoomState ? `${initialRoomState.initialTotalCells} cél.` : '0 cél.';
-        const finalCells = `${currentRoomStats.totalCells} / ${currentRoomStats.maxCellsCapacity} cél. (${currentRoomStats.availableCells} livres)`;
-        const deltaCellsStr = (liveDeltas.deltaCells > 0 ? '+' : '') + liveDeltas.deltaCells + ' cél.';
-        lines.push(`Células da Sala;${initCells};${interCells} cél.;${finalCells};${deltaCellsStr};${currentRoomStats.occupationPct.toFixed(1)}% ocup.`);
+        const initCells = initialRoomState ? t('{a} cél.', { a: initialRoomState.initialTotalCells }) : t('0 cél.');
+        const finalCells = t('{a} / {b} cél. ({c} livres)', { a: currentRoomStats.totalCells, b: currentRoomStats.maxCellsCapacity, c: currentRoomStats.availableCells });
+        const deltaCellsStr = (liveDeltas.deltaCells > 0 ? '+' : '') + liveDeltas.deltaCells + t(' cél.');
+        lines.push(t('Células da Sala;{a};{b} cél.;{c};{d};{e}% ocup.', { a: initCells, b: interCells, c: finalCells, d: deltaCellsStr, e: currentRoomStats.occupationPct.toFixed(1) }));
 
         lines.push('');
-        lines.push(`MODIFICAÇÕES DETALHADAS (${removed.length} removidas; ${added.length} inseridas)`);
-        lines.push('MINERADORES REMOVIDOS DA SALA (SAÍRAM);;;;;;;;MINERADORES INSERIDOS NA SALA (ENTRARAM);;;;;;');
-        lines.push('Nome;Nível;Tamanho;Poder;Bônus;Localização Original;Status;;Nome;Nível;Tamanho;Poder;Bônus;Origem;Status');
+        lines.push(t('MODIFICAÇÕES DETALHADAS ({a} removidas; {b} inseridas)', { a: removed.length, b: added.length }));
+        lines.push(t('MINERADORES REMOVIDOS DA SALA (SAÍRAM);;;;;;;;MINERADORES INSERIDOS NA SALA (ENTRARAM);;;;;;'));
+        lines.push(t('Nome;Nível;Tamanho;Poder;Bônus;Localização Original;Status;;Nome;Nível;Tamanho;Poder;Bônus;Origem;Status'));
 
         // Mapeamentos para identificar duplicatas com precisão
         const interKeysCount = new Map<string, number>();
@@ -2236,7 +2493,7 @@ export const RoomOrganizer: React.FC = () => {
             let leftCol = ';;;;;;';
             if (rem) {
                 const lvl = romanNumerals[rem.level] || `${rem.level + 1}`;
-                const sizeStr = rem.size === 1 ? '1 Célula' : '2 Células';
+                const sizeStr = rem.size === 1 ? t('1 Célula') : t('2 Células');
                 const pwrStr = formatPower(rem.power);
 
                 const key = getMinerKey(rem);
@@ -2255,22 +2512,22 @@ export const RoomOrganizer: React.FC = () => {
 
                 const bnsStr = formatExportBonus(rem.bonus_percent, isRemDuplicate);
                 const locStr = getMinerLocationLabel(rem);
-                const statusStr = rem.canBeSold ? 'Vendível' : 'Inegociável';
+                const statusStr = rem.canBeSold ? t('Vendível') : t('Inegociável');
                 leftCol = `"${rem.name.replace(/"/g, '""')}";${lvl};${sizeStr};"${pwrStr}";"${bnsStr}";"${locStr}";${statusStr}`;
             }
 
             let rightCol = ';;;;;;';
             if (add) {
                 const lvl = romanNumerals[add.level] || `${add.level + 1}`;
-                const sizeStr = add.size === 1 ? '1 Célula' : '2 Células';
+                const sizeStr = add.size === 1 ? t('1 Célula') : t('2 Células');
                 const pwrStr = formatPower(add.power);
 
                 const enrichedAdd = enrichedMap.get(add.id);
                 const isAddDuplicate = enrichedAdd ? !enrichedAdd.isFirstInRoom : false;
                 const bnsStr = formatExportBonus(add.bonus_percent, isAddDuplicate);
 
-                const origStr = add.location_label || 'Inventário';
-                const statusStr = add.canBeSold ? 'Vendível' : 'Inegociável';
+                const origStr = add.location_label || t('Inventário');
+                const statusStr = add.canBeSold ? t('Vendível') : t('Inegociável');
                 rightCol = `"${add.name.replace(/"/g, '""')}";${lvl};${sizeStr};"${pwrStr}";"${bnsStr}";"${origStr}";${statusStr}`;
             }
 
@@ -2282,9 +2539,9 @@ export const RoomOrganizer: React.FC = () => {
 
     const generateModificationsTXT = (): string => {
         const { removed, added, intermediate } = getModificationsData();
-        const userName = profileData?.name || 'Jogador';
+        const userName = profileData?.name || t('Jogador');
         const userLeague = profileData?.league?.title?.en || profileData?.league?.title?.pt || 'N/A';
-        const dateStr = new Date().toLocaleString('pt-BR');
+        const dateStr = new Date().toLocaleString(locale());
         const romanNumerals = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 
         // Métricas Intermediárias (após as remoções e antes das inserções)
@@ -2309,49 +2566,49 @@ export const RoomOrganizer: React.FC = () => {
 
         const lines: string[] = [];
         lines.push('========================================================================================');
-        lines.push('                    RELATÓRIO DE MODIFICAÇÕES DA SALA - ROLLERCOIN');
+        lines.push(t('                    RELATÓRIO DE MODIFICAÇÕES DA SALA - ROLLERCOIN'));
         lines.push('========================================================================================');
-        lines.push(`Jogador: ${userName}  |  Liga: ${userLeague}  |  Data: ${dateStr}`);
+        lines.push(t('Jogador: {a}  |  Liga: {b}  |  Data: {c}', { a: userName, b: userLeague, c: dateStr }));
         lines.push('');
-        lines.push('--- RESUMO DO PODER DO USUÁRIO ---');
+        lines.push(t('--- RESUMO DO PODER DO USUÁRIO ---'));
 
         const initPoder = initialRoomState ? formatPower(initialRoomState.minersPower) : '0 GH/s';
         const finalPoder = formatPower(currentRoomStats.poderBruto);
         const deltaPoderStr = formatPower(liveDeltas.deltaPoder, true);
         const deltaPoderPctStr = formatPctChange(liveDeltas.deltaPoderPct);
-        lines.push(`• Poder Bruto (Miners):        Inicial: ${initPoder} -> Interm. (Pós-Remoção): ${formatPower(interMinersPower)} -> Final: ${finalPoder} (Δ ${deltaPoderStr} / ${deltaPoderPctStr})`);
+        lines.push(t('• Poder Bruto (Miners):        Inicial: {a} -> Interm. (Pós-Remoção): {b} -> Final: {c} (Δ {d} / {e})', { a: initPoder, b: formatPower(interMinersPower), c: finalPoder, d: deltaPoderStr, e: deltaPoderPctStr }));
 
         const initBonus = initialRoomState ? initialRoomState.totalBonusPercent.toFixed(2) + '%' : '0.00%';
         const finalBonus = (currentRoomStats.bonusBruto || 0).toFixed(2) + '%';
         const deltaBonusStr = formatBonusDelta(liveDeltas.deltaBonus);
         const deltaBonusPctStr = formatPctChange(liveDeltas.deltaBonusPct);
-        lines.push(`• Bônus Bruto Total:           Inicial: ${initBonus} -> Interm. (Pós-Remoção): ${interTotalBonus.toFixed(2)}% -> Final: ${finalBonus} (Δ ${deltaBonusStr} / ${deltaBonusPctStr})`);
+        lines.push(t('• Bônus Bruto Total:           Inicial: {a} -> Interm. (Pós-Remoção): {b}% -> Final: {c} (Δ {d} / {e})', { a: initBonus, b: interTotalBonus.toFixed(2), c: finalBonus, d: deltaBonusStr, e: deltaBonusPctStr }));
 
         const initSetBonus = initialRoomState ? ((initialRoomState.initialSetBonus ?? 0).toFixed(2) + '%') : '0.00%';
         const finalSetBonus = (Number(customSetBonus) || 0).toFixed(2) + '%';
         const deltaSetBonus = ((Number(customSetBonus) || 0) - (initialRoomState?.initialSetBonus || 0));
         const deltaSetBonusStr = (deltaSetBonus > 0 ? '+' : '') + deltaSetBonus.toFixed(2) + '%';
-        lines.push(`   - Bônus de Únicas:          Inicial: ${(initialRoomState?.initialBaseBonus || 0).toFixed(2)}% -> Interm.: ${interBaseBonus.toFixed(2)}% -> Final: ${(currentRoomStats.baseBonusBruto || 0).toFixed(2)}%`);
-        lines.push(`   - Bônus de Sets:            Inicial: ${initSetBonus} -> Interm.: ${interSetBonus.toFixed(2)}% -> Final: ${finalSetBonus} (Δ ${deltaSetBonusStr})`);
+        lines.push(t('   - Bônus de Únicas:          Inicial: {a}% -> Interm.: {b}% -> Final: {c}%', { a: (initialRoomState?.initialBaseBonus || 0).toFixed(2), b: interBaseBonus.toFixed(2), c: (currentRoomStats.baseBonusBruto || 0).toFixed(2) }));
+        lines.push(t('   - Bônus de Sets:            Inicial: {a} -> Interm.: {b}% -> Final: {c} (Δ {d})', { a: initSetBonus, b: interSetBonus.toFixed(2), c: finalSetBonus, d: deltaSetBonusStr }));
 
         const initReal = initialRoomState ? formatPower(initialRoomState.totalRealPower) : '0 GH/s';
         const finalReal = formatPower(currentRoomStats.poderReal);
         const deltaRealStr = formatPower(liveDeltas.deltaRealPower, true);
         const deltaRealPctStr = formatPctChange(liveDeltas.deltaRealPowerPct);
-        lines.push(`• Poder Real Efetivo:          Inicial: ${initReal} -> Interm. (Pós-Remoção): ${formatPower(interTotalRealPower)} -> Final: ${finalReal} (Δ ${deltaRealStr} / ${deltaRealPctStr})`);
+        lines.push(t('• Poder Real Efetivo:          Inicial: {a} -> Interm. (Pós-Remoção): {b} -> Final: {c} (Δ {d} / {e})', { a: initReal, b: formatPower(interTotalRealPower), c: finalReal, d: deltaRealStr, e: deltaRealPctStr }));
 
-        const initCells = initialRoomState ? `${initialRoomState.initialTotalCells} cél.` : '0 cél.';
-        const finalCells = `${currentRoomStats.totalCells} / ${currentRoomStats.maxCellsCapacity} cél. (${currentRoomStats.availableCells} livres)`;
-        const deltaCellsStr = (liveDeltas.deltaCells > 0 ? '+' : '') + liveDeltas.deltaCells + ' cél.';
-        lines.push(`• Células da Sala:             Inicial: ${initCells} -> Interm.: ${interCells} cél. -> Final: ${finalCells}`);
-        lines.push(`                               Composição Final: ${currentRoomStats.count1C}x 1C (${currentRoomStats.cells1C}c) • ${currentRoomStats.count2C}x 2C (${currentRoomStats.cells2C}c) • ${currentRoomStats.sellableCount} Vendíveis`);
+        const initCells = initialRoomState ? t('{a} cél.', { a: initialRoomState.initialTotalCells }) : t('0 cél.');
+        const finalCells = t('{a} / {b} cél. ({c} livres)', { a: currentRoomStats.totalCells, b: currentRoomStats.maxCellsCapacity, c: currentRoomStats.availableCells });
+        const deltaCellsStr = (liveDeltas.deltaCells > 0 ? '+' : '') + liveDeltas.deltaCells + t(' cél.');
+        lines.push(t('• Células da Sala:             Inicial: {a} -> Interm.: {b} cél. -> Final: {c}', { a: initCells, b: interCells, c: finalCells }));
+        lines.push(t('                               Composição Final: {a}x 1C ({b}c) • {c}x 2C ({d}c) • {e} Vendíveis', { a: currentRoomStats.count1C, b: currentRoomStats.cells1C, c: currentRoomStats.count2C, d: currentRoomStats.cells2C, e: currentRoomStats.sellableCount }));
         lines.push('');
 
         lines.push('========================================================================================');
-        lines.push(`            MINERADORES REMOVIDOS DA SALA (SAÍRAM: ${removed.length})`);
+        lines.push(t('            MINERADORES REMOVIDOS DA SALA (SAÍRAM: {a})', { a: removed.length }));
         lines.push('========================================================================================');
         if (removed.length === 0) {
-            lines.push('Nenhum minerador foi removido da sala.');
+            lines.push(t('Nenhum minerador foi removido da sala.'));
         } else {
             const interKeysCount = new Map<string, number>();
             intermediate.forEach(m => {
@@ -2363,7 +2620,7 @@ export const RoomOrganizer: React.FC = () => {
             removed.forEach((rem, idx) => {
                 const lvl = romanNumerals[rem.level] || `${rem.level + 1}`;
                 const sizeStr = rem.size === 1 ? '1C' : '2C';
-                const statusStr = rem.canBeSold ? 'Vendível' : 'Inegociável';
+                const statusStr = rem.canBeSold ? t('Vendível') : t('Inegociável');
                 const locStr = getMinerLocationLabel(rem);
 
                 const key = getMinerKey(rem);
@@ -2381,17 +2638,17 @@ export const RoomOrganizer: React.FC = () => {
                 }
 
                 const bnsStr = formatExportBonus(rem.bonus_percent, isRemDuplicate);
-                lines.push(`${idx + 1}. ${rem.name} [Nível ${lvl} • ${sizeStr}]`);
-                lines.push(`   Poder: ${formatPower(rem.power)} | Bônus: ${bnsStr} | Localização: ${locStr} | Status: ${statusStr}`);
+                lines.push(t('{a}. {b} [Nível {c} • {d}]', { a: idx + 1, b: rem.name, c: lvl, d: sizeStr }));
+                lines.push(t('   Poder: {a} | Bônus: {b} | Localização: {c} | Status: {d}', { a: formatPower(rem.power), b: bnsStr, c: locStr, d: statusStr }));
             });
         }
         lines.push('');
 
         lines.push('========================================================================================');
-        lines.push(`            MINERADORES INSERIDOS NA SALA (ENTRARAM: ${added.length})`);
+        lines.push(t('            MINERADORES INSERIDOS NA SALA (ENTRARAM: {a})', { a: added.length }));
         lines.push('========================================================================================');
         if (added.length === 0) {
-            lines.push('Nenhum minerador novo foi inserido na sala.');
+            lines.push(t('Nenhum minerador novo foi inserido na sala.'));
         } else {
             const enrichedMap = new Map<string, OrganizerMiner>();
             currentRoomStats.enrichedMiners.forEach(m => {
@@ -2401,15 +2658,15 @@ export const RoomOrganizer: React.FC = () => {
             added.forEach((add, idx) => {
                 const lvl = romanNumerals[add.level] || `${add.level + 1}`;
                 const sizeStr = add.size === 1 ? '1C' : '2C';
-                const statusStr = add.canBeSold ? 'Vendível' : 'Inegociável';
-                const origStr = add.location_label || 'Inventário';
+                const statusStr = add.canBeSold ? t('Vendível') : t('Inegociável');
+                const origStr = add.location_label || t('Inventário');
 
                 const enrichedAdd = enrichedMap.get(add.id);
                 const isAddDuplicate = enrichedAdd ? !enrichedAdd.isFirstInRoom : false;
                 const bnsStr = formatExportBonus(add.bonus_percent, isAddDuplicate);
 
-                lines.push(`${idx + 1}. ${add.name} [Nível ${lvl} • ${sizeStr}]`);
-                lines.push(`   Poder: ${formatPower(add.power)} | Bônus: ${bnsStr} | Origem: ${origStr} | Status: ${statusStr}`);
+                lines.push(t('{a}. {b} [Nível {c} • {d}]', { a: idx + 1, b: add.name, c: lvl, d: sizeStr }));
+                lines.push(t('   Poder: {a} | Bônus: {b} | Origem: {c} | Status: {d}', { a: formatPower(add.power), b: bnsStr, c: origStr, d: statusStr }));
             });
         }
         lines.push('========================================================================================');
@@ -2441,15 +2698,16 @@ export const RoomOrganizer: React.FC = () => {
 
     return (
         <div className="space-y-8 animate-fade-in max-w-[1700px] w-full mx-auto px-2 sm:px-4 md:px-6 pb-24 font-sans">
+            <SheetStatusNotice status={sheetStatus} />
             <div className="text-center space-y-2">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 text-blue-500 font-black text-xs uppercase tracking-widest">
-                    <Sparkles size={14} /> Ferramenta de Otimização
+                    <Sparkles size={14} /> {t('Ferramenta de Otimização')}
                 </div>
                 <h1 className="font-display text-3xl md:text-5xl font-black text-slate-800 dark:text-white uppercase tracking-tight">
-                    Organizador de Sala
+                    {t('Organizador de Sala')}
                 </h1>
                 <p className="text-slate-500 dark:text-slate-400 max-w-2xl mx-auto text-sm">
-                    Construa e compare o poder da sua sala, gerencie células ocupadas e livres, simule trocas com o inventário e visualize o <span className="font-bold text-blue-500">Poder Real</span> em tempo real!
+                    {t('Construa e compare o poder da sua sala, gerencie células ocupadas e livres, simule trocas com o inventário e visualize o')} <span className="font-bold text-blue-500">{t('Poder Real')}</span> {t('em tempo real!')}
                 </p>
             </div>
 
@@ -2467,7 +2725,7 @@ export const RoomOrganizer: React.FC = () => {
                                         handleLoadRoom();
                                     }
                                 }}
-                                placeholder="Link do Perfil ou ID RollerCoin (ex: RKFox)"
+                                placeholder={t('Link do Perfil ou ID RollerCoin (ex: RKFox)')}
                                 className="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm font-medium outline-none focus:ring-2 focus:ring-blue-500 transition-all"
                             />
                             <Search className="absolute left-3 top-3.5 text-slate-400" size={18} />
@@ -2478,7 +2736,7 @@ export const RoomOrganizer: React.FC = () => {
                             className="px-5 py-3 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-black text-xs uppercase tracking-wider rounded-xl shadow-lg shadow-blue-500/20 transition-all flex items-center gap-2 whitespace-nowrap active:scale-95"
                         >
                             {loading ? <RefreshCw className="animate-spin" size={16} /> : <Download size={16} />}
-                            Carregar Sala
+                            {t('Carregar Sala')}
                         </button>
                     </div>
 
@@ -2486,7 +2744,7 @@ export const RoomOrganizer: React.FC = () => {
                         <Award size={18} className="text-cyan-500 flex-shrink-0" />
                         <div className="flex-grow min-w-0">
                             <label className="block text-[9px] font-black uppercase text-slate-400 tracking-wider">
-                                Bônus de Set (%)
+                                {t('Bônus de Set (%)')}
                             </label>
                             <input
                                 type="number"
@@ -2496,7 +2754,7 @@ export const RoomOrganizer: React.FC = () => {
                                 onChange={(e) => setCustomSetBonus(parseFloat(e.target.value) || 0)}
                                 placeholder="0.00 %"
                                 className="w-full bg-transparent text-cyan-600 dark:text-cyan-400 font-mono font-black text-sm outline-none placeholder:text-slate-400"
-                                title="Insira seu bônus de Sets/Freon/Ratos/Exchange para somar diretamente ao Bônus Bruto. Subtraia os bônus de rato/freon/exchange para poder organizar a sala com precisão."
+                                title={t('Insira seu bônus de Sets/Freon/Ratos/Exchange para somar diretamente ao Bônus Bruto. Subtraia os bônus de rato/freon/exchange para poder organizar a sala com precisão.')}
                             />
                         </div>
                     </div>
@@ -2507,16 +2765,16 @@ export const RoomOrganizer: React.FC = () => {
                             <button
                                 onClick={() => openOptimizeModal('real_power')}
                                 className="px-2.5 py-1.5 text-xs font-black uppercase tracking-wider rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition-all shadow-sm flex items-center gap-1 active:scale-95"
-                                title="Preenche a sala maximizando o Poder Real total (Equilíbrio ideal de Força e Bônus)"
+                                title={t('Preenche a sala maximizando o Poder Real total (Equilíbrio ideal de Força e Bônus)')}
                             >
-                                <Wand2 size={13} /> Auto Real
+                                <Wand2 size={13} /> {t('Auto Real')}
                             </button>
                             <button
                                 onClick={() => openOptimizeModal('power')}
                                 className="px-2 py-1.5 text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-blue-500 rounded-lg transition-all flex items-center gap-1"
-                                title="Preenche a sala com o máximo de poder bruto possível"
+                                title={t('Preenche a sala com o máximo de poder bruto possível')}
                             >
-                                <Zap size={13} /> Força
+                                <Zap size={13} /> {t('Força')}
                             </button>
                         </div>
 
@@ -2524,35 +2782,35 @@ export const RoomOrganizer: React.FC = () => {
                             onClick={() => setShowTextModal(true)}
                             className="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-sm transition-all flex items-center gap-1.5 active:scale-95"
                         >
-                            <Upload size={14} /> + Inv.
+                            <Upload size={14} /> {t('+ Inv.')}
                         </button>
                         {initialRoomState && (
                             <button
                                 onClick={handleRestoreInitialRoom}
                                 className="px-3 py-2 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-bold text-xs uppercase tracking-wider rounded-xl transition-all flex items-center gap-1.5 active:scale-95"
-                                title="Restaura a lista original da sala"
+                                title={t('Restaura a lista original da sala')}
                             >
-                                <RotateCcw size={14} /> Original
+                                <RotateCcw size={14} /> {t('Original')}
                             </button>
                         )}
                         <button
                             onClick={() => {
                                 if (!initialRoomState) {
-                                    setStatusMessage({ text: "Carregue o perfil e sala inicial antes de exportar modificações.", type: 'error' });
+                                    setStatusMessage({ text: t("Carregue o perfil e sala inicial antes de exportar modificações."), type: 'error' });
                                     return;
                                 }
                                 setShowExportModal(true);
                             }}
                             className="px-3 py-2 bg-slate-800 dark:bg-slate-900 hover:bg-black text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-sm transition-all flex items-center gap-1.5 active:scale-95"
-                            title="Exportar relatório de modificações da sala (Excel / Texto)"
+                            title={t('Exportar relatório de modificações da sala (Excel / Texto)')}
                         >
                             <FileSpreadsheet size={14} className="text-emerald-400" />
-                            <span>Exportar</span>
+                            <span>{t('Exportar')}</span>
                         </button>
                         <button
                             onClick={() => setShowWelcomeAlert(true)}
                             className="px-2.5 py-2 bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/30 rounded-xl font-bold text-xs uppercase tracking-wider transition-all flex items-center gap-1 active:scale-95 shadow-xs"
-                            title="Ver avisos e limitações da ferramenta"
+                            title={t('Ver avisos e limitações da ferramenta')}
                         >
                             <AlertTriangle size={14} />
                         </button>
@@ -2585,7 +2843,7 @@ export const RoomOrganizer: React.FC = () => {
                                 />
                             </div>
                             <div>
-                                <p className="text-[10px] text-slate-400 uppercase font-black tracking-wider">Jogador</p>
+                                <p className="text-[10px] text-slate-400 uppercase font-black tracking-wider">{t('Jogador')}</p>
                                 <p className="font-display font-black text-xl dark:text-white uppercase leading-tight">{profileData.name}</p>
                             </div>
                         </div>
@@ -2595,7 +2853,7 @@ export const RoomOrganizer: React.FC = () => {
                                 <Award size={24} />
                             </div>
                             <div>
-                                <p className="text-[10px] text-slate-400 uppercase font-black tracking-wider">Liga Atual</p>
+                                <p className="text-[10px] text-slate-400 uppercase font-black tracking-wider">{t('Liga Atual')}</p>
                                 <p className="font-display font-black text-xl dark:text-white uppercase leading-tight">
                                     {profileData.league?.title?.en || profileData.league?.title?.pt || 'N/A'}
                                 </p>
@@ -2609,9 +2867,9 @@ export const RoomOrganizer: React.FC = () => {
                                 <Calculator size={24} />
                             </div>
                             <div>
-                                <p className="text-[10px] font-black uppercase text-blue-400 tracking-wider">Organizador de Sala</p>
+                                <p className="text-[10px] font-black uppercase text-blue-400 tracking-wider">{t('Organizador de Sala')}</p>
                                 <h2 className="text-lg md:text-xl font-black text-white tracking-tight">
-                                    Carregue seu link de perfil ou ID RollerCoin acima para iniciar
+                                    {t('Carregue seu link de perfil ou ID RollerCoin acima para iniciar')}
                                 </h2>
                             </div>
                         </div>
@@ -2621,7 +2879,7 @@ export const RoomOrganizer: React.FC = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div className="bg-white dark:bg-dark-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm relative overflow-hidden">
                         <div className="flex items-center justify-between mb-2">
-                            <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">Poder Bruto (Miners)</span>
+                            <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">{t('Poder Bruto (Miners)')}</span>
                             <div className="p-1.5 rounded-lg bg-blue-50 dark:bg-blue-900/30 text-blue-500">
                                 <Zap size={16} />
                             </div>
@@ -2641,7 +2899,7 @@ export const RoomOrganizer: React.FC = () => {
                                     Δ {formatPower(liveDeltas.deltaPoder, true)} ({formatPctChange(liveDeltas.deltaPoderPct)})
                                 </span>
                             ) : (
-                                <span className="text-[10px] text-slate-400 font-medium">Soma das máquinas na sala</span>
+                                <span className="text-[10px] text-slate-400 font-medium">{t('Soma das máquinas na sala')}</span>
                             )}
                         </div>
                     </div>
@@ -2649,7 +2907,7 @@ export const RoomOrganizer: React.FC = () => {
                     <div className="bg-white dark:bg-dark-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm relative overflow-hidden flex flex-col justify-between">
                         <div>
                             <div className="flex items-center justify-between mb-2">
-                                <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">Bônus Bruto (Miners + Sets)</span>
+                                <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">{t('Bônus Bruto (Miners + Sets)')}</span>
                                 <div className="p-1.5 rounded-lg bg-cyan-50 dark:bg-cyan-900/30 text-cyan-500">
                                     <Award size={16} />
                                 </div>
@@ -2658,7 +2916,7 @@ export const RoomOrganizer: React.FC = () => {
                                 {(currentRoomStats.bonusBruto || 0).toFixed(2)}%
                             </div>
                             <div className="text-[10px] text-slate-500 dark:text-slate-400 font-bold mt-1">
-                                Únicas: <span className="text-slate-700 dark:text-slate-200">{(currentRoomStats.baseBonusBruto || 0).toFixed(2)}%</span> + Sets: <span className="text-cyan-500 font-black">+{(Number(customSetBonus) || 0).toFixed(2)}%</span>
+                                {t('Únicas:')} <span className="text-slate-700 dark:text-slate-200">{(currentRoomStats.baseBonusBruto || 0).toFixed(2)}%</span> {t('+ Sets:')} <span className="text-cyan-500 font-black">+{(Number(customSetBonus) || 0).toFixed(2)}%</span>
                             </div>
                         </div>
 
@@ -2674,14 +2932,14 @@ export const RoomOrganizer: React.FC = () => {
                                     Δ {formatBonusDelta(liveDeltas.deltaBonus)} ({formatPctChange(liveDeltas.deltaBonusPct)})
                                 </span>
                             ) : (
-                                <span className="text-[9px] text-slate-400">Total somado c/ sets</span>
+                                <span className="text-[9px] text-slate-400">{t('Total somado c/ sets')}</span>
                             )}
                         </div>
                     </div>
 
                     <div className="bg-gradient-to-br from-emerald-500/10 via-teal-500/5 to-transparent bg-white dark:bg-dark-800 p-5 rounded-2xl border-2 border-emerald-500/40 shadow-md relative overflow-hidden">
                         <div className="flex items-center justify-between mb-2">
-                            <span className="text-[10px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Poder Real Efetivo</span>
+                            <span className="text-[10px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">{t('Poder Real Efetivo')}</span>
                             <div className="p-1.5 rounded-lg bg-emerald-500 text-white shadow-sm">
                                 <Sparkles size={16} />
                             </div>
@@ -2701,14 +2959,14 @@ export const RoomOrganizer: React.FC = () => {
                                     Δ {formatPower(liveDeltas.deltaRealPower, true)} ({formatPctChange(liveDeltas.deltaRealPowerPct)})
                                 </span>
                             ) : (
-                                <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold">Poder com bônus aplicado</span>
+                                <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold">{t('Poder com bônus aplicado')}</span>
                             )}
                         </div>
                     </div>
 
                     <div className="bg-white dark:bg-dark-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col justify-between">
                         <div className="flex items-center justify-between mb-1">
-                            <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">Células da Sala (Tempo Real)</span>
+                            <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">{t('Células da Sala (Tempo Real)')}</span>
                             <div className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-500">
                                 <Grid3X3 size={16} />
                             </div>
@@ -2718,20 +2976,20 @@ export const RoomOrganizer: React.FC = () => {
                             <div className="flex items-baseline justify-between">
                                 <div>
                                     <span className="text-xl font-black text-slate-800 dark:text-white font-mono">{currentRoomStats.totalCells}</span>
-                                    <span className="text-xs text-slate-400 ml-1">/ {currentRoomStats.maxCellsCapacity || currentRoomStats.totalCells} cél.</span>
+                                    <span className="text-xs text-slate-400 ml-1">/ {currentRoomStats.maxCellsCapacity || currentRoomStats.totalCells} {t('cél.')}</span>
                                 </div>
                                 <div>
                                     {currentRoomStats.availableCells > 0 ? (
                                         <span className="text-xs font-black text-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-md flex items-center gap-1">
-                                            <CheckCircle2 size={12} /> +{currentRoomStats.availableCells} Livres
+                                            <CheckCircle2 size={12} /> +{currentRoomStats.availableCells} {t('Livres')}
                                         </span>
                                     ) : currentRoomStats.availableCells === 0 ? (
                                         <span className="text-xs font-bold text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md">
-                                            100% Ocupada
+                                            {t('100% Ocupada')}
                                         </span>
                                     ) : (
                                         <span className="text-xs font-black text-red-500 bg-red-50 dark:bg-red-950/40 px-2 py-0.5 rounded-md flex items-center gap-1">
-                                            <AlertCircle size={12} /> {Math.abs(currentRoomStats.availableCells)} Excedentes
+                                            <AlertCircle size={12} /> {Math.abs(currentRoomStats.availableCells)} {t('Excedentes')}
                                         </span>
                                     )}
                                 </div>
@@ -2753,7 +3011,7 @@ export const RoomOrganizer: React.FC = () => {
                             <span>•</span>
                             <span>{currentRoomStats.count2C}x 2C ({currentRoomStats.cells2C}c)</span>
                             <span>•</span>
-                            <span className="text-emerald-600 dark:text-emerald-400">{currentRoomStats.sellableCount} Vendíveis</span>
+                            <span className="text-emerald-600 dark:text-emerald-400">{currentRoomStats.sellableCount} {t('Vendíveis')}</span>
                         </div>
                     </div>
                 </div>
@@ -2771,12 +3029,12 @@ export const RoomOrganizer: React.FC = () => {
                                 </div>
                                 <div>
                                     <h3 className="font-display font-black text-slate-800 dark:text-white uppercase tracking-tight text-base">
-                                        SALA
+                                        {t('SALA')}
                                     </h3>
                                     <p className="text-[10px] font-bold text-slate-400 uppercase">
-                                        {currentRoomStats.minersCount} Miners • {currentRoomStats.totalCells} / {currentRoomStats.maxCellsCapacity} Células
+                                        {currentRoomStats.minersCount} {t('Miners •')} {currentRoomStats.totalCells} / {currentRoomStats.maxCellsCapacity} {t('Células')}
                                         {currentRoomStats.availableCells > 0 && (
-                                            <span className="text-emerald-500 font-black ml-1">({currentRoomStats.availableCells} livres)</span>
+                                            <span className="text-emerald-500 font-black ml-1">({currentRoomStats.availableCells} {t('livres)')}</span>
                                         )}
                                     </p>
                                 </div>
@@ -2787,16 +3045,16 @@ export const RoomOrganizer: React.FC = () => {
                                     <button
                                         onClick={handleBulkMoveSalaToInventory}
                                         className="px-2.5 py-1.5 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-slate-700 dark:text-slate-200 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all flex items-center gap-1"
-                                        title="Mover selecionados para o Inventário"
+                                        title={t('Mover selecionados para o Inventário')}
                                     >
-                                        <Package size={12} /> ({selectedSalaIds.size}) Inv.
+                                        <Package size={12} /> ({selectedSalaIds.size}{t(') Inv.')}
                                     </button>
                                     <button
                                         onClick={handleBulkMoveSalaToDiscard}
                                         className="px-2.5 py-1.5 bg-red-500/10 hover:bg-red-500 text-red-500 hover:text-white rounded-lg text-[10px] font-black uppercase tracking-wider transition-all flex items-center gap-1"
-                                        title="Mover selecionados para o Descarte"
+                                        title={t('Mover selecionados para o Descarte')}
                                     >
-                                        <Trash2 size={12} /> ({selectedSalaIds.size}) Descarte
+                                        <Trash2 size={12} /> ({selectedSalaIds.size}{t(') Descarte')}
                                     </button>
                                 </div>
                             )}
@@ -2808,7 +3066,7 @@ export const RoomOrganizer: React.FC = () => {
                                     type="text"
                                     value={salaSearch}
                                     onChange={(e) => setSalaSearch(e.target.value)}
-                                    placeholder="Buscar miner na sala..."
+                                    placeholder={t('Buscar miner na sala...')}
                                     className="w-full pl-8 pr-3 py-2 text-xs rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-500"
                                 />
                                 <Search className="absolute left-2.5 top-2.5 text-slate-400" size={14} />
@@ -2822,7 +3080,7 @@ export const RoomOrganizer: React.FC = () => {
                                     }
                                 }}
                                 className="p-2 text-slate-500 hover:text-blue-500 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 transition-colors flex items-center gap-1 text-xs font-bold"
-                                title={selectedSalaIds.size === displayedSalaMiners.length ? "Desmarcar todos" : "Selecionar todos visíveis"}
+                                title={selectedSalaIds.size === displayedSalaMiners.length ? t("Desmarcar todos") : t("Selecionar todos visíveis")}
                             >
                                 {selectedSalaIds.size > 0 && selectedSalaIds.size === displayedSalaMiners.length ? <CheckSquare size={16} className="text-blue-500" /> : <Square size={16} />}
                             </button>
@@ -2834,18 +3092,18 @@ export const RoomOrganizer: React.FC = () => {
                                     <button
                                         onClick={handleDiscardUnsellableDuplicates}
                                         className="px-2 py-1 bg-red-500/10 hover:bg-red-500 text-red-500 hover:text-white rounded-lg text-[10px] font-black uppercase tracking-wider transition-all flex items-center gap-1"
-                                        title="Descartar repetidas que não podem ser vendidas no marketplace"
+                                        title={t('Descartar repetidas que não podem ser vendidas no marketplace')}
                                     >
-                                        <Trash2 size={11} /> Descartar {currentRoomStats.dupUnsellableCount}x Inegociáveis (+0%)
+                                        <Trash2 size={11} /> {t('Descartar')} {currentRoomStats.dupUnsellableCount}{t('x Inegociáveis (+0%)')}
                                     </button>
                                 )}
                                 {currentRoomStats.dupSellableCount > 0 && (
                                     <button
                                         onClick={handleMoveSellableDuplicatesToInventory}
                                         className="px-2 py-1 bg-emerald-500/10 hover:bg-emerald-500 text-emerald-600 hover:text-white rounded-lg text-[10px] font-black uppercase tracking-wider transition-all flex items-center gap-1"
-                                        title="Guardar no inventário as repetidas que podem ser vendidas no marketplace"
+                                        title={t('Guardar no inventário as repetidas que podem ser vendidas no marketplace')}
                                     >
-                                        <ShoppingBag size={11} /> Guardar {currentRoomStats.dupSellableCount}x Vendíveis (+0%) no Inv.
+                                        <ShoppingBag size={11} /> {t('Guardar')} {currentRoomStats.dupSellableCount}{t('x Vendíveis (+0%) no Inv.')}
                                     </button>
                                 )}
                             </div>
@@ -2854,22 +3112,22 @@ export const RoomOrganizer: React.FC = () => {
                         <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px]">
                             <div className="flex items-center gap-1 text-slate-500 font-bold">
                                 <ArrowUpDown size={12} />
-                                <span>Ordenar:</span>
+                                <span>{t('Ordenar:')}</span>
                             </div>
                             <select
                                 value={salaSort}
                                 onChange={(e) => setSalaSort(e.target.value as SalaSortOption)}
                                 className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs outline-none focus:ring-1 focus:ring-blue-500"
                             >
-                                <option value="real_power_desc">Maior Impacto no Poder</option>
-                                <option value="real_power_asc">Menor Impacto no Poder</option>
-                                <option value="mais_poder_menos_bonus">+Poder / -Bônus</option>
-                                <option value="mais_bonus_menos_poder">+Bônus / -Poder</option>
-                                <option value="power_desc">Maior Poder Bruto</option>
-                                <option value="power_asc">Menor Poder Bruto</option>
-                                <option value="bonus_desc">Maior Bônus %</option>
-                                <option value="bonus_asc">Menor Bônus %</option>
-                                <option value="name_asc">Nome (A - Z)</option>
+                                <option value="real_power_desc">{t('Maior Impacto no Poder')}</option>
+                                <option value="real_power_asc">{t('Menor Impacto no Poder')}</option>
+                                <option value="mais_poder_menos_bonus">{t('+Poder / -Bônus')}</option>
+                                <option value="mais_bonus_menos_poder">{t('+Bônus / -Poder')}</option>
+                                <option value="power_desc">{t('Maior Poder Bruto')}</option>
+                                <option value="power_asc">{t('Menor Poder Bruto')}</option>
+                                <option value="bonus_desc">{t('Maior Bônus %')}</option>
+                                <option value="bonus_asc">{t('Menor Bônus %')}</option>
+                                <option value="name_asc">{t('Nome (A - Z)')}</option>
                             </select>
 
                             <select
@@ -2877,9 +3135,9 @@ export const RoomOrganizer: React.FC = () => {
                                 onChange={(e) => setSalaSizeFilter(e.target.value as any)}
                                 className="px-2 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs outline-none"
                             >
-                                <option value="all">Todas Células</option>
-                                <option value="1">Apenas 1 Célula</option>
-                                <option value="2">Apenas 2 Células</option>
+                                <option value="all">{t('Todas Células')}</option>
+                                <option value="1">{t('Apenas 1 Célula')}</option>
+                                <option value="2">{t('Apenas 2 Células')}</option>
                             </select>
 
                             <select
@@ -2887,9 +3145,9 @@ export const RoomOrganizer: React.FC = () => {
                                 onChange={(e) => setSalaSellableFilter(e.target.value as any)}
                                 className="px-2 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs outline-none"
                             >
-                                <option value="all">Negociabilidade (Todas)</option>
-                                <option value="sellable">Apenas Vendíveis</option>
-                                <option value="not_sellable">Apenas Inegociáveis</option>
+                                <option value="all">{t('Negociabilidade (Todas)')}</option>
+                                <option value="sellable">{t('Apenas Vendíveis')}</option>
+                                <option value="not_sellable">{t('Apenas Inegociáveis')}</option>
                             </select>
 
                             <select
@@ -2897,11 +3155,11 @@ export const RoomOrganizer: React.FC = () => {
                                 onChange={(e) => setSalaDuplicateFilter(e.target.value as any)}
                                 className="px-2 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs outline-none"
                             >
-                                <option value="all">Todos os Itens</option>
-                                <option value="unique">Apenas Únicos</option>
-                                <option value="duplicates">Apenas Repetidos</option>
-                                <option value="dup_unsellable">Repetidos Inegociáveis</option>
-                                <option value="dup_sellable">Repetidos Vendíveis</option>
+                                <option value="all">{t('Todos os Itens')}</option>
+                                <option value="unique">{t('Apenas Únicos')}</option>
+                                <option value="duplicates">{t('Apenas Repetidos')}</option>
+                                <option value="dup_unsellable">{t('Repetidos Inegociáveis')}</option>
+                                <option value="dup_sellable">{t('Repetidos Vendíveis')}</option>
                             </select>
                         </div>
                     </div>
@@ -2910,8 +3168,8 @@ export const RoomOrganizer: React.FC = () => {
                         {displayedSalaMiners.length === 0 ? (
                             <div className="py-24 text-center text-slate-400 space-y-3">
                                 <LayoutGrid size={40} className="mx-auto opacity-30" />
-                                <p className="text-xs font-bold uppercase tracking-wider">Nenhum minerador na Sala</p>
-                                <p className="text-[11px] text-slate-500">Carregue um perfil acima ou adicione itens do inventário.</p>
+                                <p className="text-xs font-bold uppercase tracking-wider">{t('Nenhum minerador na Sala')}</p>
+                                <p className="text-[11px] text-slate-500">{t('Carregue um perfil acima ou adicione itens do inventário.')}</p>
                             </div>
                         ) : (
                             displayedSalaMiners.map((miner) => {
@@ -2944,7 +3202,7 @@ export const RoomOrganizer: React.FC = () => {
                                                     }}
                                                     className="w-full h-full object-contain"
                                                 />
-                                                <span className={`absolute -bottom-1 -right-1 text-[8px] font-black px-1 rounded ${miner.size === 1 ? 'bg-indigo-600 text-white' : 'bg-slate-900 text-white'}`} title={`${miner.size} Célula(s)`}>
+                                                <span className={`absolute -bottom-1 -right-1 text-[8px] font-black px-1 rounded ${miner.size === 1 ? 'bg-indigo-600 text-white' : 'bg-slate-900 text-white'}`} title={t('{n} Célula(s)', { n: miner.size })}>
                                                     {miner.size}C
                                                 </span>
                                             </div>
@@ -2958,18 +3216,18 @@ export const RoomOrganizer: React.FC = () => {
                                                     {renderLevelBadge(miner.level, miner.hasEstimatedLevel, miner.isLegacyStar)}
 
                                                     {miner.canBeSold ? (
-                                                        <span className="inline-flex items-center gap-0.5 text-[8px] font-black uppercase px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400" title="Item negociável no Marketplace">
-                                                            <ShoppingBag size={9} /> Vendível
+                                                        <span className="inline-flex items-center gap-0.5 text-[8px] font-black uppercase px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400" title={t('Item negociável no Marketplace')}>
+                                                            <ShoppingBag size={9} /> {t('Vendível')}
                                                         </span>
                                                     ) : (
-                                                        <span className="inline-flex items-center gap-0.5 text-[8px] font-black uppercase px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400" title="Item inegociável">
-                                                            <Lock size={9} /> Inegociável
+                                                        <span className="inline-flex items-center gap-0.5 text-[8px] font-black uppercase px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400" title={t('Item inegociável')}>
+                                                            <Lock size={9} /> {t('Inegociável')}
                                                         </span>
                                                     )}
 
                                                     {!miner.isFirstInRoom && (
-                                                        <span className="text-[8px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400" title="Item repetido não gera bônus na sala">
-                                                            Repetido (+0%)
+                                                        <span className="text-[8px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400" title={t('Item repetido não gera bônus na sala')}>
+                                                            {t('Repetido (+0%)')}
                                                         </span>
                                                     )}
                                                 </div>
@@ -2980,14 +3238,14 @@ export const RoomOrganizer: React.FC = () => {
                                                     </span>
                                                     <span className="text-slate-400">•</span>
                                                     <span className={`font-bold ${miner.isFirstInRoom ? 'text-cyan-500' : 'text-slate-400 line-through'}`}>
-                                                        +{miner.bonus_percent}% Bônus
+                                                        +{miner.bonus_percent}{t('% Bônus')}
                                                     </span>
                                                     <span className="text-slate-400">•</span>
                                                     <span
                                                         className="font-mono font-black text-rose-500 dark:text-rose-400"
-                                                        title="Impacto no Poder Total: Poder que será reduzido de toda a conta se você retirar esta máquina da sala"
+                                                        title={t('Impacto no Poder Total: Poder que será reduzido de toda a conta se você retirar esta máquina da sala')}
                                                     >
-                                                        Impacto: -{formatPower(miner.marginalImpact || 0)}
+                                                        {t('Impacto: -')}{formatPower(miner.marginalImpact || 0)}
                                                     </span>
                                                 </div>
 
@@ -3002,14 +3260,14 @@ export const RoomOrganizer: React.FC = () => {
                                             <button
                                                 onClick={() => handleMoveSalaToInventory(miner.id)}
                                                 className="p-1.5 text-slate-400 hover:text-blue-500 hover:bg-blue-50 dark:hover:bg-slate-700 rounded-lg transition-colors"
-                                                title={miner.canBeSold ? "Guardar no Inventário (Recomendado para vender)" : "Mover para o Inventário"}
+                                                title={miner.canBeSold ? t("Guardar no Inventário (Recomendado para vender)") : t("Mover para o Inventário")}
                                             >
                                                 <Package size={15} />
                                             </button>
                                             <button
                                                 onClick={() => handleMoveSalaToDiscard(miner.id)}
                                                 className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-slate-700 rounded-lg transition-colors"
-                                                title={!miner.canBeSold ? "Mover para Descarte (Inegociável)" : "Mover para o Descarte"}
+                                                title={!miner.canBeSold ? t("Mover para Descarte (Inegociável)") : t("Mover para o Descarte")}
                                             >
                                                 <Trash2 size={15} />
                                             </button>
@@ -3034,7 +3292,7 @@ export const RoomOrganizer: React.FC = () => {
                                         }`}
                                 >
                                     <Package size={15} />
-                                    <span>Inventário</span>
+                                    <span>{t('Inventário')}</span>
                                     <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 font-mono font-bold">
                                         {inventoryMiners.reduce((acc, m) => acc + (m.quantity || 1), 0)}
                                     </span>
@@ -3048,7 +3306,7 @@ export const RoomOrganizer: React.FC = () => {
                                         }`}
                                 >
                                     <Trash2 size={15} />
-                                    <span>Descarte</span>
+                                    <span>{t('Descarte')}</span>
                                     {discardMiners.length > 0 && (
                                         <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-red-500 text-white font-mono font-black animate-pulse">
                                             {discardMiners.length}
@@ -3061,18 +3319,18 @@ export const RoomOrganizer: React.FC = () => {
                                 <button
                                     onClick={() => setShowTextModal(true)}
                                     className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-black uppercase tracking-wider transition-all flex items-center gap-1.5 shadow-sm active:scale-95"
-                                    title="Colar texto copiado do RollerCoin"
+                                    title={t('Colar texto copiado do RollerCoin')}
                                 >
-                                    <Upload size={14} /> + Colar Texto
+                                    <Upload size={14} /> {t('+ Colar Texto')}
                                 </button>
                             ) : (
                                 discardMiners.length > 0 && (
                                     <button
                                         onClick={() => setDiscardMiners([])}
                                         className="px-3 py-1.5 bg-red-500/10 hover:bg-red-500 text-red-500 hover:text-white rounded-lg text-xs font-black uppercase tracking-wider transition-all flex items-center gap-1.5"
-                                        title="Limpar todos os itens do descarte"
+                                        title={t('Limpar todos os itens do descarte')}
                                     >
-                                        <Trash2 size={14} /> Esvaziar Descarte
+                                        <Trash2 size={14} /> {t('Esvaziar Descarte')}
                                     </button>
                                 )
                             )}
@@ -3085,7 +3343,7 @@ export const RoomOrganizer: React.FC = () => {
                                         type="text"
                                         value={invSearch}
                                         onChange={(e) => setInvSearch(e.target.value)}
-                                        placeholder="Buscar no inventário..."
+                                        placeholder={t('Buscar no inventário...')}
                                         className="w-full pl-8 pr-3 py-2 text-xs rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-emerald-500"
                                     />
                                     <Search className="absolute left-2.5 top-2.5 text-slate-400" size={14} />
@@ -3094,22 +3352,22 @@ export const RoomOrganizer: React.FC = () => {
                                 <div className="flex items-center gap-2">
                                     <div className="flex items-center gap-1 text-slate-500 font-bold text-[11px] flex-shrink-0">
                                         <ArrowUpDown size={12} />
-                                        <span>Ordenar:</span>
+                                        <span>{t('Ordenar:')}</span>
                                     </div>
                                     <select
                                         value={invSort}
                                         onChange={(e) => setInvSort(e.target.value as InvSortOption)}
                                         className="w-full px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs outline-none focus:ring-1 focus:ring-emerald-500"
                                     >
-                                        <option value="real_power_desc">Maior Impacto no Poder</option>
-                                        <option value="real_power_asc">Menor Impacto no Poder</option>
-                                        <option value="mais_poder_menos_bonus">+Poder / -Bônus</option>
-                                        <option value="mais_bonus_menos_poder">+Bônus / -Poder</option>
-                                        <option value="power_desc">Maior Poder Bruto</option>
-                                        <option value="power_asc">Menor Poder Bruto</option>
-                                        <option value="bonus_desc">Maior Bônus %</option>
-                                        <option value="bonus_asc">Menor Bônus %</option>
-                                        <option value="name_asc">Nome (A - Z)</option>
+                                        <option value="real_power_desc">{t('Maior Impacto no Poder')}</option>
+                                        <option value="real_power_asc">{t('Menor Impacto no Poder')}</option>
+                                        <option value="mais_poder_menos_bonus">{t('+Poder / -Bônus')}</option>
+                                        <option value="mais_bonus_menos_poder">{t('+Bônus / -Poder')}</option>
+                                        <option value="power_desc">{t('Maior Poder Bruto')}</option>
+                                        <option value="power_asc">{t('Menor Poder Bruto')}</option>
+                                        <option value="bonus_desc">{t('Maior Bônus %')}</option>
+                                        <option value="bonus_asc">{t('Menor Bônus %')}</option>
+                                        <option value="name_asc">{t('Nome (A - Z)')}</option>
                                     </select>
                                 </div>
 
@@ -3118,12 +3376,12 @@ export const RoomOrganizer: React.FC = () => {
                                         value={invPresenceFilter}
                                         onChange={(e) => setInvPresenceFilter(e.target.value as any)}
                                         className="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-[11px] outline-none focus:ring-1 focus:ring-emerald-500"
-                                        title="Filtrar por presença na Sala ou repetição"
+                                        title={t('Filtrar por presença na Sala ou repetição')}
                                     >
-                                        <option value="all">Presença: Todos</option>
-                                        <option value="new_to_room">Novidade (Bônus Ativo)</option>
-                                        <option value="in_room">Tem na Sala</option>
-                                        <option value="dup_inventory">Repetidas no Inventário</option>
+                                        <option value="all">{t('Presença: Todos')}</option>
+                                        <option value="new_to_room">{t('Novidade (Bônus Ativo)')}</option>
+                                        <option value="in_room">{t('Tem na Sala')}</option>
+                                        <option value="dup_inventory">{t('Repetidas no Inventário')}</option>
                                     </select>
 
                                     <select
@@ -3131,9 +3389,9 @@ export const RoomOrganizer: React.FC = () => {
                                         onChange={(e) => setInvMarketFilter(e.target.value as any)}
                                         className="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-[11px] outline-none"
                                     >
-                                        <option value="all">Todas as Miners</option>
-                                        <option value="sellable">Apenas Vendíveis</option>
-                                        <option value="not_sellable">Apenas Inegociáveis</option>
+                                        <option value="all">{t('Todas as Miners')}</option>
+                                        <option value="sellable">{t('Apenas Vendíveis')}</option>
+                                        <option value="not_sellable">{t('Apenas Inegociáveis')}</option>
                                     </select>
 
                                     <select
@@ -3141,9 +3399,9 @@ export const RoomOrganizer: React.FC = () => {
                                         onChange={(e) => setInvSizeFilter(e.target.value as any)}
                                         className="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-[11px] outline-none"
                                     >
-                                        <option value="all">Qualquer Tamanho</option>
-                                        <option value="1">1 Célula</option>
-                                        <option value="2">2 Células</option>
+                                        <option value="all">{t('Qualquer Tamanho')}</option>
+                                        <option value="1">{t('1 Célula')}</option>
+                                        <option value="2">{t('2 Células')}</option>
                                     </select>
                                 </div>
                             </div>
@@ -3154,7 +3412,7 @@ export const RoomOrganizer: React.FC = () => {
                                         type="text"
                                         value={discardSearch}
                                         onChange={(e) => setDiscardSearch(e.target.value)}
-                                        placeholder="Buscar no descarte..."
+                                        placeholder={t('Buscar no descarte...')}
                                         className="w-full pl-8 pr-3 py-2 text-xs rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-red-500"
                                     />
                                     <Search className="absolute left-2.5 top-2.5 text-slate-400" size={14} />
@@ -3165,9 +3423,9 @@ export const RoomOrganizer: React.FC = () => {
                                     onChange={(e) => setDiscardMarketFilter(e.target.value as any)}
                                     className="w-full px-2 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-[11px] outline-none"
                                 >
-                                    <option value="all">Todos os Itens Descartados</option>
-                                    <option value="sellable">Apenas Vendíveis</option>
-                                    <option value="not_sellable">Apenas Inegociáveis</option>
+                                    <option value="all">{t('Todos os Itens Descartados')}</option>
+                                    <option value="sellable">{t('Apenas Vendíveis')}</option>
+                                    <option value="not_sellable">{t('Apenas Inegociáveis')}</option>
                                 </select>
                             </div>
                         )}
@@ -3178,12 +3436,12 @@ export const RoomOrganizer: React.FC = () => {
                             displayedInvMiners.length === 0 ? (
                                 <div className="py-24 text-center text-slate-400 space-y-3">
                                     <Package size={36} className="mx-auto opacity-30" />
-                                    <p className="text-xs font-bold uppercase tracking-wider">Inventário Vazio</p>
+                                    <p className="text-xs font-bold uppercase tracking-wider">{t('Inventário Vazio')}</p>
                                     <button
                                         onClick={() => setShowTextModal(true)}
                                         className="px-3 py-1.5 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 rounded-lg text-xs font-black uppercase tracking-wider transition-all"
                                     >
-                                        + Colar Texto
+                                        {t('+ Colar Texto')}
                                     </button>
                                 </div>
                             ) : (
@@ -3218,11 +3476,11 @@ export const RoomOrganizer: React.FC = () => {
                                                         {renderLevelBadge(miner.level, miner.hasEstimatedLevel, miner.isLegacyStar)}
                                                         {miner.canBeSold ? (
                                                             <span className="text-[7px] font-black px-1 rounded bg-emerald-100 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-400">
-                                                                Vendível
+                                                                {t('Vendível')}
                                                             </span>
                                                         ) : (
                                                             <span className="text-[7px] font-black px-1 rounded bg-slate-100 text-slate-400 dark:bg-slate-800">
-                                                                Ineg.
+                                                                {t('Ineg.')}
                                                             </span>
                                                         )}
                                                     </div>
@@ -3230,15 +3488,15 @@ export const RoomOrganizer: React.FC = () => {
                                                     <div className="flex items-center gap-1.5 text-[10px] mt-0.5 font-mono text-slate-500 flex-wrap">
                                                         <span className="font-bold text-slate-700 dark:text-slate-300">{formatPower(miner.power)}</span>
                                                         <span>•</span>
-                                                        <span className={givesBonus ? "text-cyan-500 font-bold" : "text-slate-400 font-bold"} title={givesBonus ? "Bônus ativo novo para a sala" : "Máquina repetida na sala (+0% bônus)"}>
+                                                        <span className={givesBonus ? "text-cyan-500 font-bold" : "text-slate-400 font-bold"} title={givesBonus ? t("Bônus ativo novo para a sala") : t("Máquina repetida na sala (+0% bônus)")}>
                                                             {givesBonus ? `+${miner.bonus_percent}%` : '+0%'}
                                                         </span>
                                                         <span>•</span>
                                                         <span
                                                             className="font-black text-emerald-600 dark:text-emerald-400"
-                                                            title="Impacto no Poder Total: Ganho real que será somado à conta ao colocar esta máquina na sala"
+                                                            title={t('Impacto no Poder Total: Ganho real que será somado à conta ao colocar esta máquina na sala')}
                                                         >
-                                                            Impacto: +{formatPower(impact)}
+                                                            {t('Impacto: +')}{formatPower(impact)}
                                                         </span>
                                                     </div>
 
@@ -3253,23 +3511,23 @@ export const RoomOrganizer: React.FC = () => {
                                                 <button
                                                     onClick={() => handleMoveInventoryToSala(miner.id, 1)}
                                                     className="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-[10px] font-black uppercase tracking-wider transition-all shadow-sm active:scale-95 whitespace-nowrap"
-                                                    title={`Colocar 1 unidade na Sala (Ocupará ${miner.size} célula(s))`}
+                                                    title={t('Colocar 1 unidade na Sala (Ocupará {n} célula(s))', { n: miner.size })}
                                                 >
-                                                    +1 Sala
+                                                    {t('+1 Sala')}
                                                 </button>
                                                 {(miner.quantity || 1) > 1 && (
                                                     <button
                                                         onClick={() => handleMoveInventoryToSala(miner.id, miner.quantity || 1)}
                                                         className="px-2 py-1 bg-slate-200 dark:bg-slate-700 hover:bg-blue-600 hover:text-white text-slate-700 dark:text-slate-200 rounded-lg text-[9px] font-black uppercase transition-all whitespace-nowrap"
-                                                        title="Colocar todas as unidades na Sala"
+                                                        title={t('Colocar todas as unidades na Sala')}
                                                     >
-                                                        Todos
+                                                        {t('Todos')}
                                                     </button>
                                                 )}
                                                 <button
                                                     onClick={() => handleMoveInventoryToDiscard(miner.id, 1)}
                                                     className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-slate-700 rounded-lg transition-colors"
-                                                    title="Descartar 1 unidade"
+                                                    title={t('Descartar 1 unidade')}
                                                 >
                                                     <Trash2 size={13} />
                                                 </button>
@@ -3282,8 +3540,8 @@ export const RoomOrganizer: React.FC = () => {
                             displayedDiscardMiners.length === 0 ? (
                                 <div className="py-24 text-center text-slate-400 space-y-3">
                                     <Trash2 size={36} className="mx-auto opacity-30" />
-                                    <p className="text-xs font-bold uppercase tracking-wider">Descarte Vazio</p>
-                                    <p className="text-[11px] text-slate-500">Miners removidos da sala aparecerão aqui.</p>
+                                    <p className="text-xs font-bold uppercase tracking-wider">{t('Descarte Vazio')}</p>
+                                    <p className="text-[11px] text-slate-500">{t('Miners removidos da sala aparecerão aqui.')}</p>
                                 </div>
                             ) : (
                                 displayedDiscardMiners.map((miner) => {
@@ -3314,11 +3572,11 @@ export const RoomOrganizer: React.FC = () => {
                                                         {renderLevelBadge(miner.level, miner.hasEstimatedLevel, miner.isLegacyStar)}
                                                         {miner.canBeSold ? (
                                                             <span className="text-[7px] font-black px-1 rounded bg-emerald-100 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-400">
-                                                                Vendível
+                                                                {t('Vendível')}
                                                             </span>
                                                         ) : (
                                                             <span className="text-[7px] font-black px-1 rounded bg-slate-100 text-slate-400 dark:bg-slate-800">
-                                                                Ineg.
+                                                                {t('Ineg.')}
                                                             </span>
                                                         )}
                                                     </div>
@@ -3331,9 +3589,9 @@ export const RoomOrganizer: React.FC = () => {
                                                         <span>•</span>
                                                         <span
                                                             className="font-black text-emerald-600 dark:text-emerald-400"
-                                                            title="Impacto no Poder Total: Ganho real que será somado à conta ao resgatar para a sala"
+                                                            title={t('Impacto no Poder Total: Ganho real que será somado à conta ao resgatar para a sala')}
                                                         >
-                                                            Impacto: +{formatPower(impact)}
+                                                            {t('Impacto: +')}{formatPower(impact)}
                                                         </span>
                                                     </div>
 
@@ -3348,14 +3606,14 @@ export const RoomOrganizer: React.FC = () => {
                                                 <button
                                                     onClick={() => handleMoveDiscardToSala(miner.id)}
                                                     className="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-[10px] font-black uppercase tracking-wider transition-all shadow-sm active:scale-95 whitespace-nowrap"
-                                                    title="Restaurar para a Sala"
+                                                    title={t('Restaurar para a Sala')}
                                                 >
-                                                    + Sala
+                                                    {t('+ Sala')}
                                                 </button>
                                                 <button
                                                     onClick={() => handleMoveDiscardToInventory(miner.id)}
                                                     className="p-1.5 text-slate-400 hover:text-emerald-500 hover:bg-emerald-50 dark:hover:bg-slate-700 rounded-lg transition-colors"
-                                                    title="Mover para o Inventário"
+                                                    title={t('Mover para o Inventário')}
                                                 >
                                                     <Package size={14} />
                                                 </button>
@@ -3371,13 +3629,13 @@ export const RoomOrganizer: React.FC = () => {
 
             {/* MODAL DE IMPORTAÇÃO */}
             {showTextModal && (
-                <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in">
-                    <div className="bg-white dark:bg-dark-800 rounded-2xl max-w-2xl w-full p-6 space-y-4 border border-slate-200 dark:border-slate-700 shadow-2xl animate-scale-up">
+                <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-start justify-center overflow-y-auto overscroll-contain p-4 animate-fade-in">
+                    <div className="my-auto bg-white dark:bg-dark-800 rounded-2xl max-w-2xl w-full p-6 space-y-4 border border-slate-200 dark:border-slate-700 shadow-2xl animate-scale-up">
                         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 pb-3">
                             <div className="flex items-center gap-2">
                                 <Package className="text-emerald-500" size={20} />
                                 <h3 className="font-display font-black text-slate-800 dark:text-white uppercase text-base">
-                                    Importar Inventário via Texto
+                                    {t('Importar Inventário via Texto')}
                                 </h3>
                             </div>
                             <button
@@ -3389,14 +3647,14 @@ export const RoomOrganizer: React.FC = () => {
                         </div>
 
                         <p className="text-xs text-slate-500 dark:text-slate-400">
-                            Abra seu armazenamento no RollerCoin (<span className="font-mono text-blue-500">Storage &gt; Inventory &gt; Miners</span>), selecione o texto (<kbd className="px-1 py-0.5 bg-slate-100 dark:bg-slate-700 rounded text-[10px]">Ctrl + A</kbd>), copie e cole no campo abaixo:
+                            {t('Abra seu armazenamento no RollerCoin (')}<span className="font-mono text-blue-500">Storage &gt; Inventory &gt; Miners</span>{t('), selecione o texto (')}<kbd className="px-1 py-0.5 bg-slate-100 dark:bg-slate-700 rounded text-[10px]">{t('Ctrl + A')}</kbd>{t('), copie e cole no campo abaixo:')}
                         </p>
 
                         <textarea
                             rows={10}
                             value={inventoryRawText}
                             onChange={(e) => setInventoryRawText(e.target.value)}
-                            placeholder="Cole o texto do inventário aqui..."
+                            placeholder={t('Cole o texto do inventário aqui...')}
                             className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-mono text-xs outline-none focus:ring-2 focus:ring-emerald-500 resize-none custom-scrollbar"
                         />
 
@@ -3405,20 +3663,20 @@ export const RoomOrganizer: React.FC = () => {
                                 onClick={() => setInventoryRawText('')}
                                 className="px-4 py-2 text-slate-500 hover:text-red-500 text-xs font-bold uppercase transition-colors"
                             >
-                                Limpar
+                                {t('Limpar')}
                             </button>
                             <div className="flex gap-2">
                                 <button
                                     onClick={() => setShowTextModal(false)}
                                     className="px-4 py-2 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 text-slate-700 dark:text-slate-200 text-xs font-bold uppercase rounded-xl transition-all"
                                 >
-                                    Cancelar
+                                    {t('Cancelar')}
                                 </button>
                                 <button
                                     onClick={handleProcessInventory}
                                     className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black uppercase tracking-wider rounded-xl shadow-lg shadow-emerald-500/20 transition-all active:scale-95"
                                 >
-                                    Processar e Adicionar
+                                    {t('Processar e Adicionar')}
                                 </button>
                             </div>
                         </div>
@@ -3428,8 +3686,8 @@ export const RoomOrganizer: React.FC = () => {
 
             {/* MODAL DE AVISOS */}
             {showWelcomeAlert && (
-                <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in">
-                    <div className="bg-white dark:bg-dark-800 rounded-3xl max-w-xl w-full p-6 space-y-5 border border-amber-500/40 dark:border-amber-500/30 shadow-2xl animate-scale-up">
+                <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-start justify-center overflow-y-auto overscroll-contain p-4 animate-fade-in">
+                    <div className="my-auto bg-white dark:bg-dark-800 rounded-3xl max-w-xl w-full p-6 space-y-5 border border-amber-500/40 dark:border-amber-500/30 shadow-2xl animate-scale-up">
                         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 pb-3">
                             <div className="flex items-center gap-3">
                                 <div className="p-2.5 bg-amber-500/10 text-amber-500 rounded-2xl">
@@ -3437,13 +3695,13 @@ export const RoomOrganizer: React.FC = () => {
                                 </div>
                                 <div>
                                     <h3 className="font-display font-black text-slate-900 dark:text-white uppercase tracking-tight text-base sm:text-lg flex items-center gap-2">
-                                        Avisos Importantes
+                                        {t('Avisos Importantes')}
                                         <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300">
-                                            Experimental
+                                            {t('Experimental')}
                                         </span>
                                     </h3>
                                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                                        Leia atentamente antes de utilizar a ferramenta de organização.
+                                        {t('Leia atentamente antes de utilizar a ferramenta de organização.')}
                                     </p>
                                 </div>
                             </div>
@@ -3461,9 +3719,9 @@ export const RoomOrganizer: React.FC = () => {
                                     <Sparkles size={14} />
                                 </div>
                                 <div className="space-y-0.5">
-                                    <h4 className="font-bold text-amber-900 dark:text-amber-200">1. Ferramenta em Fase Experimental</h4>
+                                    <h4 className="font-bold text-amber-900 dark:text-amber-200">{t('1. Ferramenta em Fase Experimental')}</h4>
                                     <p className="text-amber-800/90 dark:text-amber-300/80 leading-relaxed">
-                                        Esta ferramenta é um modelo experimental de auxílio para simulação de posicionamento. Sempre confira os números finais no RollerCoin.
+                                        {t('Esta ferramenta é um modelo experimental de auxílio para simulação de posicionamento. Sempre confira os números finais no RollerCoin.')}
                                     </p>
                                 </div>
                             </div>
@@ -3473,9 +3731,9 @@ export const RoomOrganizer: React.FC = () => {
                                     <Package size={14} />
                                 </div>
                                 <div className="space-y-0.5">
-                                    <h4 className="font-bold text-slate-900 dark:text-white">2. Inventário & Detecção Automática de Nível</h4>
+                                    <h4 className="font-bold text-slate-900 dark:text-white">{t('2. Inventário & Detecção Automática de Nível')}</h4>
                                     <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                                        Ao colar o texto do inventário, o sistema identifica automaticamente o nível de merge a partir do formato oficial (Nível 0 quando vier sem número, ou Níveis 1 a 5 quando indicado), preservando o bônus de cada máquina.
+                                        {t('Ao colar o texto do inventário, o sistema identifica automaticamente o nível de merge a partir do formato oficial (Nível 0 quando vier sem número, ou Níveis 1 a 5 quando indicado), preservando o bônus de cada máquina.')}
                                     </p>
                                 </div>
                             </div>
@@ -3485,9 +3743,9 @@ export const RoomOrganizer: React.FC = () => {
                                     <Grid3X3 size={14} />
                                 </div>
                                 <div className="space-y-0.5">
-                                    <h4 className="font-bold text-slate-900 dark:text-white">3. Cuidado com o Bônus de Racks</h4>
+                                    <h4 className="font-bold text-slate-900 dark:text-white">{t('3. Cuidado com o Bônus de Racks')}</h4>
                                     <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                                        Os bônus específicos concedidos individualmente pelas estantes (racks) <strong>não são considerados no cálculo</strong> desta ferramenta. Leve em conta onde cada miner será instalada. O ideal é <strong>REMOVER</strong> racks com bônus se estiver buscando a estratégia de topo de liga.
+                                        {t('Os bônus específicos concedidos individualmente pelas estantes (racks)')} <strong>{t('não são considerados no cálculo')}</strong> {t('desta ferramenta. Leve em conta onde cada miner será instalada. O ideal é')} <strong>{t('REMOVER')}</strong> {t('racks com bônus se estiver buscando a estratégia de topo de liga.')}
                                     </p>
                                 </div>
                             </div>
@@ -3497,9 +3755,9 @@ export const RoomOrganizer: React.FC = () => {
                                     <Award size={14} />
                                 </div>
                                 <div className="space-y-0.5">
-                                    <h4 className="font-bold text-slate-900 dark:text-white">4. Remoção de Miner Pertencente a Set</h4>
+                                    <h4 className="font-bold text-slate-900 dark:text-white">{t('4. Remoção de Miner Pertencente a Set')}</h4>
                                     <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                                        Se você remover da sala uma miner que faça parte de um Set ativo e for quebrar o conjunto, lembre-se de <strong>reduzir manualmente o valor</strong> no campo <em>"Bônus de Set (%)"</em> no topo da página.
+                                        {t('Se você remover da sala uma miner que faça parte de um Set ativo e for quebrar o conjunto, lembre-se de')} <strong>{t('reduzir manualmente o valor')}</strong> {t('no campo')} <em>{t('"Bônus de Set (%)"')}</em> {t('no topo da página.')}
                                     </p>
                                 </div>
                             </div>
@@ -3510,9 +3768,9 @@ export const RoomOrganizer: React.FC = () => {
                                     <ArrowUpDown size={14} />
                                 </div>
                                 <div className="space-y-0.5">
-                                    <h4 className="font-bold text-slate-900 dark:text-white">6. Bônus de Freon/Rato/Exchange Ativo</h4>
+                                    <h4 className="font-bold text-slate-900 dark:text-white">{t('6. Bônus de Freon/Rato/Exchange Ativo')}</h4>
                                     <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                                        Caso você esteja com bônus de rato/freon/exchange ativo na sua conta, o valor inicial calculado no <em>"Bônus de Set (%)"</em> aparecerá um pouco superior ao real. Para corrigir, basta <strong>reduzir manualmente o valor dos bônus</strong> do campo de bônus de set no topo da página.
+                                        {t('Caso você esteja com bônus de rato/freon/exchange ativo na sua conta, o valor inicial calculado no')} <em>{t('"Bônus de Set (%)"')}</em> {t('aparecerá um pouco superior ao real. Para corrigir, basta')} <strong>{t('reduzir manualmente o valor dos bônus')}</strong> {t('do campo de bônus de set no topo da página.')}
                                     </p>
                                 </div>
                             </div>
@@ -3523,7 +3781,7 @@ export const RoomOrganizer: React.FC = () => {
                                 onClick={() => setShowWelcomeAlert(false)}
                                 className="w-full py-3 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-black text-xs uppercase tracking-wider rounded-2xl shadow-lg shadow-amber-500/25 transition-all active:scale-98 flex items-center justify-center gap-2"
                             >
-                                <Check size={16} /> Entendi e Quero Continuar
+                                <Check size={16} /> {t('Entendi e Quero Continuar')}
                             </button>
                         </div>
                     </div>
@@ -3532,8 +3790,8 @@ export const RoomOrganizer: React.FC = () => {
 
             {/* MODAL DE EXPORTAÇÃO */}
             {showExportModal && (
-                <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in">
-                    <div className="bg-white dark:bg-dark-800 rounded-3xl max-w-xl w-full p-6 space-y-5 border border-slate-200 dark:border-slate-700 shadow-2xl animate-scale-up">
+                <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-start justify-center overflow-y-auto overscroll-contain p-4 animate-fade-in">
+                    <div className="my-auto bg-white dark:bg-dark-800 rounded-3xl max-w-xl w-full p-6 space-y-5 border border-slate-200 dark:border-slate-700 shadow-2xl animate-scale-up">
                         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 pb-3">
                             <div className="flex items-center gap-3">
                                 <div className="p-2.5 bg-emerald-500/10 text-emerald-500 rounded-2xl">
@@ -3541,10 +3799,10 @@ export const RoomOrganizer: React.FC = () => {
                                 </div>
                                 <div>
                                     <h3 className="font-display font-black text-slate-900 dark:text-white uppercase tracking-tight text-base sm:text-lg">
-                                        Exportar Modificações
+                                        {t('Exportar Modificações')}
                                     </h3>
                                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                                        {getModificationsData().removed.length} removida(s) • {getModificationsData().added.length} inserida(s) na sala
+                                        {getModificationsData().removed.length} {t('removida(s) •')} {getModificationsData().added.length} {t('inserida(s) na sala')}
                                     </p>
                                 </div>
                             </div>
@@ -3558,31 +3816,31 @@ export const RoomOrganizer: React.FC = () => {
 
                         <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 space-y-2 text-xs">
                             <div className="font-bold text-slate-700 dark:text-slate-300 text-[11px] uppercase tracking-wider mb-1 flex items-center justify-between">
-                                <span>Impacto das Alterações na Conta</span>
+                                <span>{t('Impacto das Alterações na Conta')}</span>
                                 <span className="text-emerald-500 font-black">
                                     {liveDeltas.deltaRealPower > 0 ? `+${formatPower(liveDeltas.deltaRealPower)}` : formatPower(liveDeltas.deltaRealPower)}
                                 </span>
                             </div>
                             <div className="grid grid-cols-2 gap-2 text-[11px] font-mono">
                                 <div className="p-2 bg-white dark:bg-dark-800 rounded-xl border border-slate-200 dark:border-slate-700">
-                                    <span className="text-slate-400 text-[9px] uppercase font-sans font-bold block">Poder Bruto</span>
+                                    <span className="text-slate-400 text-[9px] uppercase font-sans font-bold block">{t('Poder Bruto')}</span>
                                     <span className="font-black text-slate-700 dark:text-slate-200">{formatPower(liveDeltas.deltaPoder, true)}</span>
                                 </div>
                                 <div className="p-2 bg-white dark:bg-dark-800 rounded-xl border border-slate-200 dark:border-slate-700">
-                                    <span className="text-slate-400 text-[9px] uppercase font-sans font-bold block">Bônus Bruto</span>
+                                    <span className="text-slate-400 text-[9px] uppercase font-sans font-bold block">{t('Bônus Bruto')}</span>
                                     <span className="font-black text-cyan-600 dark:text-cyan-400">{formatBonusDelta(liveDeltas.deltaBonus)}</span>
                                 </div>
                                 <div className="p-2 bg-white dark:bg-dark-800 rounded-xl border border-slate-200 dark:border-slate-700">
-                                    <span className="text-slate-400 text-[9px] uppercase font-sans font-bold block">Bônus de Sets</span>
+                                    <span className="text-slate-400 text-[9px] uppercase font-sans font-bold block">{t('Bônus de Sets')}</span>
                                     <span className="font-black text-cyan-600 dark:text-cyan-400">
                                         {(Number(customSetBonus) - (initialRoomState?.initialSetBonus || 0)) > 0 ? '+' : ''}
                                         {(Number(customSetBonus) - (initialRoomState?.initialSetBonus || 0)).toFixed(2)}%
                                     </span>
                                 </div>
                                 <div className="p-2 bg-white dark:bg-dark-800 rounded-xl border border-slate-200 dark:border-slate-700">
-                                    <span className="text-slate-400 text-[9px] uppercase font-sans font-bold block">Células</span>
+                                    <span className="text-slate-400 text-[9px] uppercase font-sans font-bold block">{t('Células')}</span>
                                     <span className="font-black text-slate-700 dark:text-slate-200">
-                                        {currentRoomStats.totalCells} / {currentRoomStats.maxCellsCapacity} cél.
+                                        {currentRoomStats.totalCells} / {currentRoomStats.maxCellsCapacity} {t('cél.')}
                                     </span>
                                 </div>
                             </div>
@@ -3595,7 +3853,7 @@ export const RoomOrganizer: React.FC = () => {
                                     const filename = `modificacoes_sala_${profileData?.name || 'rollercoin'}.csv`;
                                     downloadFile('\uFEFF' + csv, filename, 'text/csv;charset=utf-8;');
                                     setShowExportModal(false);
-                                    setStatusMessage({ text: "Arquivo Excel (.csv) baixado com sucesso!", type: 'success' });
+                                    setStatusMessage({ text: t("Arquivo Excel (.csv) baixado com sucesso!"), type: 'success' });
                                 }}
                                 className="w-full p-3.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl font-black text-xs uppercase tracking-wider flex items-center justify-between shadow-lg shadow-emerald-600/20 transition-all active:scale-98"
                             >
@@ -3604,8 +3862,8 @@ export const RoomOrganizer: React.FC = () => {
                                         <FileSpreadsheet size={18} />
                                     </div>
                                     <div>
-                                        <p className="font-black">Baixar Excel (.csv)</p>
-                                        <p className="text-[10px] font-medium opacity-90 lowercase font-sans">Colunas lado a lado: removidas à esquerda, inseridas à direita</p>
+                                        <p className="font-black">{t('Baixar Excel (.csv)')}</p>
+                                        <p className="text-[10px] font-medium opacity-90 lowercase font-sans">{t('Colunas lado a lado: removidas à esquerda, inseridas à direita')}</p>
                                     </div>
                                 </div>
                                 <Download size={18} />
@@ -3617,7 +3875,7 @@ export const RoomOrganizer: React.FC = () => {
                                     const filename = `modificacoes_sala_${profileData?.name || 'rollercoin'}.txt`;
                                     downloadFile(txt, filename, 'text/plain;charset=utf-8;');
                                     setShowExportModal(false);
-                                    setStatusMessage({ text: "Arquivo Texto (.txt) baixado com sucesso!", type: 'success' });
+                                    setStatusMessage({ text: t("Arquivo Texto (.txt) baixado com sucesso!"), type: 'success' });
                                 }}
                                 className="w-full p-3.5 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl font-black text-xs uppercase tracking-wider flex items-center justify-between shadow-lg shadow-blue-600/20 transition-all active:scale-98"
                             >
@@ -3626,8 +3884,8 @@ export const RoomOrganizer: React.FC = () => {
                                         <FileText size={18} />
                                     </div>
                                     <div>
-                                        <p className="font-black">Baixar Texto (.txt)</p>
-                                        <p className="text-[10px] font-medium opacity-90 lowercase font-sans">Relatório formatado: topo o que sai, embaixo o que entra</p>
+                                        <p className="font-black">{t('Baixar Texto (.txt)')}</p>
+                                        <p className="text-[10px] font-medium opacity-90 lowercase font-sans">{t('Relatório formatado: topo o que sai, embaixo o que entra')}</p>
                                     </div>
                                 </div>
                                 <Download size={18} />
@@ -3639,12 +3897,12 @@ export const RoomOrganizer: React.FC = () => {
                                     navigator.clipboard.writeText(txt);
                                     setCopiedAlert(true);
                                     setTimeout(() => setCopiedAlert(false), 2500);
-                                    setStatusMessage({ text: "Relatório de modificações copiado para a área de transferência!", type: 'success' });
+                                    setStatusMessage({ text: t("Relatório de modificações copiado para a área de transferência!"), type: 'success' });
                                 }}
                                 className="w-full p-3 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 rounded-2xl font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all active:scale-98"
                             >
                                 {copiedAlert ? <Check size={16} className="text-emerald-500" /> : <Copy size={16} />}
-                                <span>{copiedAlert ? "Copiado com sucesso!" : "Copiar Relatório em Texto"}</span>
+                                <span>{copiedAlert ? t("Copiado com sucesso!") : t("Copiar Relatório em Texto")}</span>
                             </button>
                         </div>
 
@@ -3653,11 +3911,11 @@ export const RoomOrganizer: React.FC = () => {
                                 onClick={() => {
                                     handleExportRoomJSON();
                                     setShowExportModal(false);
-                                    setStatusMessage({ text: "JSON da sala copiado!", type: 'info' });
+                                    setStatusMessage({ text: t("JSON da sala copiado!"), type: 'info' });
                                 }}
                                 className="text-[10px] font-bold text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 underline"
                             >
-                                Ou copiar sala inteira em formato JSON (Backup)
+                                {t('Ou copiar sala inteira em formato JSON (Backup)')}
                             </button>
                         </div>
                     </div>
@@ -3666,18 +3924,18 @@ export const RoomOrganizer: React.FC = () => {
 
             {/* BARRA DE PROGRESSO DA OTIMIZAÇÃO */}
             {optimizeProgress !== null && (
-                <div className="fixed inset-0 z-[60] bg-black/75 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in">
-                    <div className="bg-white dark:bg-dark-800 rounded-3xl max-w-sm w-full p-6 space-y-4 border border-slate-200 dark:border-slate-700 shadow-2xl animate-scale-up">
+                <div className="fixed inset-0 z-[60] bg-black/75 backdrop-blur-md flex items-start justify-center overflow-y-auto overscroll-contain p-4 animate-fade-in">
+                    <div className="my-auto bg-white dark:bg-dark-800 rounded-3xl max-w-sm w-full p-6 space-y-4 border border-slate-200 dark:border-slate-700 shadow-2xl animate-scale-up">
                         <div className="flex items-center gap-3">
                             <div className={`p-2.5 rounded-2xl ${pendingOptimizeTarget === 'real_power' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-blue-500/10 text-blue-500'}`}>
                                 <RefreshCw size={22} className="animate-spin" />
                             </div>
                             <div>
                                 <h3 className="font-display font-black text-slate-900 dark:text-white uppercase tracking-tight text-base">
-                                    Otimizando a sala...
+                                    {t('Otimizando a sala...')}
                                 </h3>
                                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                                    {pendingOptimizeTarget === 'real_power' ? 'Auto Real' : 'Força Bruta'} • aguarde, isso pode levar alguns segundos.
+                                    {pendingOptimizeTarget === 'real_power' ? 'Auto Real' : t('Força Bruta')} {t('• aguarde, isso pode levar alguns segundos.')}
                                 </p>
                             </div>
                         </div>
@@ -3702,25 +3960,24 @@ export const RoomOrganizer: React.FC = () => {
 
             {/* MODAL: AVISO DE MÁQUINAS NO DESCARTE ANTES DE OTIMIZAR */}
             {showDiscardPrompt && (
-                <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in">
-                    <div className="bg-white dark:bg-dark-800 rounded-3xl max-w-md w-full p-6 space-y-5 border border-slate-200 dark:border-slate-700 shadow-2xl animate-scale-up">
+                <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-start justify-center overflow-y-auto overscroll-contain p-4 animate-fade-in">
+                    <div className="my-auto bg-white dark:bg-dark-800 rounded-3xl max-w-md w-full p-6 space-y-5 border border-slate-200 dark:border-slate-700 shadow-2xl animate-scale-up">
                         <div className="flex items-center gap-3">
                             <div className="p-2.5 rounded-2xl bg-red-500/10 text-red-500">
                                 <Trash2 size={24} />
                             </div>
                             <div>
                                 <h3 className="font-display font-black text-slate-900 dark:text-white uppercase tracking-tight text-base sm:text-lg">
-                                    Máquinas no Descarte
+                                    {t('Máquinas no Descarte')}
                                 </h3>
                                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                                    Antes de otimizar, escolha o que fazer com elas.
+                                    {t('Antes de otimizar, escolha o que fazer com elas.')}
                                 </p>
                             </div>
                         </div>
 
                         <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
-                            Você tem <strong>{discardMiners.reduce((acc, m) => acc + (m.quantity || 1), 0)} {discardMiners.reduce((acc, m) => acc + (m.quantity || 1), 0) === 1 ? 'máquina' : 'máquinas'}</strong> no descarte.
-                            Deseja prosseguir ignorando elas ou considerá-las? Se considerar, elas serão movidas para o Inventário e entram na otimização.
+                            {t('Você tem')} <strong>{discardMiners.reduce((acc, m) => acc + (m.quantity || 1), 0)} {discardMiners.reduce((acc, m) => acc + (m.quantity || 1), 0) === 1 ? t('máquina') : t('máquinas')}</strong> {t('no descarte. Deseja prosseguir ignorando elas ou considerá-las? Se considerar, elas serão movidas para o Inventário e entram na otimização.')}
                         </p>
 
                         <div className="space-y-2">
@@ -3728,13 +3985,13 @@ export const RoomOrganizer: React.FC = () => {
                                 onClick={handleDiscardPromptIgnore}
                                 className="w-full px-4 py-3 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 rounded-2xl font-black text-xs uppercase tracking-wider transition-all active:scale-98"
                             >
-                                Prosseguir ignorando o descarte
+                                {t('Prosseguir ignorando o descarte')}
                             </button>
                             <button
                                 onClick={handleDiscardPromptConsider}
                                 className="w-full px-4 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl font-black text-xs uppercase tracking-wider shadow-lg shadow-emerald-600/20 transition-all active:scale-98"
                             >
-                                Considerar (mover para o Inventário)
+                                {t('Considerar (mover para o Inventário)')}
                             </button>
                         </div>
 
@@ -3743,7 +4000,7 @@ export const RoomOrganizer: React.FC = () => {
                                 onClick={() => setShowDiscardPrompt(false)}
                                 className="text-[11px] font-bold text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 underline"
                             >
-                                Cancelar
+                                {t('Cancelar')}
                             </button>
                         </div>
                     </div>
@@ -3752,8 +4009,8 @@ export const RoomOrganizer: React.FC = () => {
 
             {/* MODAL DE OTIMIZAÇÃO COM TETO DE PODER REAL */}
             {showOptimizeModal && (
-                <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in">
-                    <div className="bg-white dark:bg-dark-800 rounded-3xl max-w-lg w-full p-6 space-y-5 border border-slate-200 dark:border-slate-700 shadow-2xl animate-scale-up">
+                <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-start justify-center overflow-y-auto overscroll-contain p-4 animate-fade-in">
+                    <div className="my-auto bg-white dark:bg-dark-800 rounded-3xl max-w-lg w-full p-6 space-y-5 border border-slate-200 dark:border-slate-700 shadow-2xl animate-scale-up">
                         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 pb-3">
                             <div className="flex items-center gap-3">
                                 <div className={`p-2.5 rounded-2xl ${
@@ -3766,18 +4023,18 @@ export const RoomOrganizer: React.FC = () => {
                                 </div>
                                 <div>
                                     <h3 className="font-display font-black text-slate-900 dark:text-white uppercase tracking-tight text-base sm:text-lg flex items-center gap-2">
-                                        Otimizar Sala
+                                        {t('Otimizar Sala')}
                                         <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full ${
                                             pendingOptimizeTarget === 'real_power'
                                                 ? 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300'
                                                 : 'bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300'
                                         }`}>
-                                            {pendingOptimizeTarget === 'real_power' ? 'Auto Real' : 'Força Bruta'}
+                                            {pendingOptimizeTarget === 'real_power' ? 'Auto Real' : t('Força Bruta')}
                                         </span>
                                     </h3>
                                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                                        {pendingOptimizeTarget === 'real_power' && 'Maximiza o Poder Real equilibrando força e bônus.'}
-                                        {pendingOptimizeTarget === 'power' && 'Maximiza o Poder Bruto chegando o mais perto possível do teto.'}
+                                        {pendingOptimizeTarget === 'real_power' && t('Maximiza o Poder Real equilibrando força e bônus.')}
+                                        {pendingOptimizeTarget === 'power' && t('Maximiza o Poder Bruto chegando o mais perto possível do teto.')}
                                     </p>
                                 </div>
                             </div>
@@ -3792,10 +4049,10 @@ export const RoomOrganizer: React.FC = () => {
                         <div className="space-y-4">
                             <div>
                                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
-                                    Teto Máximo de Poder Real (Opcional)
+                                    {t('Teto Máximo de Poder Real (Opcional)')}
                                 </label>
                                 <p className="text-[11px] text-slate-500 dark:text-slate-400 mb-2 leading-relaxed">
-                                    Defina o valor máximo que a sala pode alcançar. A otimização não ultrapassará este teto rígido. Deixe em branco para otimizar <strong>sem teto</strong>.
+                                    {t('Defina o valor máximo que a sala pode alcançar. A otimização não ultrapassará este teto rígido. Deixe em branco para otimizar')} <strong>{t('sem teto')}</strong>.
                                 </p>
 
                                 <div className="flex gap-2">
@@ -3820,7 +4077,7 @@ export const RoomOrganizer: React.FC = () => {
                                                     handleConfirmOptimize();
                                                 }
                                             }}
-                                            placeholder="Ex: 23,9999 (em branco = sem teto)"
+                                            placeholder={t('Ex: 23,9999 (em branco = sem teto)')}
                                             className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-mono text-sm outline-none focus:ring-2 focus:ring-emerald-500 transition-all placeholder:text-slate-400 placeholder:font-sans"
                                             autoFocus
                                         />
@@ -3829,24 +4086,24 @@ export const RoomOrganizer: React.FC = () => {
                                         value={ceilingUnit}
                                         onChange={(e) => setCeilingUnit(e.target.value as any)}
                                         className="px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs outline-none focus:ring-2 focus:ring-emerald-500 transition-all"
-                                        title="Unidade de medida padrão para o teto"
+                                        title={t('Unidade de medida padrão para o teto')}
                                     >
-                                        <option value="EH">EH/s</option>
-                                        <option value="ZH">ZH/s</option>
-                                        <option value="PH">PH/s</option>
-                                        <option value="TH">TH/s</option>
-                                        <option value="GH">GH/s</option>
+                                        <option value="EH">{t('EH/s')}</option>
+                                        <option value="ZH">{t('ZH/s')}</option>
+                                        <option value="PH">{t('PH/s')}</option>
+                                        <option value="TH">{t('TH/s')}</option>
+                                        <option value="GH">{t('GH/s')}</option>
                                     </select>
                                 </div>
 
                                 {ceilingBlockedWarning && (
                                     <p className="mt-1.5 text-[11px] font-bold text-red-500 flex items-center gap-1">
-                                        <AlertCircle size={12} /> Use apenas UMA vírgula como separador decimal (ex: 23,9999). Pontos e vírgulas misturados foram bloqueados.
+                                        <AlertCircle size={12} /> {t('Use apenas UMA vírgula como separador decimal (ex: 23,9999). Pontos e vírgulas misturados foram bloqueados.')}
                                     </p>
                                 )}
                                 {ceilingInput.trim() && !ceilingBlockedWarning && (
                                     <p className="mt-1.5 text-[11px] font-mono text-slate-500 dark:text-slate-400">
-                                        Lido como: <strong className="text-slate-700 dark:text-slate-200">{ceilingInput.trim()} {ceilingUnit}/s</strong>
+                                        {t('Lido como:')} <strong className="text-slate-700 dark:text-slate-200">{ceilingInput.trim()} {ceilingUnit}/s</strong>
                                     </p>
                                 )}
 
@@ -3856,7 +4113,7 @@ export const RoomOrganizer: React.FC = () => {
                                         return (
                                             <div className="flex items-center justify-between gap-1.5 flex-wrap">
                                                 <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
-                                                    <span>Atalhos de Ligas (Tetos Rápidos):</span>
+                                                    <span>{t('Atalhos de Ligas (Tetos Rápidos):')}</span>
                                                 </label>
                                                 <div className="flex items-center gap-1.5 flex-wrap">
                                                     {userCap && (
@@ -3867,10 +4124,10 @@ export const RoomOrganizer: React.FC = () => {
                                                                 setCeilingUnit(userCap.unit);
                                                             }}
                                                             className="text-[10px] font-bold px-2 py-0.5 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-all flex items-center gap-1 cursor-pointer"
-                                                            title={`Restaurar teto sugerido para sua liga (${userCap.tierName}: ${userCap.value} ${userCap.unit}/s)`}
+                                                            title={t('Restaurar teto sugerido para sua liga ({name}: {value} {unit}/s)', { name: userCap.tierName, value: userCap.value, unit: userCap.unit })}
                                                         >
                                                             <Award size={11} className="text-blue-500" />
-                                                            <span>Sua Liga: {userCap.tierName}</span>
+                                                            <span>{t('Sua Liga:')} {userCap.tierName}</span>
                                                         </button>
                                                     )}
                                                     <button
@@ -3882,22 +4139,22 @@ export const RoomOrganizer: React.FC = () => {
                                                                 : 'bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 border-slate-200 dark:border-slate-700'
                                                         }`}
                                                     >
-                                                        Limpar (Sem Teto)
+                                                        {t('Limpar (Sem Teto)')}
                                                     </button>
                                                 </div>
                                             </div>
                                         );
                                     })()}
 
-                                    <div className="space-y-1.5 p-2 rounded-2xl bg-slate-50/80 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-700/80 max-h-[300px] overflow-y-auto pr-1 custom-scrollbar">
-                                        {LEAGUE_CAP_PRESETS.map(league => (
+                                    <div className="space-y-1.5 p-2 rounded-2xl bg-slate-50/80 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-700/80 max-h-[35vh] sm:max-h-[300px] overflow-y-auto pr-1 custom-scrollbar">
+                                        {LEAGUE_CAP_PRESETS.map(localizedPreset).map(league => (
                                             <div
                                                 key={league.id}
                                                 className={`flex items-center gap-1.5 sm:gap-2 p-1.5 rounded-xl border transition-all ${league.containerBg}`}
                                             >
                                                 <span
                                                     className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-md border flex-shrink-0 text-center tracking-wider w-18 ${league.badgeBg}`}
-                                                    title={`Liga ${league.leagueName}`}
+                                                    title={t('Liga {name}', { name: league.leagueName })}
                                                 >
                                                     {league.leagueName}
                                                 </span>
@@ -3910,7 +4167,7 @@ export const RoomOrganizer: React.FC = () => {
                                                                 key={`${league.id}_${tier.value}`}
                                                                 type="button"
                                                                 onClick={() => {
-                                                                    setCeilingInput(tier.value);
+                                                                    setCeilingInput(tier.display);
                                                                     setCeilingUnit(tier.unit);
                                                                 }}
                                                                 title={tier.tooltip}
@@ -3921,7 +4178,7 @@ export const RoomOrganizer: React.FC = () => {
                                                                 }`}
                                                             >
                                                                 <span className="opacity-60 text-[8px] font-mono font-black">{tier.numeral}</span>
-                                                                <span>{tier.value}</span>
+                                                                <span>{tier.display}</span>
                                                                 <span className="text-[8px] opacity-75 font-mono">{tier.unit}</span>
                                                             </button>
                                                         );
@@ -3942,10 +4199,10 @@ export const RoomOrganizer: React.FC = () => {
                                             <Sparkles size={16} className="text-blue-500 flex-shrink-0 mt-0.5" />
                                             <div>
                                                 <p className="font-bold text-slate-700 dark:text-slate-200">
-                                                    Modo Sem Teto de Poder
+                                                    {t('Modo Sem Teto de Poder')}
                                                 </p>
                                                 <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                                                    A sala será preenchida normalmente aproveitando todas as células disponíveis (até {initialRoomState?.maxCellsCapacity || 528} cél.).
+                                                    {t('A sala será preenchida normalmente aproveitando todas as células disponíveis (até')} {initialRoomState?.maxCellsCapacity || 528} {t('cél.).')}
                                                 </p>
                                             </div>
                                         </div>
@@ -3957,10 +4214,10 @@ export const RoomOrganizer: React.FC = () => {
                                             <CheckCircle2 size={16} className="text-emerald-500 flex-shrink-0 mt-0.5" />
                                             <div>
                                                 <p className="font-bold text-emerald-800 dark:text-emerald-300">
-                                                    Teto Rígido Reconhecido: {formatPower(parsed)}
+                                                    {t('Teto Rígido Reconhecido:')} {formatPower(parsed)}
                                                 </p>
                                                 <p className="text-[11px] text-emerald-700/80 dark:text-emerald-400/80 mt-0.5">
-                                                    A montagem parará assim que atingir a melhor composição possível <strong>sem ultrapassar</strong> {formatPower(parsed)}.
+                                                    {t('A montagem parará assim que atingir a melhor composição possível')} <strong>{t('sem ultrapassar')}</strong> {formatPower(parsed)}.
                                                 </p>
                                             </div>
                                         </div>
@@ -3971,10 +4228,10 @@ export const RoomOrganizer: React.FC = () => {
                                         <AlertCircle size={16} className="text-red-500 flex-shrink-0 mt-0.5" />
                                         <div>
                                             <p className="font-bold text-red-800 dark:text-red-300">
-                                                Formato de Poder Inválido
+                                                {t('Formato de Poder Inválido')}
                                             </p>
                                             <p className="text-[11px] text-red-700/80 dark:text-red-400/80 mt-0.5">
-                                                Digite um número positivo (ex: 3,999 ou 500 ph/s) ou deixe o campo em branco.
+                                                {t('Digite um número positivo (ex: 3,999 ou 500 ph/s) ou deixe o campo em branco.')}
                                             </p>
                                         </div>
                                     </div>
@@ -3984,7 +4241,7 @@ export const RoomOrganizer: React.FC = () => {
                             {/* PODER MÍNIMO PARA INSERIR MÁQUINAS DO INVENTÁRIO */}
                             <div>
                                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
-                                    Ignorar máquinas do inventário com poder abaixo de
+                                    {t('Ignorar máquinas do inventário com poder abaixo de')}
                                 </label>
                                 <div className="flex items-center gap-2">
                                     <input
@@ -3999,10 +4256,10 @@ export const RoomOrganizer: React.FC = () => {
                                         placeholder="10"
                                         className="w-28 px-3 py-2 text-sm font-mono rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
                                     />
-                                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400">PH/s</span>
+                                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400">{t('PH/s')}</span>
                                 </div>
                                 <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
-                                    Máquinas pequenas somam quase nada e geram muitos movimentos. Elas continuam no inventário. As que já estão na sala sempre podem ficar. Use 0 para considerar todas.
+                                    {t('Máquinas pequenas somam quase nada e geram muitos movimentos. Elas continuam no inventário. As que já estão na sala sempre podem ficar. Use 0 para considerar todas.')}
                                 </p>
                             </div>
                         </div>
@@ -4012,7 +4269,7 @@ export const RoomOrganizer: React.FC = () => {
                                 onClick={() => setShowOptimizeModal(false)}
                                 className="px-4 py-2.5 text-xs font-bold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 transition-colors"
                             >
-                                Cancelar
+                                {t('Cancelar')}
                             </button>
                             <button
                                 onClick={handleConfirmOptimize}
@@ -4025,7 +4282,7 @@ export const RoomOrganizer: React.FC = () => {
                             >
                                 {pendingOptimizeTarget === 'real_power' && <Wand2 size={14} />}
                                 {pendingOptimizeTarget === 'power' && <Zap size={14} />}
-                                <span>Executar Otimização</span>
+                                <span>{t('Executar Otimização')}</span>
                             </button>
                         </div>
                     </div>

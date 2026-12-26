@@ -59,6 +59,7 @@ export const home = {
                 'Planejador de Queima: soma os pontos que cada minerador vale num evento de queima.',
                 'Ranking da Comunidade: acompanha a evolução de poder dos membros da comunidade mês a mês.',
                 'Vitrine de Hamsters: todos os hamsters de expedição com atributos, habilidades explicadas e sets.',
+                'Gerenciador de Hamsters: controla expedições, Freon e descanso dos seus hamsters e avisa quando cada um volta.',
             ],
         },
         { type: 'h2', text: 'Como começar' },
@@ -393,149 +394,93 @@ export const tools = [
         path: '/hamsters/gerenciador',
         name: 'Gerenciador de Hamsters',
         title: 'Gerenciador de Hamsters do RollerCoin: expedições, Freon e descanso | RK FOX',
-        description:
-            'Controle os seus hamsters do RollerCoin: quem está em expedição, quem está no Freon, quanto falta de descanso, avisos no celular e estatísticas por expedição.',
+        description: 'Controle os seus hamsters do RollerCoin: quem está em expedição ou no Freon, quanto falta de descanso, avisos no celular e estatísticas por expedição.',
         heading: 'Gerenciador de Hamsters',
         guideHeading: 'Tutorial completo do Gerenciador de Hamsters',
         blocks: [
-            {
-                type: 'p',
-                text: 'O gerenciador guarda a lista dos seus hamsters, marca quem saiu em expedição ou foi para o Freon e calcula sozinho quando cada um volta e quando termina o descanso. Assim você não precisa abrir o jogo para lembrar quem está livre, nem fazer conta de descanso depois de uma falha.',
-            },
-            {
-                type: 'p',
-                text: 'Não tem login. Tudo fica salvo no próprio aparelho (no navegador ou no app instalado). Para usar no computador e no celular, use o backup, explicado no fim deste tutorial.',
-            },
+            { type: 'p', text: 'O gerenciador guarda a lista dos seus hamsters, marca quem saiu em expedição ou foi para o Freon e calcula sozinho quando cada um volta e quando termina o descanso. Assim você não precisa abrir o jogo para lembrar quem está livre, nem fazer conta de descanso depois de uma falha.' },
+            { type: 'p', text: 'Não tem login. Tudo fica salvo no próprio aparelho, no navegador ou no app instalado. Para usar no computador e no celular, use o backup, explicado mais abaixo.' },
             { type: 'h2', text: '1. Cadastrar os seus hamsters' },
             {
                 type: 'ol',
                 items: [
-                    'Abra a aba "Meus hamsters".',
-                    'Escolha o hamster na lista (ela está separada por geração) e toque em Adicionar. Se tiver dois iguais, ponha 2 em "Quantos".',
+                    'Abra "Meus hamsters", escolha o hamster na lista (ela está separada por geração) e toque em Adicionar. Se tiver dois iguais, ponha 2 em "Quantos".',
                     'Dê um apelido quando tiver repetidos, por exemplo "SOLaire 1" e "SOLaire 2", para saber qual é qual no painel.',
                     'Informe o nível. Ele só muda as contas dos hamsters de 3ª geração, cujos bônus do construtor crescem com o nível.',
                     'Nos hamsters de 3ª geração, escolha a opção que você usa em cada espaço do Construtor de Habilidades. Se trocar no jogo, troque aqui também.',
                 ],
             },
-            {
-                type: 'p',
-                text: 'O gerenciador soma sozinho o bônus de descanso e de tempo de expedição de cada hamster: a habilidade dele, o construtor (na 3ª geração) e os sets que você completou com os hamsters cadastrados. Abrindo "Tempos usados" no cartão, você vê o total e de onde ele veio. Se o jogo mostrar outro valor, digite o total certo nos campos de ajuste manual e ele passa a valer só para aquele hamster.',
-            },
-            { type: 'h2', text: '2. Definir a expedição habitual de cada hamster' },
-            {
-                type: 'p',
-                text: 'Em "Meus hamsters", escolha a "Expedição habitual" de cada um. Ela vira a opção já marcada quando você for mandar o hamster. Se você escolher outra expedição, o gerenciador mostra um aviso e o botão muda para "Enviar mesmo assim", para evitar mandar o hamster errado por distração. A aba "Expedições" mostra quem é habitual em cada mapa.',
-            },
+            { type: 'p', text: 'O gerenciador soma sozinho o bônus de descanso e de tempo de expedição de cada um: a habilidade dele, o construtor e os sets que você completou com os hamsters cadastrados. Abra "Tempos usados" no cartão para ver o total e de onde ele veio. Se o jogo mostrar outro valor, escreva o total certo ali. Para um bônus de -25%, escreva 25.' },
+            { type: 'h2', text: '2. Escolher a expedição habitual' },
+            { type: 'p', text: 'Em "Meus hamsters", escolha a "Expedição habitual" de cada um. Ela já vem marcada quando você for mandar o hamster. Se você escolher outra, o gerenciador avisa e o botão muda para "Enviar mesmo assim", para evitar mandar o hamster errado por distração.' },
             { type: 'h2', text: '3. Mandar um hamster para uma expedição' },
             {
                 type: 'ol',
                 items: [
                     'No Painel, toque em Enviar no cartão do hamster que está Pronto.',
-                    'Confira a expedição. A duração já vem calculada com o bônus de tempo do hamster. Se o jogo mostrar outra, digite as horas certas em "Duração".',
-                    'Se você mandou no jogo alguns minutos antes de registrar aqui, preencha "Saiu há (minutos)" para o relógio ficar igual ao do jogo.',
-                    'Toque em Confirmar. O cartão passa para Fora, com a contagem do tempo que falta.',
+                    'Confira a expedição. A duração já vem calculada com o bônus de tempo do hamster. Se o jogo mostrar outra, escreva em "Duração", por exemplo 2h30.',
+                    'Se você mandou no jogo alguns minutos antes, diga há quantos minutos ele saiu, para o relógio ficar igual ao do jogo.',
+                    'Toque em Confirmar. O cartão passa para Fora e mostra quanto tempo falta.',
                 ],
             },
-            {
-                type: 'p',
-                text: 'Usou um Speed Up ou o tempo ficou diferente? Toque em "Ajustar tempo" e diga quanto falta. O aviso de retorno e o descanso se ajustam juntos. Se registrou por engano, use "Apagar envio".',
-            },
+            { type: 'p', text: 'Usou um Speed Up, ou uma Suprema que encurta a expedição, como a do Krampus? Toque em "Ajustar tempo" e escreva quanto falta no jogo. Se registrou por engano, use "Apagar envio".' },
             { type: 'h2', text: '4. Mandar para o Freon' },
-            {
-                type: 'p',
-                text: 'O Freon aparece na mesma lista de destinos. Ele funciona diferente das expedições: sempre 24 horas rodando e mais 24 horas de descanso, sem efeito das habilidades do hamster, e cabem até 3 hamsters ao mesmo tempo. O gerenciador mostra quantas vagas estão em uso e não deixa mandar um quarto. Como o Freon não falha, o descanso já começa sozinho quando as 24 horas terminam.',
-            },
-            { type: 'h2', text: '5. Concluiu ou Falhou: como o descanso é calculado' },
-            {
-                type: 'p',
-                text: 'Quando a expedição termina, o cartão fica como Voltou e mostra dois botões. Toque em Concluiu se o hamster voltou bem ou em Falhou se ele não sobreviveu. O descanso conta a partir da hora em que a expedição terminou, e não da hora em que você tocou no botão.',
-            },
+            { type: 'p', text: 'O Freon aparece na mesma lista de destinos e cabem até 3 hamsters ao mesmo tempo. A duração depende do nível que você comprou no evento: 12 horas no nível 1, 18 no nível 2 e 24 no nível 3 (sem melhoria, são 6 horas). Escolha o seu nível uma vez, e ele já vem marcado nas próximas. O Freon nunca falha, e o descanso depois dele é sempre de 24 horas, sem efeito das habilidades. Por isso o descanso começa a contar sozinho.' },
+            { type: 'h2', text: '5. Concluiu ou morreu: como o descanso é calculado' },
+            { type: 'p', text: 'Quando a expedição termina, o cartão mostra Voltou e dois botões, já com o descanso de cada caso. Toque em Concluiu se deu certo ou em Morreu se o hamster não sobreviveu. O descanso conta da hora em que a expedição terminou, e não da hora em que você tocou no botão.' },
             {
                 type: 'ul',
                 items: [
-                    'Depois de concluir, o descanso base é de 24 horas.',
-                    'Depois de falhar, o descanso base dobra para 48 horas.',
-                    'O bônus de descanso do hamster reduz esse valor. Exemplo: o SOLaire tem -25%, então descansa 18 horas depois de concluir e 36 horas depois de falhar.',
-                    'O revezamento de descanso (Rest Relay, do Set dos Piratas) tira alguns minutos por hora completa da expedição.',
-                    'Hamsters que não descansam, como a Kitsumi, já ficam prontos na hora.',
-                    'Se o hamster pulou o descanso (por exemplo com a Hora Extra ou um energético), use "Concluiu e pulou o descanso" ou, depois, "Já está pronto".',
+                    'Concluiu: 24 horas de descanso.',
+                    'Morreu e você pagou o resgate: o mesmo descanso de quem concluiu. Marque "Paguei o resgate" antes de tocar em Morreu.',
+                    'Morreu e você não pagou: o dobro, 48 horas.',
+                    'O bônus de descanso do hamster muda esses valores. O SOLaire, com -25%, descansa 18 horas, ou 36 se morrer sem resgate.',
+                    'A Lady Minerra não descansa quando conclui. Quando morre, são 72 horas com o resgate pago e 144 sem pagar.',
+                    'A Kitsumi nunca descansa.',
                 ],
             },
-            {
-                type: 'p',
-                text: 'Marcou o resultado errado? Toque em "Corrigir resultado" enquanto o hamster está descansando e marque de novo.',
-            },
+            { type: 'p', text: 'Alguns hamsters às vezes pulam o descanso: por sorte, com a Hora Extra (como o Dusty McUncle e o Frosty), ou usando a Suprema (Captain Jack Pot, Eliza Bit e Davy Coins). O site não tem como saber quando isso acontece. Marque "Pulou o descanso" antes de tocar em Concluiu, e ele fica pronto na hora.' },
+            { type: 'p', text: 'Se outro hamster ou um item encurtou o descanso, como o Hamageddon, o Homie Hamtana ou o Skip Rest, use "Ajustar tempo" ou "Já está pronto" no cartão de quem está descansando. Marcou o resultado errado? Toque em "Corrigir resultado".' },
             { type: 'h2', text: '6. Ativar os avisos' },
-            {
-                type: 'p',
-                text: 'Toque em "Ativar avisos" no topo do gerenciador e permita as notificações. Você recebe um aviso quando um hamster volta da expedição, quando sai do Freon e quando termina o descanso.',
-            },
-            {
-                type: 'p',
-                text: 'Um site gratuito como este não tem servidor próprio para mandar notificações, então os avisos do próprio gerenciador só tocam enquanto ele está aberto, mesmo que em outra aba ou minimizado no computador. No celular, o sistema pausa o app depois de fechado, e por isso existem duas opções extras:',
-            },
+            { type: 'p', text: 'Em "Avisos e backup", toque em "Ativar avisos" e permita as notificações. Você recebe um aviso quando um hamster volta e quando termina o descanso. Esses avisos só tocam com o gerenciador aberto, mesmo em outra aba ou minimizado no computador. No celular, o sistema pausa o app fechado, e por isso existem duas opções extras:' },
             {
                 type: 'ul',
                 items: [
-                    'ntfy (opcional e gratuito): instale o app ntfy no celular, gere um tópico na aba "Avisos e backup", assine esse tópico no app e ligue a opção. O gerenciador agenda o aviso no ntfy quando você manda o hamster, e ele chega mesmo com tudo fechado. O ntfy agenda até 3 dias à frente e não pede cadastro. Quem souber o nome do tópico pode ver os avisos, então use o nome aleatório.',
-                    'Calendário: o botão Calendário em cada cartão baixa um lembrete com alarme na hora certa, para abrir na agenda do celular.',
+                    'ntfy: um app gratuito e sem cadastro. Instale o ntfy no celular, gere um tópico na aba "Avisos e backup", assine esse tópico no app e ligue a opção. O gerenciador agenda o aviso e ele chega na hora certa, mesmo com tudo fechado.',
+                    'Calendário: o botão Calendário de cada cartão baixa um lembrete com alarme, para abrir na agenda do celular.',
                 ],
             },
             { type: 'h2', text: '7. Instalar no celular' },
-            {
-                type: 'p',
-                text: 'Instalado, o gerenciador abre como um app, em tela cheia e com ícone próprio. No Android ele também passa a mostrar os avisos com mais confiança.',
-            },
+            { type: 'p', text: 'Instalado, o gerenciador abre como um app, com ícone próprio, e funciona até sem internet.' },
             {
                 type: 'ol',
                 items: [
-                    'Android (Chrome): abra o gerenciador, toque em "Instalar app" no topo da página ou no menu ⋮ e depois em "Instalar app" ou "Adicionar à tela inicial".',
-                    'iPhone e iPad (Safari, iOS 16.4 ou mais novo): abra o gerenciador no Safari, toque em Compartilhar, depois em "Adicionar à Tela de Início". Abra o app pelo ícone novo e só então toque em "Ativar avisos". No iPhone os avisos não funcionam fora do app instalado.',
+                    'Android (Chrome): em "Avisos e backup", toque em "Instalar app". Se o botão não aparecer, use o menu ⋮ do Chrome e "Adicionar à tela inicial".',
+                    'iPhone e iPad (iOS 16.4 ou mais novo): abra o gerenciador no Safari, toque em Compartilhar e em "Adicionar à Tela de Início". Abra pelo ícone novo e só então ative os avisos.',
                     'Computador (Chrome ou Edge): clique no ícone de instalar na barra de endereço.',
                 ],
             },
-            {
-                type: 'p',
-                text: 'O app instalado guarda os dados separados do navegador em alguns aparelhos, principalmente no iPhone. Se você já tinha cadastrado tudo no navegador, faça um backup lá e importe dentro do app.',
-            },
+            { type: 'p', text: 'No iPhone, o app instalado guarda os dados separados do Safari. Se você já tinha cadastrado tudo no Safari, faça um backup lá e importe dentro do app. Prefira usar o app instalado: o Safari pode apagar os dados de um site que fica alguns dias sem visita.' },
             { type: 'h2', text: '8. Ler as estatísticas' },
-            {
-                type: 'p',
-                text: 'A aba Estatísticas mostra, para cada hamster em cada expedição, quantas vezes ele foi, quantas concluiu, quantas falhou, a taxa de sucesso e o total de horas fora. Use para descobrir quem aguenta os mapas mais difíceis e quem vale mais a pena deixar nos mais curtos. Logo abaixo ficam os últimos envios, e dá para apagar um registro feito por engano.',
-            },
+            { type: 'p', text: 'A aba Estatísticas mostra, para cada hamster em cada destino, quantas vezes ele foi, quantas concluiu, quantas morreu, a taxa de sucesso e o total de horas fora. Use para descobrir quem aguenta os mapas mais difíceis e quem rende mais nos curtos.' },
             { type: 'h2', text: '9. Levar os dados para outro aparelho' },
             {
                 type: 'ol',
                 items: [
-                    'No aparelho de origem, abra "Avisos e backup" e toque em "Baixar backup" (ou "Copiar como texto").',
-                    'Mande o arquivo ou o texto para o outro aparelho, por exemplo pelo WhatsApp ou e-mail para você mesmo.',
-                    'No outro aparelho, toque em "Importar arquivo" ou cole o texto e toque em "Importar texto colado".',
+                    'No aparelho de origem, abra "Avisos e backup" e toque em "Baixar backup" ou "Copiar como texto".',
+                    'Mande o arquivo ou o texto para o outro aparelho, por exemplo numa mensagem para você mesmo.',
+                    'No outro aparelho, toque em "Importar arquivo", ou cole o texto e toque em "Importar texto colado".',
                 ],
             },
-            {
-                type: 'p',
-                text: 'O backup leva os hamsters, as expedições habituais, os ajustes de horas, o histórico e quem está fora agora, com a data e a hora exatas de saída e de volta. Por isso, ao importar, o tempo que falta já aparece certo, sem precisar ajustar. Se o ntfy estiver ligado, os avisos futuros são agendados de novo. Importar substitui os dados do aparelho de destino, então sempre importe o backup mais recente.',
-            },
+            { type: 'p', text: 'O backup leva os horários exatos de saída e de volta, então o tempo que falta já aparece certo. Importar troca os dados do aparelho de destino, por isso use sempre o backup mais recente.' },
             { type: 'h2', text: '10. Quando a temporada muda' },
-            {
-                type: 'p',
-                text: 'A lista de expedições fica num arquivo do site e é atualizada a cada temporada. Se o jogo mudar antes, ajuste as horas na aba Expedições, esconda um mapa que saiu ou adicione um novo. Esses ajustes valem só para o seu aparelho e vão junto no backup.',
-            },
+            { type: 'p', text: 'A lista de expedições é atualizada no site a cada temporada. Se o jogo mudar antes, ajuste as horas na aba Expedições, esconda um mapa que saiu ou adicione um novo. Esses ajustes valem só para o seu aparelho e vão junto no backup.' },
             {
                 type: 'faq',
                 items: [
-                    {
-                        q: 'Os números batem sempre com o jogo?',
-                        a: 'As regras foram reunidas a partir do blog e do FAQ oficiais do RollerCoin e de guias da comunidade, mas o jogo muda com frequência. Os pontos ainda não confirmados aparecem marcados na vitrine. Na dúvida, vale o que o jogo mostra, e você pode ajustar duração e descanso à mão.',
-                    },
-                    {
-                        q: 'Meus dados vão para algum lugar?',
-                        a: 'Não. Ficam só no seu aparelho. A única exceção é se você ligar o ntfy: aí o nome do hamster, o destino e o horário do aviso vão para o servidor do ntfy, para ele poder mandar a notificação.',
-                    },
-                    {
-                        q: 'Limpei o navegador e perdi tudo. Tem como recuperar?',
-                        a: 'Só com um backup. Baixe um de vez em quando, principalmente antes de limpar o navegador ou trocar de celular.',
-                    },
+                    { q: 'Os números batem sempre com o jogo?', a: 'As regras vêm do blog e do FAQ do RollerCoin e de quem joga todo dia, mas o jogo muda com frequência. Nos hamsters de 3ª geração, o bônus de cada nível é uma estimativa. Na dúvida, vale o que o jogo mostra, e você pode ajustar a duração e o descanso à mão.' },
+                    { q: 'Meus dados vão para algum lugar?', a: 'Não. Ficam só no seu aparelho. A única exceção é se você ligar o ntfy: aí o nome do hamster, o destino e o horário do aviso vão para o servidor do ntfy, para ele poder mandar a notificação.' },
+                    { q: 'Limpei o navegador e perdi tudo. Tem como recuperar?', a: 'Só com um backup. Baixe um de vez em quando, principalmente antes de limpar o navegador ou trocar de celular.' },
                 ],
             },
             { type: 'links', items: [{ label: 'Vitrine com todos os hamsters', to: '/hamsters' }] },
@@ -611,7 +556,7 @@ export const pages = [
         blocks: [
             {
                 type: 'p',
-                text: 'Esta política explica quais informações o site RK FOX (rk-fox.github.io) usa, para quê e com quem elas são compartilhadas. Última atualização: 13 de dezembro de 2026.',
+                text: 'Esta política explica quais informações o site RK FOX (rk-fox.github.io) usa, para quê e com quem elas são compartilhadas. Última atualização: 26 de dezembro de 2026.',
             },
             { type: 'h2', text: 'Dados que você informa' },
             {
@@ -632,6 +577,7 @@ export const pages = [
                 items: [
                     'Contador de acessos: cada ferramenta registra um acesso anônimo num serviço do Google (Apps Script), sem nome nem identificação do visitante.',
                     'Armazenamento local: o site guarda no seu navegador uma cópia da tabela de mineradores para carregar mais rápido. Você pode apagar a qualquer momento limpando os dados do site no navegador.',
+                    'Gerenciador de Hamsters: a sua lista de hamsters e o histórico ficam salvos só no seu navegador. Você pode apagar tudo na própria ferramenta.',
                     'Registros técnicos da hospedagem: o site é hospedado no GitHub Pages, que pode registrar dados técnicos como endereço IP para segurança e funcionamento do serviço.',
                 ],
             },
@@ -644,6 +590,10 @@ export const pages = [
                 type: 'p',
                 text: 'Você pode desativar a publicidade personalizada nas Configurações de anúncios do Google (adssettings.google.com) e saber mais sobre como o Google usa dados em policies.google.com/technologies/ads. Também é possível bloquear ou apagar cookies nas configurações do seu navegador.',
             },
+            {
+                type: 'p',
+                text: 'O site também pode exibir anúncios de redes de publicidade do setor de criptomoedas, como Coinzilla, Bitmedia e A-ADS (aads.com). Essas redes podem usar cookies ou tecnologias parecidas para exibir anúncios, contar visualizações e cliques e evitar fraude. Cada uma tem a própria política de privacidade, que vale para os dados que ela coleta.',
+            },
             { type: 'h2', text: 'Serviços de terceiros' },
             {
                 type: 'ul',
@@ -651,6 +601,8 @@ export const pages = [
                     'RollerCoin: fonte dos dados públicos de perfil, rede e moedas.',
                     'Google (Sheets, Apps Script, Fonts e AdSense): planilha de mineradores, contador de acessos, ranking, fontes do site e anúncios.',
                     'CoinGecko: preços das moedas, consultados pelo próprio RK FOX duas vezes por dia, sem dados de visitantes.',
+                    'Coinzilla, Bitmedia e A-ADS: anúncios do setor de criptomoedas, quando ativos.',
+                    'ntfy (opcional): se você ligar os avisos pelo ntfy no Gerenciador de Hamsters, o nome do hamster, o destino e o horário do aviso são enviados ao ntfy.sh, que manda a notificação para o seu celular.',
                     'GitHub Pages e redes de distribuição de conteúdo (CDN): hospedagem e bibliotecas do site.',
                 ],
             },
@@ -1042,25 +994,6 @@ export const hamsterMeta = (h) => ({
     description: `${h.nome}, hamster de ${h.geracao}ª geração do RollerCoin. Vida ${h.vida}, Força ${h.forca}, Sorte ${h.sorte}. ${h.resumo}`.slice(0, 300),
 });
 
-// Normaliza um caminho ("/farm/" -> "/farm").
-export const normalizePath = (p) => {
-    if (!p) return '/';
-    const clean = p.replace(/\/+$/, '');
-    return clean === '' ? '/' : clean;
-};
-
-// Título e descrição de uma rota (usado para atualizar o <head> no navegador).
-export const findMeta = (path, news = [], hamsters = []) => {
-    const p = normalizePath(path);
-    if (p === '/') return home;
-    if (p === '/room-organizer') return tools.find((t) => t.path === '/organizer');
-    const all = [...tools, ...pages, guidesIndex, ...guides, newsIndex];
-    const hit = all.find((x) => x.path === p);
-    if (hit) return hit;
-    if (p === hamstersIndex.path) return hamstersIndex;
-    const h = hamsters.find((x) => `/hamsters/${x.slug}` === p);
-    if (h) return hamsterMeta(h);
-    const n = news.find((x) => `/novidades/${x.slug}` === p);
-    if (n) return { title: `${n.title} | RK FOX`, description: n.description };
-    return null;
-};
+// Título e descrição de uma notícia e da página do Passe de Evento.
+export const newsPostMeta = (n) => ({ title: `${n.title} | RK FOX`, description: n.description });
+export const eventMeta = { title: 'Passe de Evento | RK FOX', description: SITE.defaultDescription, heading: 'Passe de Evento' };

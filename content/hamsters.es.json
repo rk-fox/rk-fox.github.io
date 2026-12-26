@@ -1,0 +1,672 @@
+{
+ "_sobre": "Texto en español de la vitrina de hámsteres. Los números, nombres e imágenes vienen siempre de hamsters.json; solo se reemplazan los textos de abajo. Mantén las mismas claves cuando cambie hamsters.json.",
+ "imagens": {
+  "credito": "Imágenes: RollerCoin"
+ },
+ "geracoes": {
+  "1": "1.ª generación: cada hámster tiene una habilidad fija (el \"extra\") que vale siempre.",
+  "2": "2.ª generación: además de las habilidades pasivas, gana una Habilidad Suprema (Ultimate), que cargas con el tiempo de expedición y activas cuando quieras.",
+  "3": "3.ª generación: tiene el Constructor de Habilidades, con 3 espacios y dos opciones en cada uno, que eliges cuando el hámster está parado, además de la Habilidad Suprema."
+ },
+ "sets": {
+  "sorte": {
+   "nome": "Set de la Suerte (Lucky Set)",
+   "niveis": [
+    "Tiempo de expedición -10% y 2 RLT una sola vez.",
+    "Tiempo de expedición -25% en total y otros 25 RLT una sola vez."
+   ]
+  },
+  "walker": {
+   "nome": "Set Walker",
+   "niveis": [
+    "XP extra +10% y 1 RLT una sola vez.",
+    "XP extra +25% en total y otros 20 RLT una sola vez."
+   ]
+  },
+  "hamsterita": {
+   "nome": "Set Hamsterita",
+   "niveis": [
+    "Bono de influencia (compartir XP) +10% y 25 RLT una sola vez.",
+    "Bono de influencia +25% en total y otros 50 RLT una sola vez."
+   ],
+   "aviso": "El blog oficial describe este bono de dos maneras: como \"Influencer Set\" en la página de sets y como XP en la página de Kitsumi."
+  },
+  "ascensao": {
+   "nome": "Set de la Ascensión",
+   "niveis": [
+    "Probabilidad de sobrevivir +5% y 5 RLT una sola vez.",
+    "Probabilidad de sobrevivir +15% en total y otros 20 RLT una sola vez."
+   ]
+  },
+  "piratas": {
+   "nome": "Set de los Piratas",
+   "niveis": [
+    "Relevo de descanso: 5 minutos menos de descanso por hora de expedición, y 5 RLT una sola vez.",
+    "Relevo de descanso: 15 minutos por hora en total, y otros 25 RLT una sola vez."
+   ]
+  },
+  "turno-da-noite": {
+   "nome": "Set Turno de Noche (Night Shift)",
+   "niveis": [
+    "Botín extra +10% y 5 RLT una sola vez.",
+    "Botín extra +25% en total y otros 25 RLT una sola vez."
+   ]
+  },
+  "comunidade": {
+   "nome": "Set de la Comunidad",
+   "niveis": [
+    "Tiempo de descanso -10% y 25 RLT una sola vez.",
+    "Tiempo de descanso -25% en total y otros 50 RLT una sola vez."
+   ],
+   "aviso": "En el anuncio de Cuscuz el tercer miembro aparece como \"BB Hamster\". Todo indica que es BB Smoke."
+  }
+ },
+ "glossario": {
+  "vida": {
+   "nome": "Vida (Health)",
+   "texto": "Ayuda al hámster a aguantar expediciones largas y difíciles. Junto con Fuerza y Suerte, entra en la suma que define la probabilidad básica de sobrevivir."
+  },
+  "forca": {
+   "nome": "Fuerza (Strength)",
+   "texto": "Ayuda en los tramos más difíciles de la expedición y entra en la suma de los atributos."
+  },
+  "sorte": {
+   "nome": "Suerte (Luck)",
+   "texto": "Influye en el éxito y en la calidad de las recompensas, llevando los cofres hacia rarezas mejores."
+  },
+  "sobrevivencia": {
+   "nome": "Probabilidad de sobrevivir (Survive Chance)",
+   "texto": "Puntos porcentuales sumados directamente a la probabilidad de volver vivo. La probabilidad final es la probabilidad básica (por la suma de los atributos), más o menos el ajuste de la dificultad del mapa (de +5% en la dificultad 1 a -5% en la 10), más estas habilidades y los bonos de set."
+  },
+  "descanso": {
+   "nome": "Tiempo de descanso (Relax Time)",
+   "texto": "Después de una expedición el hámster descansa 24 horas si salió bien. Si falló, descansa las mismas 24 horas cuando pagas el rescate y 48 horas cuando no lo pagas. Esta habilidad recorta (o aumenta) ese descanso en porcentaje."
+  },
+  "tempo": {
+   "nome": "Tiempo de expedición (Expedition Time)",
+   "texto": "Acorta la duración de las expediciones en porcentaje. Un mapa de 30 horas con -50% termina en 15."
+  },
+  "xp": {
+   "nome": "XP extra",
+   "texto": "Más experiencia por expedición. Cada nivel da 1 punto de atributo para repartir. Las expediciones llevan al hámster hasta el nivel 50; la Academia (Gym) lo lleva hasta el 100."
+  },
+  "loot": {
+   "nome": "Botín extra (Extra Loot)",
+   "texto": "Aumenta las recompensas en RLT, RST, piezas y poder temporal. No multiplica mineros."
+  },
+  "overtime": {
+   "nome": "Horas extra (Overtime Duty)",
+   "texto": "Probabilidad de que el hámster se salte el descanso después de la expedición. Como depende de la suerte, en el gestor marcas \"Se saltó el descanso\" cuando ocurra."
+  },
+  "recompra": {
+   "nome": "Descuento en el rescate (Buyback Discount)",
+   "texto": "Cuando la expedición falla, pagas un rescate para recibir las recompensas. Un valor negativo abarata el rescate; uno positivo, lo encarece."
+  },
+  "influencer": {
+   "nome": "Influencia (Influencer)",
+   "texto": "El hámster pasa parte del XP que gana a los otros hámsteres de la cuenta."
+  },
+  "remoteBonus": {
+   "nome": "Bono remoto (Remote Bonus)",
+   "texto": "Mientras el hámster está vivo en una expedición, tu sala de minería gana un bono porcentual."
+  },
+  "remotePower": {
+   "nome": "Poder remoto (Remote Power)",
+   "texto": "Mientras el hámster está vivo en una expedición, tu sala gana poder bruto extra, calculado sobre el poder de los mineros."
+  },
+  "bauRLT": {
+   "nome": "Cofre de RLT",
+   "texto": "Cofre extra con RLT en las expediciones exitosas."
+  },
+  "bauXPTemporada": {
+   "nome": "Cofre de XP de temporada",
+   "texto": "Cofre extra con XP del pase de temporada en las expediciones exitosas."
+  },
+  "bauPecas": {
+   "nome": "Cofre de Piezas Comunes",
+   "texto": "Cofre extra con Piezas Comunes, usadas para mejorar mineros."
+  },
+  "bauEnergetico": {
+   "nome": "Cofre de Bebida Energética (Skip Rest)",
+   "texto": "Cofre con objetos que recortan 1 hora de descanso cada uno. El juego redondea hacia arriba y usa los objetos automáticamente."
+  },
+  "speedUpWalk": {
+   "nome": "Caminata de Speed Up",
+   "texto": "Genera objetos de Speed Up según las horas de expedición. Cada Speed Up recorta 1 hora de una expedición."
+  },
+  "especialista": {
+   "nome": "Experto local (Local Expert)",
+   "texto": "Limita la dificultad que cuenta para el hámster, protegiendo la probabilidad de sobrevivir en los mapas más difíciles."
+  },
+  "semDescanso": {
+   "nome": "Sin descanso",
+   "texto": "El hámster puede salir a otra expedición en cuanto vuelve."
+  },
+  "keepItGoing": {
+   "nome": "Keep It Going",
+   "texto": "Pone el descanso a cero después de una victoria. Después de un fallo, son 72 horas con el rescate pagado y 144 sin pagarlo."
+  },
+  "ultimate": {
+   "nome": "Habilidad Suprema (Ultimate)",
+   "texto": "Poder especial de la 2.ª y 3.ª generaciones. Carga cerca de 1 punto por hora de la duración original de la expedición (los Speed Ups no la aceleran), no pasa del máximo y vuelve a cero después de usarse. La activas antes de enviar al hámster. Los hámsteres nuevos llegan con la carga llena."
+  },
+  "sobrecarregada": {
+   "nome": "Suprema sobrecargada (Overcharged)",
+   "texto": "Suprema con 3 niveles de carga. Solo vale el nivel que esté completo: 29 puntos en una escala 18/24/30 todavía cuentan como el nivel 2."
+  },
+  "construtor": {
+   "nome": "Constructor de Habilidades",
+   "texto": "En la 3.ª generación, cada uno de los 3 espacios tiene dos opciones. Eliges la combinación cuando el hámster está parado y puedes cambiarla después."
+  },
+  "set": {
+   "nome": "Sets de hámsteres",
+   "texto": "Grupos de 3 hámsteres. Con 2 de ellos desbloqueas el nivel 1 del bono; con los 3, el nivel 2. Cada nivel también da una recompensa única en RLT. El bono vale para los miembros del set, se suma a las habilidades de cada uno y tiene un límite del 80% por hámster."
+  }
+ },
+ "hamsters": {
+  "the-hamster": {
+   "resumo": "El hámster más simple del juego, sin habilidad extra. Sirve para aprender cómo funcionan las expediciones y para ganar XP en mapas cortos.",
+   "origem": "Primeros hámsteres, lanzados junto con las Expediciones (2024)."
+  },
+  "cowham": {
+   "resumo": "Hámster de entrada con atributos equilibrados y un pequeño bono de XP. Forma parte del Set de la Suerte.",
+   "origem": "Primera generación (2024).",
+   "habilidades": [
+    "Gana un 10% más de XP en cada expedición, así que sube de nivel un poco más rápido."
+   ]
+  },
+  "guile": {
+   "resumo": "Atributos bajos, pero la probabilidad extra de sobrevivir ayuda en los mapas cortos. Forma parte del Set de la Suerte.",
+   "origem": "Primera generación (2024).",
+   "habilidades": [
+    "Suma 10 puntos porcentuales a la probabilidad de volver vivo de la expedición."
+   ]
+  },
+  "big-daddy": {
+   "resumo": "Mucha fuerza y la mitad de descanso. Vuelve rápido al trabajo, lo que rinde más expediciones por semana.",
+   "origem": "Primera generación.",
+   "habilidades": [
+    "Descansa la mitad del tiempo normal: 12 horas después de una expedición exitosa, en lugar de 24."
+   ]
+  },
+  "the-dracula": {
+   "resumo": "Mucha suerte y poca vida. Sube de nivel rápido, pero muere con facilidad en mapas largos y difíciles.",
+   "origem": "Halloween de 2024.",
+   "habilidades": [
+    "Gana un 30% más de XP por expedición."
+   ]
+  },
+  "naughty-claus": {
+   "resumo": "Mucha vida y un buen bono de supervivencia. Bueno para mapas largos.",
+   "origem": "Evento de Navidad.",
+   "habilidades": [
+    "Suma 20 puntos porcentuales a la probabilidad de sobrevivir, lo que lo convierte en uno de los más seguros de la primera generación."
+   ]
+  },
+  "uncle": {
+   "resumo": "Fuerte y resistente, con la mitad más de botín. Uno de los mejores de la primera generación para ganar dinero.",
+   "origem": "Evento Uncle Madness (vendido del 28 al 31 de marzo).",
+   "habilidades": [
+    "Trae un 50% más de recompensa en RLT, RST, piezas y poder temporal. No vale para mineros."
+   ]
+  },
+  "birthday-bob": {
+   "resumo": "Hámster simpático y débil, con un pequeño descuento en el descanso. Forma parte del Set Walker.",
+   "origem": "Primera generación.",
+   "habilidades": [
+    "Descansa un 4% menos: cerca de 23 horas en lugar de 24."
+   ]
+  },
+  "valkirita": {
+   "resumo": "Vida y fuerza altas y expediciones en la mitad del tiempo. Forma parte del Set Hamsterita.",
+   "origem": "Primera generación.",
+   "habilidades": [
+    "Sus expediciones duran la mitad del tiempo. Un mapa de 24 horas termina en 12."
+   ]
+  },
+  "banjo-walker": {
+   "resumo": "Buena suerte y bono de XP. Forma parte del Set Walker.",
+   "origem": "Primera generación.",
+   "habilidades": [
+    "Gana un 30% más de XP por expedición."
+   ]
+  },
+  "dusty-mcuncle": {
+   "resumo": "Primo de Uncle, con un poco menos de botín y la posibilidad de volver al trabajo sin descansar.",
+   "origem": "Primera generación.",
+   "habilidades": [
+    "Trae un 40% más de recompensa (excepto mineros).",
+    "Tiene un 25% de probabilidad de no necesitar descansar después de la expedición."
+   ],
+   "aviso": "La tabla de la página oficial es confusa: las dos habilidades aparecen en la misma línea."
+  },
+  "mamita": {
+   "resumo": "La \"madre\" de la cuenta: ayuda a todos los demás hámsteres a subir de nivel. Forma parte del Set Hamsterita.",
+   "origem": "Venta de septiembre de 2025.",
+   "habilidades": [
+    "Se queda con el 150% del XP que gana y pasa el 20% de ese XP a todos los demás hámsteres de la cuenta, salga bien o no la expedición.",
+    "Descansa un 25% menos: 18 horas en lugar de 24.",
+    "XP extra del 50%, según el bestiario oficial."
+   ],
+   "aviso": "El XP extra del 50% solo aparece en el bestiario; el anuncio de la venta habla solo de la influencia."
+  },
+  "mr-jack": {
+   "resumo": "Hámster gratuito de la elección del 8.º aniversario de RollerCoin. La comunidad votó su habilidad y ganó el Tiempo de Expedición.",
+   "origem": "Elección del 8.º aniversario (mayo de 2026), gratis para quien votó.",
+   "habilidades": [
+    "Expediciones un 5% más cortas. Un mapa de 30 horas termina en 28h30."
+   ]
+  },
+  "plague-dancer": {
+   "resumo": "El primer hámster de la 2.ª generación y el primero con Habilidad Suprema.",
+   "origem": "Halloween de 2025 (Pumpkin Origin).",
+   "habilidades": [
+    "Suma 15 puntos porcentuales a la probabilidad de sobrevivir (era +20% antes del ajuste de abril de 2026).",
+    "Descansa un 40% menos: cerca de 14h24 en lugar de 24 horas."
+   ],
+   "aviso": "El costo de carga de la Suprema no se publicó.",
+   "ultimate": {
+    "nome": "Loot Alchemy (Multiplicador de Cofres)",
+    "texto": "Actívala antes de la expedición. Al final, eliges hasta 5 cofres y cada uno rinde el triple. Funciona incluso si la expedición falla."
+   }
+  },
+  "anomaly": {
+   "resumo": "Ganó la elección H4MTR1X de la comunidad. La Suprema convierte a un hámster mediano en uno muy fuerte durante una expedición.",
+   "origem": "Black Friday de 2025.",
+   "habilidades": [
+    "Trae un 20% más de recompensa.",
+    "Expediciones un 20% más cortas."
+   ],
+   "ultimate": {
+    "nome": "Boost Mode",
+    "texto": "Pone los tres atributos en 100 durante una expedición. Como carga rápido, se puede usar casi cada dos expediciones."
+   }
+  },
+  "lord-hexron": {
+   "resumo": "El \"primer hámster malvado\": rápido a la ida y rápido en el descanso, ideal para hacer muchas expediciones.",
+   "origem": "Navidad de 2025 (The Keeper's Return).",
+   "habilidades": [
+    "Expediciones en la mitad del tiempo.",
+    "Descansa la mitad del tiempo."
+   ],
+   "ultimate": {
+    "nome": "Crypto Chest",
+    "texto": "Actívala antes de la expedición. Si sale bien, llega un cofre extra con criptomonedas."
+   }
+  },
+  "sir-catch-a-lot": {
+   "resumo": "Suerte altísima y posibilidad de encadenar expediciones. Forma parte del Set Walker.",
+   "origem": "Evento It Opens at the Close (enero de 2026).",
+   "habilidades": [
+    "Tiene un 25% de probabilidad de saltarse el descanso.",
+    "Gana un 30% más de XP."
+   ],
+   "ultimate": {
+    "nome": "Chests Multiplier",
+    "texto": "Actívala antes de la expedición. Al final, elige hasta 5 cofres y cada uno rinde el triple."
+   }
+  },
+  "lucky-red": {
+   "resumo": "Su Suprema es una victoria garantizada, útil para cortar una racha de fallos. Forma parte del Set de la Suerte.",
+   "origem": "Año Nuevo Lunar de 2026 (Lunar Gallop).",
+   "habilidades": [
+    "Trae un 25% más de recompensa.",
+    "Se queda con más XP y pasa una parte pequeña a los otros hámsteres (el anuncio no explica los números)."
+   ],
+   "aviso": "El anuncio muestra las dos pasivas en una tabla sin nombres claros; compruébalo en el juego.",
+   "ultimate": {
+    "nome": "Sure Win",
+    "texto": "Garantiza que la próxima expedición salga bien. La expedición en la que la usas no genera carga nueva."
+   }
+  },
+  "partello": {
+   "resumo": "El primer \"hámster obrero\": barato y hecho para juntar Piezas Comunes en cantidad.",
+   "origem": "Marzo de 2026.",
+   "habilidades": [
+    "Gana un 30% más de XP.",
+    "Trae un cofre extra de Piezas Comunes, usadas para mejorar mineros."
+   ]
+  },
+  "kitsumi": {
+   "resumo": "Nunca descansa y además da bono a la sala. Forma parte del Set Hamsterita.",
+   "origem": "Eventos japoneses de marzo de 2026. No se puede fabricar en la Forja.",
+   "habilidades": [
+    "No necesita descansar después de ninguna expedición.",
+    "Mientras está viva en una expedición, da a tu sala un bono igual a la suma de los atributos por 2% (440% al inicio).",
+    "Paga la mitad del rescate cuando la expedición falla."
+   ],
+   "ultimate": {
+    "nome": "Smart Study",
+    "texto": "Si la expedición sale bien, gana 1 punto de atributo extra, además de los puntos normales de nivel."
+   }
+  },
+  "hammy-hooks": {
+   "resumo": "Equilibrado, descansa poco y además refuerza la sala mientras trabaja.",
+   "origem": "Evento de pesca de abril de 2026.",
+   "habilidades": [
+    "Descansa la mitad del tiempo.",
+    "Suma 10 puntos porcentuales a la probabilidad de sobrevivir.",
+    "Mientras está en la expedición, suma a tu sala un poder fijo igual a 5 veces el poder de los mineros."
+   ],
+   "ultimate": {
+    "nome": "Boost Mode",
+    "texto": "Pone los tres atributos en 100 durante una expedición."
+   }
+  },
+  "goodncle": {
+   "resumo": "El lado \"bueno\" de Uncle. Junto con Badncle sirve de material para fabricar a Uncl'Azoth. Forma parte del Set de la Ascensión.",
+   "origem": "Evento El Ascenso de Uncle (mayo de 2026).",
+   "habilidades": [
+    "Trae un 50% más de recompensa.",
+    "Paga la mitad del rescate cuando la expedición falla."
+   ],
+   "ultimate": {
+    "nome": "Chests Multiplier",
+    "texto": "Elige hasta 5 cofres al final de la expedición y cada uno rinde el triple."
+   }
+  },
+  "badncle": {
+   "resumo": "El lado \"malo\" de Uncle, con más fuerza y menos suerte que Goodncle. Forma parte del Set de la Ascensión.",
+   "origem": "Evento El Ascenso de Uncle (mayo de 2026).",
+   "habilidades": [
+    "Trae un 50% más de recompensa.",
+    "Paga la mitad del rescate cuando la expedición falla."
+   ],
+   "ultimate": {
+    "nome": "Chests Multiplier",
+    "texto": "Elige hasta 5 cofres al final de la expedición y cada uno rinde el triple."
+   }
+  },
+  "joga-bonito": {
+   "resumo": "Hámster de la Copa del Mundo de 2026, barato y versátil.",
+   "origem": "Hamster Cup (junio de 2026).",
+   "habilidades": [
+    "Trae un 15% más de recompensa.",
+    "Expediciones un 15% más cortas.",
+    "Suma 5 puntos porcentuales a la probabilidad de sobrevivir."
+   ],
+   "aviso": "El anuncio menciona \"3h\" sin decir si es descanso u otra cosa, y no informa la carga de la Suprema.",
+   "ultimate": {
+    "nome": "Speed Ups Chest",
+    "texto": "La primera Suprema que genera objetos de Speed Up, que puedes usar en cualquier hámster."
+   }
+  },
+  "eliza-bit": {
+   "resumo": "La Reina Pirata. Ideal para subir el nivel de los otros hámsteres. Forma parte del Set de los Piratas.",
+   "origem": "Pase de temporada The Lost Treasure (julio de 2026).",
+   "habilidades": [
+    "Gana un 50% más de XP.",
+    "Expediciones un 25% más cortas.",
+    "Pasa parte del XP a los otros hámsteres de la cuenta."
+   ],
+   "ultimate": {
+    "nome": "High Risk High Reward",
+    "texto": "Duplica todas las recompensas de la próxima expedición, XP incluido, pero dura 1,5 veces más. Si sale bien, no hay descanso; si falla, las recompensas siguen duplicadas y el descanso también se duplica."
+   }
+  },
+  "davy-coins": {
+   "resumo": "Fuerte, con cofre de RLT garantizado en las victorias. Forma parte del Set de los Piratas.",
+   "origem": "Evento Worthy Of The Crew (agosto de 2026).",
+   "habilidades": [
+    "Trae un cofre extra de RLT después de cada expedición exitosa.",
+    "Paga la mitad del rescate cuando falla.",
+    "Suma 5 puntos porcentuales a la probabilidad de sobrevivir."
+   ],
+   "ultimate": {
+    "nome": "Pirate Luck",
+    "texto": "Después de una expedición exitosa, eliges recompensas para arriesgar: cada una tiene un 50% de probabilidad de triplicarse o desaparecer. Usar la Suprema también salta el descanso."
+   }
+  },
+  "gordon-hamzy": {
+   "resumo": "El chef: buenos atributos y una Suprema que puede dar un hámster nuevo, pero tarda mucho en cargar.",
+   "origem": "Evento Chef's Kiss (agosto de 2026).",
+   "habilidades": [
+    "Suma 10 puntos porcentuales a la probabilidad de sobrevivir.",
+    "Tiene un 15% de probabilidad de saltarse el descanso.",
+    "Expediciones un 15% más cortas."
+   ],
+   "ultimate": {
+    "nome": "Hamsters Chest",
+    "texto": "La próxima expedición exitosa trae un cofre con Lana Mágica o un hámster. Si la expedición falla, la Suprema se pierde."
+   }
+  },
+  "solaire": {
+   "resumo": "Hámster del pase de temporada de Halloween. Forma parte del Set Turno de Noche.",
+   "origem": "Temporada RollerHouse of Horrors (septiembre de 2026).",
+   "habilidades": [
+    "Descansa un 25% menos: 18 horas en lugar de 24 (36 horas después de un fallo sin pagar el rescate).",
+    "Suma 5 puntos porcentuales a la probabilidad de sobrevivir.",
+    "Trae un cofre extra de XP de temporada en las expediciones exitosas."
+   ],
+   "ultimate": {
+    "nome": "Chests Multiplier (sobrecargada)",
+    "texto": "Tiene 3 niveles: con 18 puntos triplica 3 recompensas, con 24 triplica 5 y con 30 triplica 8."
+   }
+  },
+  "lady-minerra": {
+   "resumo": "Puede encadenar expediciones sin parar mientras no falle. Forma parte del Set Turno de Noche.",
+   "origem": "Halloween de 2026.",
+   "habilidades": [
+    "No descansa después de una expedición exitosa, pero descansa 72 horas después de un fallo (144 horas si no pagas el rescate).",
+    "Paga la mitad del rescate cuando falla.",
+    "Resta 5 puntos porcentuales a la probabilidad de sobrevivir."
+   ],
+   "ultimate": {
+    "nome": "Loot Conversion (sobrecargada)",
+    "texto": "Convierte recompensas en RLT: 2 recompensas con 24 puntos, 3 con 30 y 5 con 36."
+   }
+  },
+  "jack-o-mine": {
+   "resumo": "Cierra el Set Turno de Noche y es la fuente de los objetos que acortan el descanso.",
+   "origem": "Evento Heads Will Roll (octubre de 2026).",
+   "habilidades": [
+    "Pasa parte del XP a los otros hámsteres.",
+    "Tiene un 25% de probabilidad de saltarse el descanso.",
+    "Trae un cofre con Bebida Energética (objeto que salta 1 hora de descanso). Hoy es la única fuente de este objeto."
+   ],
+   "ultimate": {
+    "nome": "Extra Loot (sobrecargada)",
+    "texto": "Botín extra de +25% con 18 puntos, +50% con 24 y +75% con 30."
+   }
+  },
+  "chillz": {
+   "resumo": "Inspirado en un moderador de la comunidad. Forma parte del Set de la Comunidad.",
+   "origem": "Pase de temporada Roller Vice (noviembre de 2026).",
+   "habilidades": [
+    "Descansa un 40% menos.",
+    "Gana un 40% más de XP.",
+    "Trae un cofre extra de XP de temporada en las victorias."
+   ],
+   "ultimate": {
+    "nome": "Boost Mode",
+    "texto": "Pone los tres atributos en 100 durante una expedición."
+   }
+  },
+  "bb-smoke": {
+   "resumo": "Fábrica de Speed Ups. Forma parte del Set de la Comunidad.",
+   "origem": "Evento BB Smoke Takes Over (noviembre de 2026).",
+   "habilidades": [
+    "Gana 1 Speed Up por cada 2 horas completas de expedición (12 en una de 24 horas). Si falla, 1 por cada 4 horas que sobrevivió.",
+    "Trae un 25% más de recompensa.",
+    "Tiene un 20% de probabilidad de saltarse el descanso."
+   ],
+   "ultimate": {
+    "nome": "Remote Power (sobrecargada)",
+    "texto": "Mientras está vivo en la expedición, suma poder bruto a la sala: poder de los mineros × 4 con 20 puntos, × 5 con 30 y × 7 con 42."
+   }
+  },
+  "frosty": {
+   "resumo": "Hámster gratuito del pase de invierno, débil pero útil para XP y piezas.",
+   "origem": "Pase gratuito de la temporada Slope to the Top (diciembre de 2026, nivel 60).",
+   "habilidades": [
+    "Gana un 50% más de XP.",
+    "Tiene un 15% de probabilidad de saltarse el descanso."
+   ],
+   "ultimate": {
+    "nome": "Common Parts Chest",
+    "texto": "Genera un cofre de Piezas Comunes."
+   }
+  },
+  "deerham": {
+   "resumo": "Hecho para mapas difíciles: su probabilidad de sobrevivir casi no baja en los mapas de 30 horas.",
+   "origem": "Pase de pago de la temporada Slope to the Top (diciembre de 2026, nivel 60).",
+   "habilidades": [
+    "Para él, cualquier mapa con dificultad por encima de 5 cuenta como 5, así que no sufre la pérdida de probabilidad de sobrevivir de los mapas difíciles.",
+    "Trae un cofre extra de XP de temporada en las victorias.",
+    "Expediciones un 25% más cortas."
+   ],
+   "ultimate": {
+    "nome": "Chests Multiplier (sobrecargada)",
+    "texto": "Multiplica recompensas en 3 niveles (18, 24 y 30 puntos)."
+   }
+  },
+  "unclazoth": {
+   "resumo": "El primero de la 3.ª generación y el que estrenó el Constructor de Habilidades. Forma parte del Set de la Ascensión.",
+   "origem": "Evento El Ascenso de Uncle (mayo de 2026). Se puede fabricar con Goodncle, Badncle y Lana Mágica.",
+   "aviso": "Los valores del constructor crecen con el nivel. El gestor hace una estimación; comprueba en el juego el valor de tu nivel.",
+   "construtor": [
+    [
+     "Botín extra de +20% (sube hasta +75% en el nivel 50)",
+     "Descuento en el rescate de -20% (hasta -75% en el nivel 50)"
+    ],
+    [
+     "Tiempo de expedición -10% (hasta -60% en el nivel 50)",
+     "Tiempo de descanso -7,5% (hasta -45% en el nivel 50)"
+    ],
+    [
+     "Bono remoto: suma de los atributos × 1% (hasta × 2,5%)",
+     "Poder remoto: poder de los mineros × 3 (hasta × 6)"
+    ]
+   ],
+   "ultimate": {
+    "nome": "Loot Conversion",
+    "texto": "Convierte en RLT las recompensas que elijas, incluso después de un fallo."
+   }
+  },
+  "captain-jack-pot": {
+   "resumo": "El capitán pirata, con suerte de 95. Forma parte del Set de los Piratas.",
+   "origem": "Evento Pirates of the Oopsea (julio de 2026).",
+   "construtor": [
+    [
+     "Relevo de descanso: mientras está fuera, tus otros hámsteres descansan 5 minutos menos por hora de expedición (hasta 10 en el nivel 50)",
+     "Relevo de carga: 5 minutos de carga de la Suprema por hora para los hámsteres del inventario (hasta 10)"
+    ],
+    [
+     "Probabilidad de sobrevivir +5% (hasta +10%)",
+     "Descuento en el rescate de -20% (hasta -50%)"
+    ],
+    [
+     "Poder remoto: poder de los mineros × 3 (hasta × 6)",
+     "Bono remoto: suma de los atributos × 1% (hasta × 2,5%)"
+    ]
+   ],
+   "ultimate": {
+    "nome": "Smart Study",
+    "texto": "Después de activarla, puede salir a otra expedición al instante, sin descanso, y cada victoria da 1 punto de atributo extra."
+   }
+  },
+  "gfeast": {
+   "resumo": "Hámster héroe que ya llega al nivel 50, con la mayor suma de atributos de su época (260).",
+   "origem": "Evento GFeast Wish (septiembre de 2026). Límite de 2 por cuenta.",
+   "construtor": [
+    [
+     "Botín extra +50%, pero descanso +25%",
+     "Descanso -50%, pero botín extra -25%"
+    ],
+    [
+     "Tiempo de expedición -25%, pero probabilidad de sobrevivir -10%",
+     "Probabilidad de sobrevivir +10%, pero tiempo de expedición +25%"
+    ],
+    [
+     "Bono en los juegos +200%, pero rescate un 25% más caro",
+     "Descuento en el rescate de -60%, pero bono en los juegos -50%"
+    ]
+   ],
+   "ultimate": {
+    "nome": "Remote Power",
+    "texto": "Mientras está vivo en la expedición, suma a la sala un poder temporal de 5 veces el poder de los mineros, sin multiplicar por el bono de la sala."
+   }
+  },
+  "cuscuz": {
+   "resumo": "Hámster héroe que llega al nivel 50. Forma parte del Set de la Comunidad.",
+   "origem": "Evento Do Not Ping Cuscuz (octubre de 2026).",
+   "construtor": [
+    [
+     "Botín extra +60%, pero descanso +20%",
+     "Descanso -45%, pero botín extra -30%"
+    ],
+    [
+     "Tiempo de expedición -30%, pero probabilidad de sobrevivir -8%",
+     "Probabilidad de sobrevivir +8%, pero tiempo de expedición +30%"
+    ],
+    [
+     "Bono en los juegos +220%, pero rescate un 20% más caro",
+     "Descuento en el rescate de -50%, pero bono en los juegos -60%"
+    ]
+   ],
+   "ultimate": {
+    "nome": "Remote Bonus",
+    "texto": "Mientras está vivo en la expedición, da a la sala un bono igual a la suma de los atributos × 2 (510% al inicio)."
+   }
+  },
+  "homie-hamtana": {
+   "resumo": "Rinde RLT o Speed Ups solo con caminar y ayuda a los otros hámsteres a descansar menos.",
+   "origem": "Black Friday de 2026 (temporada Roller Vice).",
+   "construtor": [
+    [
+     "Caminata de RLT: 0,15 RLT por hora completa de expedición (hasta 0,5 en el nivel 50)",
+     "Caminata de Speed Up: 0,5 Speed Up por hora (hasta 1 en el nivel 50)"
+    ],
+    [
+     "Probabilidad de sobrevivir +3% (hasta +8%)",
+     "Descuento en el rescate de -25% (hasta -60%)"
+    ],
+    [
+     "Tiempo de expedición -10% (hasta -60% en el nivel 50)",
+     "Tiempo de descanso -7,5% (hasta -45% en el nivel 50)"
+    ]
+   ],
+   "ultimate": {
+    "nome": "Rest Relay (sobrecargada)",
+    "texto": "Mientras él está en la expedición, todos los hámsteres del inventario pierden descanso cada hora completa: 10 minutos con 24 puntos, 12 con 30 y 16 con 36."
+   }
+  },
+  "hamageddon": {
+   "resumo": "El más fuerte de la lista (fuerza 100). Llega al nivel 50.",
+   "origem": "Evento Dunesday (venta del 18 al 21 de diciembre de 2026).",
+   "aviso": "Todavía no estaba a la venta cuando se armó esta página. Comprueba los valores cuando salga.",
+   "construtor": [
+    [
+     "Lucky Haul: 10% de probabilidad de que el botín venga multiplicado por 5",
+     "Lucky Haul: 1% de probabilidad de que el botín venga multiplicado por 45"
+    ],
+    [
+     "Botín extra +50%, pero descanso +25%",
+     "Descanso -50%, pero botín extra -30%"
+    ],
+    [
+     "Tiempo de expedición -30%, pero probabilidad de sobrevivir -8%",
+     "Probabilidad de sobrevivir +8%, pero tiempo de expedición +30%"
+    ]
+   ],
+   "ultimate": {
+    "nome": "Rest Skipper (sobrecargada)",
+    "texto": "Después de recoger las recompensas, pone a cero el descanso de los hámsteres que están descansando, empezando por el más largo: 3 hámsteres con 20 puntos, 8 con 30 y 20 con 42."
+   }
+  },
+  "krampus": {
+   "resumo": "Suerte de 90 y una Suprema que corta hasta el 90% del tiempo de la expedición, que él mismo puede recargar al volver.",
+   "origem": "Evento de Navidad de 2026 (24 al 27 de diciembre): venta directa, Krampus Box o fabricación en la Forja, con 50% de descuento para quien junte los cinco mineros Silent Night.",
+   "aviso": "La publicación no indica la generación ni los precios. Aparece como 2ª generación porque tiene habilidades fijas y Suprema, sin Constructor. Revisa los valores cuando salga.",
+   "habilidades": [
+    "Después de cada expedición, con victoria o derrota, tiene probabilidad de cargar por completo su propia Suprema, hasta el nivel III. No vale para la Academia (Gym). La publicación no indica la probabilidad.",
+    "Mientras está en una expedición, da a tus salas un bono igual a la suma de los atributos por 2% (440% al inicio y 600% con 100 en cada atributo).",
+    "Pasa parte de la XP a los otros hámsteres (la publicación no explica los números)."
+   ],
+   "ultimate": {
+    "nome": "Fast Track (sobrecargada)",
+    "texto": "Corta el tiempo de la expedición en 3 niveles: -50% con 18 puntos, -75% con 24 y -90% con 30. Una expedición de 30 horas baja a 3 horas en el nivel III. No cambia recompensas, XP, probabilidad de sobrevivir ni descanso."
+   }
+  }
+ }
+}

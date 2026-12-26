@@ -1,5 +1,5 @@
 {
-  "_comoAtualizar": "Edite este arquivo quando a temporada mudar. 'horas' é a duração normal, sem habilidades. 'dificuldade' vai de 1 a 10. Para tirar uma expedição da lista, troque 'ativa' para false. Os 'usos' são atividades que não são expedições, como o Freon.",
+  "_comoAtualizar": "Edite este arquivo quando a temporada mudar. 'horas' é a duração normal, sem habilidades. 'dificuldade' vai de 1 a 10. Para tirar uma expedição da lista, troque 'ativa' para false. Os 'usos' são atividades que não são expedições, como o Freon: a duração depende do nível pago (o nível 0 é sem melhoria), nunca falham e têm descanso fixo. Se o evento do Freon acabar, troque 'ativa' dele para false.",
   "temporada": "Slope to the Top (dez/2026 a fev/2027)",
   "expedicoes": [
     { "id": "deep-forest", "nome": "Deep Forest", "horas": 3, "dificuldade": 3, "ativa": true },
@@ -10,6 +10,19 @@
     { "id": "lost-shrine", "nome": "Lost Shrine", "horas": 30, "dificuldade": 10, "ativa": true }
   ],
   "usos": [
-    { "id": "freon", "nome": "Freon", "horas": 24, "descansoHoras": 24, "maxSimultaneos": 3, "ignoraHabilidades": true, "podeFalhar": false }
+    {
+      "id": "freon",
+      "nome": "Freon",
+      "niveis": [
+        { "nivel": 0, "horas": 6 },
+        { "nivel": 1, "horas": 12 },
+        { "nivel": 2, "horas": 18 },
+        { "nivel": 3, "horas": 24 }
+      ],
+      "nivelPadrao": 3,
+      "descansoHoras": 24,
+      "maxSimultaneos": 3,
+      "ativa": true
+    }
   ]
 }

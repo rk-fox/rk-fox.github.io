@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { t, decSep, locale } from '../components/i18n';
 import { Trophy, TrendingUp, TrendingDown, History, X, Search, User } from 'lucide-react';
 import {
     Chart as ChartJS,
@@ -77,11 +78,11 @@ export const Ranking: React.FC = () => {
 
     const convertPower = (value: number) => {
         const absValue = Math.abs(value);
-        if (absValue >= 1e12) return (value / 1e12).toFixed(3).replace('.', ',') + ' ZH/s';
-        if (absValue >= 1e9) return (value / 1e9).toFixed(3).replace('.', ',') + ' EH/s';
-        if (absValue >= 1e6) return (value / 1e6).toFixed(3).replace('.', ',') + ' PH/s';
-        if (absValue >= 1e3) return (value / 1e3).toFixed(3).replace('.', ',') + ' TH/s';
-        return value.toFixed(3).replace('.', ',') + ' GH/s';
+        if (absValue >= 1e12) return (value / 1e12).toFixed(3).replace('.', decSep()) + ' ZH/s';
+        if (absValue >= 1e9) return (value / 1e9).toFixed(3).replace('.', decSep()) + ' EH/s';
+        if (absValue >= 1e6) return (value / 1e6).toFixed(3).replace('.', decSep()) + ' PH/s';
+        if (absValue >= 1e3) return (value / 1e3).toFixed(3).replace('.', decSep()) + ' TH/s';
+        return value.toFixed(3).replace('.', decSep()) + ' GH/s';
     };
 
     const API_URL = "https://script.google.com/macros/s/AKfycby94m91Tp5XxP3D7f0LmwZ7wQGtY-QxPtKNAfha1S1fS6fDCeuxvvTrGWAoGrzvfddujQ/exec";
@@ -219,24 +220,24 @@ export const Ranking: React.FC = () => {
         // h is array of {date, miners, bonus, total}
 
         setSelectedUserHistory({
-            labels: h.map((x: any) => new Date(x.date).toLocaleDateString()),
+            labels: h.map((x: any) => new Date(x.date).toLocaleDateString(locale())),
             datasets: [
                 {
-                    label: 'Poder Total (Total)',
+                    label: t('Poder Total (Total)'),
                     data: h.map((x: any) => x.total),
                     borderColor: 'rgb(34, 197, 94)', // Green
                     backgroundColor: 'rgba(34, 197, 94, 0.5)',
                     tension: 0.3
                 },
                 {
-                    label: 'Mineradores',
+                    label: t('Mineradores'),
                     data: h.map((x: any) => x.miners),
                     borderColor: 'rgb(59, 130, 246)', // Blue
                     backgroundColor: 'rgba(59, 130, 246, 0.5)',
                     tension: 0.3
                 },
                 {
-                    label: 'Bonus',
+                    label: t('Bonus'),
                     data: h.map((x: any) => x.bonus),
                     borderColor: 'rgb(249, 115, 22)', // Orange
                     backgroundColor: 'rgba(249, 115, 22, 0.5)',
@@ -271,12 +272,12 @@ export const Ranking: React.FC = () => {
             // But `fetch` to Google Script often has CORS issues depending on browser.
             // Let's try `no-cors` for safety and alert user "Solicitação enviada".
 
-            alert("Solicitação enviada com sucesso! Você aparecerá no ranking na próxima atualização mensal.");
+            alert(t("Solicitação enviada com sucesso! Você aparecerá no ranking na próxima atualização mensal."));
             setShowInclusionModal(false);
             setInclusionForm({ name: '', avatarUrl: '' });
         } catch (error) {
             console.error(error);
-            alert("Erro ao enviar solicitação.");
+            alert(t("Erro ao enviar solicitação."));
         } finally {
             setSubmitting(false);
         }
@@ -288,9 +289,9 @@ export const Ranking: React.FC = () => {
 
     // Helper for rendering Rank Icons
     const renderRank = (rank: number) => {
-        if (rank === 1) return <img src="https://raw.githubusercontent.com/rk-fox/rk-fox.github.io/main/ranking/images/ouro.png" className="w-8 h-8 inline-block" alt="1st" />;
-        if (rank === 2) return <img src="https://raw.githubusercontent.com/rk-fox/rk-fox.github.io/main/ranking/images/prata.png" className="w-8 h-8 inline-block" alt="2nd" />;
-        if (rank === 3) return <img src="https://raw.githubusercontent.com/rk-fox/rk-fox.github.io/main/ranking/images/bronze.png" className="w-8 h-8 inline-block" alt="3rd" />;
+        if (rank === 1) return <img src="https://raw.githubusercontent.com/rk-fox/rk-fox.github.io/main/ranking/images/ouro.png" className="w-8 h-8 inline-block" alt={t('1st')} />;
+        if (rank === 2) return <img src="https://raw.githubusercontent.com/rk-fox/rk-fox.github.io/main/ranking/images/prata.png" className="w-8 h-8 inline-block" alt={t('2nd')} />;
+        if (rank === 3) return <img src="https://raw.githubusercontent.com/rk-fox/rk-fox.github.io/main/ranking/images/bronze.png" className="w-8 h-8 inline-block" alt={t('3rd')} />;
         return <span className="font-black text-slate-500 text-lg">#{rank}</span>;
     };
 
@@ -299,19 +300,19 @@ export const Ranking: React.FC = () => {
 
             {/* Header */}
             <div className="text-center mb-12">
-                <h2 className="font-display text-4xl font-black text-slate-800 dark:text-white uppercase tracking-tighter">Ranking da Comunidade</h2>
+                <h2 className="font-display text-4xl font-black text-slate-800 dark:text-white uppercase tracking-tighter">{t('Ranking da Comunidade')}</h2>
                 <div className="flex flex-wrap justify-center gap-4 mt-4 text-xs font-bold uppercase text-slate-500">
                     <span className="bg-white dark:bg-dark-800 px-3 py-1 rounded-lg border border-slate-200 dark:border-slate-700 shadow-sm">
-                        Total Membros: <b className="text-slate-800 dark:text-white">{globalStats.totalMembers}</b>
+                        {t('Total Membros:')} <b className="text-slate-800 dark:text-white">{globalStats.totalMembers}</b>
                     </span>
                     <span className="bg-white dark:bg-dark-800 px-3 py-1 rounded-lg border border-slate-200 dark:border-slate-700 shadow-sm">
-                        Poder Total: <b className="text-blue-500">{convertPower(globalStats.totalPower)}</b>
+                        {t('Poder Total:')} <b className="text-blue-500">{convertPower(globalStats.totalPower)}</b>
                     </span>
                     <span className="bg-white dark:bg-dark-800 px-3 py-1 rounded-lg border border-slate-200 dark:border-slate-700 shadow-sm">
-                        Crescimento: <b className={globalStats.growth >= 0 ? 'text-green-500' : 'text-red-500'}>{globalStats.growth.toFixed(2)}%</b>
+                        {t('Crescimento:')} <b className={globalStats.growth >= 0 ? 'text-green-500' : 'text-red-500'}>{globalStats.growth.toFixed(2)}%</b>
                     </span>
                     <span className="bg-white dark:bg-dark-800 px-3 py-1 rounded-lg border border-slate-200 dark:border-slate-700 shadow-sm">
-                        Ref: {`01/${String(new Date().getMonth() + 1).padStart(2, '0')}/${new Date().getFullYear()}`}
+                        {t('Ref:')} {`01/${String(new Date().getMonth() + 1).padStart(2, '0')}/${new Date().getFullYear()}`}
                     </span>
                 </div>
             </div>
@@ -319,7 +320,7 @@ export const Ranking: React.FC = () => {
             {loading ? (
                 <div className="text-center py-20">
                     <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-slate-200 border-t-blue-600 mb-4"></div>
-                    <p className="text-slate-500 font-bold animate-pulse">Carregando dados do Ranking...</p>
+                    <p className="text-slate-500 font-bold animate-pulse">{t('Carregando dados do Ranking...')}</p>
                 </div>
             ) : (
                 <div className="bg-white dark:bg-dark-800 rounded-3xl shadow-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
@@ -327,15 +328,15 @@ export const Ranking: React.FC = () => {
                         <table className="w-full text-left border-collapse">
                             <thead>
                                 <tr className="bg-slate-50/50 dark:bg-slate-900/20 text-[10px] font-black uppercase text-slate-500 dark:text-slate-400 tracking-wider border-b border-slate-100 dark:border-slate-700">
-                                    <th className="px-2 md:px-4 py-3 text-center">Rank</th>
-                                    <th className="px-2 md:px-4 py-3 text-center">Posição</th>
-                                    <th className="px-2 md:px-4 py-3">Nick</th>
-                                    <th className="px-2 md:px-4 py-3 text-right">Miners</th>
-                                    <th className="px-2 md:px-4 py-3 text-center">Bônus</th>
-                                    <th className="px-2 md:px-4 py-3 text-right">Racks</th>
-                                    <th className="px-2 md:px-4 py-3 text-right">Total Power</th>
-                                    <th className="px-2 md:px-4 py-3 text-center w-32 md:w-48">Progresso</th>
-                                    <th className="px-2 md:px-4 py-3 text-center">Hist</th>
+                                    <th className="px-2 md:px-4 py-3 text-center">{t('Rank')}</th>
+                                    <th className="px-2 md:px-4 py-3 text-center">{t('Posição')}</th>
+                                    <th className="px-2 md:px-4 py-3">{t('Nick')}</th>
+                                    <th className="px-2 md:px-4 py-3 text-right">{t('Miners')}</th>
+                                    <th className="px-2 md:px-4 py-3 text-center">{t('Bônus')}</th>
+                                    <th className="px-2 md:px-4 py-3 text-right">{t('Racks')}</th>
+                                    <th className="px-2 md:px-4 py-3 text-right">{t('Total Power')}</th>
+                                    <th className="px-2 md:px-4 py-3 text-center w-32 md:w-48">{t('Progresso')}</th>
+                                    <th className="px-2 md:px-4 py-3 text-center">{t('Hist')}</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-50 dark:divide-slate-800/50">
@@ -418,7 +419,7 @@ export const Ranking: React.FC = () => {
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in" onClick={() => setShowHistoryPopup(false)}>
                     <div className="bg-white dark:bg-dark-800 rounded-3xl p-6 w-full max-w-4xl shadow-2xl border border-slate-200 dark:border-slate-700" onClick={e => e.stopPropagation()}>
                         <div className="flex justify-between items-center mb-6">
-                            <h3 className="font-display font-black text-2xl text-slate-800 dark:text-white uppercase">Histórico de Poder</h3>
+                            <h3 className="font-display font-black text-2xl text-slate-800 dark:text-white uppercase">{t('Histórico de Poder')}</h3>
                             <button onClick={() => setShowHistoryPopup(false)} className="p-2 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-full transition-colors">
                                 <X size={24} className="text-slate-500" />
                             </button>
@@ -437,7 +438,7 @@ export const Ranking: React.FC = () => {
                                     },
                                 }} data={selectedUserHistory} />
                             ) : (
-                                <div className="flex items-center justify-center h-full text-slate-400 animate-pulse">Carregando gráfico...</div>
+                                <div className="flex items-center justify-center h-full text-slate-400 animate-pulse">{t('Carregando gráfico...')}</div>
                             )}
                         </div>
                     </div>
@@ -449,35 +450,35 @@ export const Ranking: React.FC = () => {
                 <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in" onClick={() => setShowInclusionModal(false)}>
                     <div className="bg-white dark:bg-dark-800 rounded-3xl p-6 w-full max-w-md shadow-2xl border border-slate-200 dark:border-slate-700" onClick={e => e.stopPropagation()}>
                         <div className="flex justify-between items-center mb-6">
-                            <h3 className="font-display font-black text-xl text-slate-800 dark:text-white uppercase">Solicitar Inclusão</h3>
+                            <h3 className="font-display font-black text-xl text-slate-800 dark:text-white uppercase">{t('Solicitar Inclusão')}</h3>
                             <button onClick={() => setShowInclusionModal(false)} className="p-2 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-full transition-colors">
                                 <X size={24} className="text-slate-500" />
                             </button>
                         </div>
-                        <p className="text-[12px] text-slate-400 mt-1">A inclusão será concluída no início do próximo mês!</p>
+                        <p className="text-[12px] text-slate-400 mt-1">{t('A inclusão será concluída no início do próximo mês!')}</p>
                         <form onSubmit={handleInclusionSubmit} className="space-y-4">
                             <div>
-                                <label className="block text-xs font-bold uppercase text-slate-500 mb-1">Nome no Jogo (Nick)</label>
+                                <label className="block text-xs font-bold uppercase text-slate-500 mb-1">{t('Nome no Jogo (Nick)')}</label>
                                 <input
                                     type="text"
                                     required
                                     className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-3 text-slate-800 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none"
-                                    placeholder="Ex: RKFox"
+                                    placeholder={t('Ex: RKFox')}
                                     value={inclusionForm.name}
                                     onChange={e => setInclusionForm({ ...inclusionForm, name: e.target.value })}
                                 />
                             </div>
                             <div>
-                                <label className="block text-xs font-bold uppercase text-slate-500 mb-1">Link do Avatar</label>
+                                <label className="block text-xs font-bold uppercase text-slate-500 mb-1">{t('Link do Avatar')}</label>
                                 <input
                                     type="url"
                                     required
                                     className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-3 text-slate-800 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none text-xs"
-                                    placeholder="https://avatars.rollercoin.com/..."
+                                    placeholder={t('https://avatars.rollercoin.com/...')}
                                     value={inclusionForm.avatarUrl}
                                     onChange={e => setInclusionForm({ ...inclusionForm, avatarUrl: e.target.value })}
                                 />
-                                <p className="text-[10px] text-slate-400 mt-1">Copie o link da imagem do seu avatar no perfil do RollerCoin.</p>
+                                <p className="text-[10px] text-slate-400 mt-1">{t('Copie o link da imagem do seu avatar no perfil do RollerCoin.')}</p>
                             </div>
 
                             <button
@@ -485,7 +486,7 @@ export const Ranking: React.FC = () => {
                                 disabled={submitting}
                                 className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-slate-400 text-white font-bold py-3 rounded-xl transition-all shadow-lg shadow-blue-500/20 active:scale-95 uppercase tracking-widest text-xs flex items-center justify-center gap-2"
                             >
-                                {submitting ? <div className="w-4 h-4 border-2 border-white/50 border-t-white rounded-full animate-spin" /> : 'Enviar Solicitação'}
+                                {submitting ? <div className="w-4 h-4 border-2 border-white/50 border-t-white rounded-full animate-spin" /> : t('Enviar Solicitação')}
                             </button>
                         </form>
                     </div>
@@ -497,7 +498,7 @@ export const Ranking: React.FC = () => {
                     onClick={() => setShowInclusionModal(true)}
                     className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-8 rounded-2xl shadow-lg shadow-blue-500/20 transition-all active:scale-95 uppercase tracking-widest text-sm"
                 >
-                    Solicitar inclusão no Ranking
+                    {t('Solicitar inclusão no Ranking')}
                 </button>
             </div>
         </div>

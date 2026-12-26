@@ -1,17 +1,21 @@
 import React from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { ContentBlocks, GuideSection, Block } from '../components/ContentBlocks';
 // @ts-ignore - arquivo JS compartilhado com o script de pré-renderização
-import { home, tools, pages, guidesIndex, guides, newsIndex, notFound } from '../content/site.js';
+import { contentFor, localizeNews } from '../content/content.js';
 import news from '../content/novidades.json';
+import { Link, t, getLang, locale } from '../components/i18n';
 
 type Page = { path: string; heading: string; blocks: Block[] };
 type Guide = Page & { slug: string; summary: string; date: string };
-type NewsPost = { slug: string; date: string; title: string; description: string; sourceUrl: string; blocks: Block[] };
+type NewsPost = { slug: string; date: string; title: string; description: string; sourceUrl: string; blocks: Block[]; aiTranslated: boolean };
+
+// Conteúdo de texto no idioma da página aberta (content/site.js, site.en.js ou site.es.js).
+const c = () => contentFor(getLang());
 
 const formatDate = (iso: string) => {
-    const [y, m, d] = iso.slice(0, 10).split('-');
-    return `${d}/${m}/${y}`;
+    const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
+    return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(locale(), { timeZone: 'UTC', day: '2-digit', month: '2-digit', year: 'numeric' });
 };
 
 const Article: React.FC<{ heading: string; children: React.ReactNode }> = ({ heading, children }) => (
@@ -23,7 +27,7 @@ const Article: React.FC<{ heading: string; children: React.ReactNode }> = ({ hea
 
 // Ferramenta + texto explicativo abaixo dela.
 export const ToolPage: React.FC<{ path: string; children: React.ReactNode }> = ({ path, children }) => {
-    const tool = (tools as (Page & { guideHeading: string })[]).find((t) => t.path === path);
+    const tool = (c().tools as (Page & { guideHeading: string })[]).find((t) => t.path === path);
     return (
         <>
             {children}
@@ -33,15 +37,18 @@ export const ToolPage: React.FC<{ path: string; children: React.ReactNode }> = (
 };
 
 // Página inicial: ferramentas + texto de apresentação.
-export const HomeIntro: React.FC = () => (
-    <section className="max-w-4xl mx-auto mt-12 p-6 md:p-8 rounded-2xl bg-white dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 shadow-sm">
-        <h1 className="text-2xl md:text-3xl font-black text-slate-900 dark:text-white mb-4">{home.heading}</h1>
-        <ContentBlocks blocks={home.blocks} />
-    </section>
-);
+export const HomeIntro: React.FC = () => {
+    const home = c().home;
+    return (
+        <section className="max-w-4xl mx-auto mt-12 p-6 md:p-8 rounded-2xl bg-white dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 shadow-sm">
+            <h1 className="text-2xl md:text-3xl font-black text-slate-900 dark:text-white mb-4">{home.heading}</h1>
+            <ContentBlocks blocks={home.blocks} />
+        </section>
+    );
+};
 
 export const StaticPage: React.FC<{ path: string }> = ({ path }) => {
-    const page = (pages as Page[]).find((p) => p.path === path) || notFound;
+    const page = (c().pages as Page[]).find((p) => p.path === path) || c().notFound;
     return (
         <Article heading={page.heading}>
             <ContentBlocks blocks={page.blocks} />
@@ -49,7 +56,9 @@ export const StaticPage: React.FC<{ path: string }> = ({ path }) => {
     );
 };
 
-export const GuidesIndex: React.FC = () => (
+export const GuidesIndex: React.FC = () => {
+    const { guidesIndex, guides, tools } = c();
+    return (
     <Article heading={guidesIndex.heading}>
         <ContentBlocks blocks={guidesIndex.blocks} />
         <div className="grid gap-4 mt-8">
@@ -60,7 +69,7 @@ export const GuidesIndex: React.FC = () => (
                 </Link>
             ))}
         </div>
-        <h2 className="text-xl font-bold text-slate-900 dark:text-white mt-10 mb-3">Guias de cada ferramenta</h2>
+        <h2 className="text-xl font-bold text-slate-900 dark:text-white mt-10 mb-3">{t('Guias de cada ferramenta')}</h2>
         <ul className="list-disc pl-6 space-y-1">
             {(tools as (Page & { name: string })[]).map((t) => (
                 <li key={t.path}>
@@ -69,28 +78,40 @@ export const GuidesIndex: React.FC = () => (
             ))}
         </ul>
     </Article>
-);
+    );
+};
 
 export const GuidePage: React.FC = () => {
     const { slug } = useParams();
-    const guide = (guides as Guide[]).find((g) => g.slug === slug);
+    const guide = (c().guides as Guide[]).find((g) => g.slug === slug);
     if (!guide) return <NotFound />;
     return (
         <Article heading={guide.heading}>
             <ContentBlocks blocks={guide.blocks} />
             <p className="mt-10">
-                <Link to="/guias" className="text-blue-600 dark:text-blue-400 font-semibold hover:underline">Ver todos os guias</Link>
+                <Link to="/guias" className="text-blue-600 dark:text-blue-400 font-semibold hover:underline">{t('Ver todos os guias')}</Link>
             </p>
         </Article>
     );
 };
 
-const posts = (news as NewsPost[]).slice().sort((a, b) => b.date.localeCompare(a.date));
+// Notícias no idioma da página aberta. Em inglês e espanhol só aparecem as que já têm tradução.
+const postsIn = (): NewsPost[] => localizeNews(news, getLang());
 
-export const NewsIndex: React.FC = () => (
+// Aviso que abre as notícias em inglês e espanhol (o texto original é o português).
+const AiTranslationNote: React.FC = () => (
+    <aside className="mb-6 p-4 rounded-xl border-l-4 border-blue-500 bg-blue-50 dark:bg-blue-950/30 text-sm text-slate-700 dark:text-slate-200">
+        {t('Este texto é uma tradução gerada por IA a partir do texto original em português.')}
+    </aside>
+);
+
+export const NewsIndex: React.FC = () => {
+    const { newsIndex } = c();
+    const posts = postsIn();
+    return (
     <Article heading={newsIndex.heading}>
         <ContentBlocks blocks={newsIndex.blocks} />
-        {posts.length === 0 && <p className="mt-6 text-slate-500">Ainda não há novidades publicadas.</p>}
+        {posts.length === 0 && <p className="mt-6 text-slate-500">{t('Ainda não há novidades publicadas.')}</p>}
         <div className="grid gap-4 mt-8">
             {posts.map((n) => (
                 <Link key={n.slug} to={`/novidades/${n.slug}`} className="block p-5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-blue-500 transition-colors">
@@ -101,29 +122,34 @@ export const NewsIndex: React.FC = () => (
             ))}
         </div>
     </Article>
-);
+    );
+};
 
 export const NewsPostPage: React.FC = () => {
     const { slug } = useParams();
-    const post = posts.find((n) => n.slug === slug);
+    const post = postsIn().find((n) => n.slug === slug);
     if (!post) return <NotFound />;
     return (
         <Article heading={post.title}>
-            <p className="text-sm text-slate-500 mb-6">Publicado em {formatDate(post.date)}</p>
+            <p className="text-sm text-slate-500 mb-6">{t('Publicado em {data}', { data: formatDate(post.date) })}</p>
+            {post.aiTranslated && <AiTranslationNote />}
             <ContentBlocks blocks={post.blocks} />
             <p className="mt-8 text-sm text-slate-500">
-                Texto do RK FOX baseado na publicação original do{' '}
-                <a href={post.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline">blog do RollerCoin</a>.
+                {t('Texto do RK FOX baseado na publicação original do')}{' '}
+                <a href={post.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline">{t('blog do RollerCoin')}</a>.
             </p>
             <p className="mt-6">
-                <Link to="/novidades" className="text-blue-600 dark:text-blue-400 font-semibold hover:underline">Ver todas as novidades</Link>
+                <Link to="/novidades" className="text-blue-600 dark:text-blue-400 font-semibold hover:underline">{t('Ver todas as novidades')}</Link>
             </p>
         </Article>
     );
 };
 
-export const NotFound: React.FC = () => (
-    <Article heading={notFound.heading}>
-        <ContentBlocks blocks={notFound.blocks} />
-    </Article>
-);
+export const NotFound: React.FC = () => {
+    const { notFound } = c();
+    return (
+        <Article heading={notFound.heading}>
+            <ContentBlocks blocks={notFound.blocks} />
+        </Article>
+    );
+};

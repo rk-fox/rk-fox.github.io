@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
+import './index.css';
 
 // Endereços antigos usavam # (ex.: /#/farm). Converte para o endereço novo (/farm).
 if (window.location.hash.startsWith('#/')) {

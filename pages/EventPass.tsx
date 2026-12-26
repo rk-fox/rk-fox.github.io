@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { t, locale } from '../components/i18n';
 import { Gift, Search, Info, Award, Zap, Coins, Box, ChevronRight, TrendingUp, Trophy } from 'lucide-react';
 
 interface EventReward {
@@ -28,7 +29,7 @@ export const EventPass: React.FC = () => {
         totalRST: 0
     });
 
-    const levelNames = ["Comum", "Incomum", "Rara", "Épica", "Lendária", "Unreal"];
+    const levelNames = [t("Comum"), t("Incomum"), t("Rara"), t("Épica"), t("Lendária"), "Unreal"];
 
     const formatPower = (value: number) => {
         if (value >= 1e6) return `${(value / 1e6).toFixed(2)} PH/s`;
@@ -73,7 +74,7 @@ export const EventPass: React.FC = () => {
             });
         } catch (e) {
             console.error(e);
-            if (b64) alert("Erro ao decodificar código do evento.");
+            if (b64) alert(t("Erro ao decodificar código do evento."));
         }
     };
 
@@ -101,27 +102,27 @@ export const EventPass: React.FC = () => {
                 <div className="inline-flex p-3 bg-indigo-100 dark:bg-indigo-900/30 text-indigo-600 rounded-2xl mb-4">
                     <Gift size={32} />
                 </div>
-                <h2 className="font-display text-4xl font-black text-slate-800 dark:text-white uppercase tracking-tighter">Event Pass Rewards</h2>
-                <p className="text-slate-500 dark:text-slate-400 max-w-md mx-auto">Analise as recompensas e o progresso dos eventos do RollerCoin</p>
+                <h2 className="font-display text-4xl font-black text-slate-800 dark:text-white uppercase tracking-tighter">{t('Event Pass Rewards')}</h2>
+                <p className="text-slate-500 dark:text-slate-400 max-w-md mx-auto">{t('Analise as recompensas e o progresso dos eventos do RollerCoin')}</p>
             </div>
 
             {/* Base64 Input */}
             <div className="bg-white dark:bg-dark-800 p-6 rounded-3xl shadow-xl border border-slate-200 dark:border-slate-700">
                 <label className="block text-xs font-black uppercase text-slate-500 mb-4 px-1 flex items-center gap-2">
-                    <Award size={14} /> Código do Evento (Base64)
+                    <Award size={14} /> {t('Código do Evento (Base64)')}
                 </label>
                 <div className="flex flex-col md:flex-row gap-4">
                     <textarea
                         value={base64}
                         onChange={(e) => setBase64(e.target.value)}
                         className="flex-grow p-4 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[10px] font-mono text-slate-600 dark:text-slate-400 focus:ring-2 focus:ring-indigo-500 outline-none h-24 lg:h-32 resize-none"
-                        placeholder="Cole aqui o código Base64 do evento..."
+                        placeholder={t('Cole aqui o código Base64 do evento...')}
                     />
                     <button
                         onClick={() => decodeEvent(base64)}
                         className="px-10 py-4 bg-indigo-600 hover:bg-indigo-700 text-white font-black uppercase tracking-widest rounded-2xl transition-all shadow-lg shadow-indigo-500/20 whitespace-nowrap self-stretch md:self-end h-fit"
                     >
-                        Analisar Evento
+                        {t('Analisar Evento')}
                     </button>
                 </div>
             </div>
@@ -135,24 +136,24 @@ export const EventPass: React.FC = () => {
                         </div>
                         <div className="relative z-10">
                             <h3 className="text-3xl lg:text-5xl font-black uppercase mb-4 tracking-tighter">
-                                {eventData.event?.title?.en || "Evento Desconhecido"}
+                                {eventData.event?.title?.en || t("Evento Desconhecido")}
                             </h3>
                             <div className="flex flex-wrap gap-6 mt-8">
                                 <div className="bg-white/10 backdrop-blur-md px-6 py-4 rounded-2xl">
-                                    <p className="text-[10px] font-black uppercase opacity-60 mb-1">Poder Total</p>
+                                    <p className="text-[10px] font-black uppercase opacity-60 mb-1">{t('Poder Total')}</p>
                                     <p className="text-2xl font-black">{formatPower(stats.totalPower)}</p>
                                 </div>
                                 <div className="bg-white/10 backdrop-blur-md px-6 py-4 rounded-2xl">
-                                    <p className="text-[10px] font-black uppercase opacity-60 mb-1">Bônus Total</p>
+                                    <p className="text-[10px] font-black uppercase opacity-60 mb-1">{t('Bônus Total')}</p>
                                     <p className="text-2xl font-black">{stats.totalBonus.toFixed(2)}%</p>
                                 </div>
                                 <div className="bg-white/10 backdrop-blur-md px-6 py-4 rounded-2xl">
-                                    <p className="text-[10px] font-black uppercase opacity-60 mb-1">Rewards (RLT)</p>
+                                    <p className="text-[10px] font-black uppercase opacity-60 mb-1">{t('Rewards (RLT)')}</p>
                                     <p className="text-2xl font-black text-yellow-400">{stats.totalRLT.toFixed(2)}</p>
                                 </div>
                                 <div className="bg-white/10 backdrop-blur-md px-6 py-4 rounded-2xl">
-                                    <p className="text-[10px] font-black uppercase opacity-60 mb-1">Total XP</p>
-                                    <p className="text-2xl font-black">{stats.totalXP.toLocaleString('pt-BR')}</p>
+                                    <p className="text-[10px] font-black uppercase opacity-60 mb-1">{t('Total XP')}</p>
+                                    <p className="text-2xl font-black">{stats.totalXP.toLocaleString(locale())}</p>
                                 </div>
                             </div>
                         </div>
@@ -164,11 +165,11 @@ export const EventPass: React.FC = () => {
                             <table className="w-full text-left">
                                 <thead>
                                     <tr className="bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700">
-                                        <th className="px-6 py-4 text-[10px] font-black uppercase text-slate-500">Nível</th>
-                                        <th className="px-6 py-4 text-[10px] font-black uppercase text-slate-500">Recompensa</th>
-                                        <th className="px-6 py-4 text-[10px] font-black uppercase text-slate-500">Poder</th>
-                                        <th className="px-6 py-4 text-[10px] font-black uppercase text-slate-500">Bônus</th>
-                                        <th className="px-6 py-4 text-[10px] font-black uppercase text-slate-500">Impacto</th>
+                                        <th className="px-6 py-4 text-[10px] font-black uppercase text-slate-500">{t('Nível')}</th>
+                                        <th className="px-6 py-4 text-[10px] font-black uppercase text-slate-500">{t('Recompensa')}</th>
+                                        <th className="px-6 py-4 text-[10px] font-black uppercase text-slate-500">{t('Poder')}</th>
+                                        <th className="px-6 py-4 text-[10px] font-black uppercase text-slate-500">{t('Bônus')}</th>
+                                        <th className="px-6 py-4 text-[10px] font-black uppercase text-slate-500">{t('Impacto')}</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">

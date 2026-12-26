@@ -1,0 +1,672 @@
+{
+ "_sobre": "English text of the hamster showcase. Numbers, names and images always come from hamsters.json; only the texts below are replaced. Keep the same keys when hamsters.json changes.",
+ "imagens": {
+  "credito": "Images: RollerCoin"
+ },
+ "geracoes": {
+  "1": "1st generation: each hamster has a fixed skill (the \"extra\") that always applies.",
+  "2": "2nd generation: besides the passive skills, it gets an Ultimate, which you charge with expedition time and activate whenever you want.",
+  "3": "3rd generation: it has the Skill Builder, with 3 slots and two options in each one, which you choose while the hamster is idle, plus the Ultimate."
+ },
+ "sets": {
+  "sorte": {
+   "nome": "Lucky Set",
+   "niveis": [
+    "Expedition time -10% and 2 RLT one time only.",
+    "Expedition time -25% in total and another 25 RLT one time only."
+   ]
+  },
+  "walker": {
+   "nome": "Walker Set",
+   "niveis": [
+    "Extra XP +10% and 1 RLT one time only.",
+    "Extra XP +25% in total and another 20 RLT one time only."
+   ]
+  },
+  "hamsterita": {
+   "nome": "Hamsterita Set",
+   "niveis": [
+    "Influencer bonus (XP sharing) +10% and 25 RLT one time only.",
+    "Influencer bonus +25% in total and another 50 RLT one time only."
+   ],
+   "aviso": "The official blog describes this bonus in two ways: as \"Influencer Set\" on the sets page and as XP on the Kitsumi page."
+  },
+  "ascensao": {
+   "nome": "Ascension Set",
+   "niveis": [
+    "Survive chance +5% and 5 RLT one time only.",
+    "Survive chance +15% in total and another 20 RLT one time only."
+   ]
+  },
+  "piratas": {
+   "nome": "Pirates Set",
+   "niveis": [
+    "Rest relay: 5 minutes less rest per hour of expedition, and 5 RLT one time only.",
+    "Rest relay: 15 minutes per hour in total, and another 25 RLT one time only."
+   ]
+  },
+  "turno-da-noite": {
+   "nome": "Night Shift Set",
+   "niveis": [
+    "Extra loot +10% and 5 RLT one time only.",
+    "Extra loot +25% in total and another 25 RLT one time only."
+   ]
+  },
+  "comunidade": {
+   "nome": "Community Set",
+   "niveis": [
+    "Relax time -10% and 25 RLT one time only.",
+    "Relax time -25% in total and another 50 RLT one time only."
+   ],
+   "aviso": "In the Cuscuz announcement the third member appears as \"BB Hamster\". Everything indicates that it is BB Smoke."
+  }
+ },
+ "glossario": {
+  "vida": {
+   "nome": "Health",
+   "texto": "Helps the hamster withstand long and hard expeditions. Together with Strength and Luck, it goes into the sum that defines the basic survive chance."
+  },
+  "forca": {
+   "nome": "Strength",
+   "texto": "Helps in the hardest parts of the expedition and goes into the sum of the stats."
+  },
+  "sorte": {
+   "nome": "Luck",
+   "texto": "Influences the success and the quality of the rewards, pulling the chests toward better rarities."
+  },
+  "sobrevivencia": {
+   "nome": "Survive Chance",
+   "texto": "Percentage points added directly to the chance of coming back alive. The final chance is the basic chance (from the sum of the stats), plus or minus the map difficulty adjustment (from +5% at difficulty 1 to -5% at 10), plus these skills and the set bonuses."
+  },
+  "descanso": {
+   "nome": "Relax Time",
+   "texto": "After an expedition the hamster rests 24 hours if it succeeded. If it failed, it rests the same 24 hours when you pay the buyback and 48 hours when you do not. This skill cuts (or increases) that rest by a percentage."
+  },
+  "tempo": {
+   "nome": "Expedition Time",
+   "texto": "Shortens the duration of the expeditions by a percentage. A 30-hour map with -50% ends in 15."
+  },
+  "xp": {
+   "nome": "Extra XP",
+   "texto": "More experience per expedition. Each level gives 1 stat point to distribute. Expeditions take the hamster up to level 50; the Gym takes it up to 100."
+  },
+  "loot": {
+   "nome": "Extra Loot",
+   "texto": "Increases the rewards in RLT, RST, parts and temporary power. It does not multiply miners."
+  },
+  "overtime": {
+   "nome": "Overtime Duty",
+   "texto": "Chance of the hamster skipping the rest after the expedition. Since it depends on luck, in the manager you tick \"Skipped the rest\" when it happens."
+  },
+  "recompra": {
+   "nome": "Buyback Discount",
+   "texto": "When the expedition fails, you pay a buyback to receive the rewards. A negative value makes the buyback cheaper; a positive one, more expensive."
+  },
+  "influencer": {
+   "nome": "Influencer",
+   "texto": "The hamster passes part of the XP it earns to the other hamsters of the account."
+  },
+  "remoteBonus": {
+   "nome": "Remote Bonus",
+   "texto": "While the hamster is alive on an expedition, your mining room gets a percentage bonus."
+  },
+  "remotePower": {
+   "nome": "Remote Power",
+   "texto": "While the hamster is alive on an expedition, your room gets extra raw power, calculated on the power of the miners."
+  },
+  "bauRLT": {
+   "nome": "RLT Chest",
+   "texto": "Extra chest with RLT on successful expeditions."
+  },
+  "bauXPTemporada": {
+   "nome": "Season XP Chest",
+   "texto": "Extra chest with season pass XP on successful expeditions."
+  },
+  "bauPecas": {
+   "nome": "Common Parts Chest",
+   "texto": "Extra chest with Common Parts, used to upgrade miners."
+  },
+  "bauEnergetico": {
+   "nome": "Energy Drink Chest (Skip Rest)",
+   "texto": "Chest with items that cut 1 hour of rest each. The game rounds up and uses the items automatically."
+  },
+  "speedUpWalk": {
+   "nome": "Speed Up Walk",
+   "texto": "Generates Speed Up items according to the hours of expedition. Each Speed Up cuts 1 hour from an expedition."
+  },
+  "especialista": {
+   "nome": "Local Expert",
+   "texto": "Limits the difficulty that counts for the hamster, protecting the survive chance on the hardest maps."
+  },
+  "semDescanso": {
+   "nome": "No rest",
+   "texto": "The hamster can go on another expedition as soon as it comes back."
+  },
+  "keepItGoing": {
+   "nome": "Keep It Going",
+   "texto": "Resets the rest to zero after a win. After a failure, it is 72 hours with the buyback paid and 144 without paying."
+  },
+  "ultimate": {
+   "nome": "Ultimate",
+   "texto": "Special power of the 2nd and 3rd generations. It charges about 1 point per hour of the original expedition duration (Speed Ups do not speed it up), does not go past the maximum and resets after it is used. You activate it before sending the hamster. New hamsters arrive with a full charge."
+  },
+  "sobrecarregada": {
+   "nome": "Overcharged Ultimate",
+   "texto": "Ultimate with 3 charge levels. Only the complete level counts: 29 points on an 18/24/30 scale still count as level 2."
+  },
+  "construtor": {
+   "nome": "Skill Builder",
+   "texto": "In the 3rd generation, each of the 3 slots has two options. You choose the combination while the hamster is idle and can change it later."
+  },
+  "set": {
+   "nome": "Hamster sets",
+   "texto": "Groups of 3 hamsters. With 2 of them you unlock level 1 of the bonus; with all 3, level 2. Each level also gives a one-time reward in RLT. The bonus applies to the set members, adds up with the skills of each one and has a limit of 80% per hamster."
+  }
+ },
+ "hamsters": {
+  "the-hamster": {
+   "resumo": "The simplest hamster in the game, with no extra skill. It is for learning how expeditions work and for earning XP on short maps.",
+   "origem": "First hamsters, released together with Expeditions (2024)."
+  },
+  "cowham": {
+   "resumo": "Entry-level hamster with balanced stats and a small XP bonus. Part of the Lucky Set.",
+   "origem": "First generation (2024).",
+   "habilidades": [
+    "Earns 10% more XP on each expedition, so it levels up a little faster."
+   ]
+  },
+  "guile": {
+   "resumo": "Low stats, but the extra survive chance helps on short maps. Part of the Lucky Set.",
+   "origem": "First generation (2024).",
+   "habilidades": [
+    "Adds 10 percentage points to the chance of coming back alive from the expedition."
+   ]
+  },
+  "big-daddy": {
+   "resumo": "Lots of strength and half the rest. It gets back to work fast, which means more expeditions per week.",
+   "origem": "First generation.",
+   "habilidades": [
+    "Rests half the normal time: 12 hours after a successful expedition, instead of 24."
+   ]
+  },
+  "the-dracula": {
+   "resumo": "Lots of luck and little health. It levels up fast, but dies easily on long and hard maps.",
+   "origem": "Halloween 2024.",
+   "habilidades": [
+    "Earns 30% more XP per expedition."
+   ]
+  },
+  "naughty-claus": {
+   "resumo": "Lots of health and a good survival bonus. Good for long maps.",
+   "origem": "Christmas event.",
+   "habilidades": [
+    "Adds 20 percentage points to the survive chance, which makes it one of the safest of the first generation."
+   ]
+  },
+  "uncle": {
+   "resumo": "Strong and tough, with half again as much loot. One of the best of the first generation for profit.",
+   "origem": "Uncle Madness event (sold from March 28 to 31).",
+   "habilidades": [
+    "Brings 50% more rewards in RLT, RST, parts and temporary power. It does not apply to miners."
+   ]
+  },
+  "birthday-bob": {
+   "resumo": "A friendly, weak hamster with a small discount on rest. Part of the Walker Set.",
+   "origem": "First generation.",
+   "habilidades": [
+    "Rests 4% less: about 23 hours instead of 24."
+   ]
+  },
+  "valkirita": {
+   "resumo": "High health and strength and expeditions in half the time. Part of the Hamsterita Set.",
+   "origem": "First generation.",
+   "habilidades": [
+    "Her expeditions take half the time. A 24-hour map ends in 12."
+   ]
+  },
+  "banjo-walker": {
+   "resumo": "Good luck and an XP bonus. Part of the Walker Set.",
+   "origem": "First generation.",
+   "habilidades": [
+    "Earns 30% more XP per expedition."
+   ]
+  },
+  "dusty-mcuncle": {
+   "resumo": "Uncle's cousin, with a little less loot and the chance to get back to work without resting.",
+   "origem": "First generation.",
+   "habilidades": [
+    "Brings 40% more rewards (except miners).",
+    "Has a 25% chance of not needing to rest after the expedition."
+   ],
+   "aviso": "The table on the official page is confusing: the two skills appear on the same line."
+  },
+  "mamita": {
+   "resumo": "The \"mother\" of the account: helps all the other hamsters level up. Part of the Hamsterita Set.",
+   "origem": "September 2025 sale.",
+   "habilidades": [
+    "Keeps 150% of the XP she earns and passes 20% of that XP to all the other hamsters of the account, whether the expedition succeeds or not.",
+    "Rests 25% less: 18 hours instead of 24.",
+    "Extra XP of 50%, according to the official bestiary."
+   ],
+   "aviso": "The 50% extra XP only appears in the bestiary; the sale announcement only mentions the influence."
+  },
+  "mr-jack": {
+   "resumo": "Free hamster from the RollerCoin 8th anniversary election. The community voted on its skill, and Expedition Time won.",
+   "origem": "8th anniversary election (May 2026), free for those who voted.",
+   "habilidades": [
+    "Expeditions 5% shorter. A 30-hour map ends in 28h30."
+   ]
+  },
+  "plague-dancer": {
+   "resumo": "The first hamster of the 2nd generation and the first with an Ultimate.",
+   "origem": "Halloween 2025 (Pumpkin Origin).",
+   "habilidades": [
+    "Adds 15 percentage points to the survive chance (it was +20% before the April 2026 adjustment).",
+    "Rests 40% less: about 14h24 instead of 24 hours."
+   ],
+   "aviso": "The charge cost of the Ultimate was not published.",
+   "ultimate": {
+    "nome": "Loot Alchemy (Chest Multiplier)",
+    "texto": "Activate it before the expedition. At the end, you choose up to 5 chests and each one yields triple. It works even if the expedition fails."
+   }
+  },
+  "anomaly": {
+   "resumo": "Won the community's H4MTR1X election. The Ultimate turns an average hamster into a very strong one for one expedition.",
+   "origem": "Black Friday 2025.",
+   "habilidades": [
+    "Brings 20% more rewards.",
+    "Expeditions 20% shorter."
+   ],
+   "ultimate": {
+    "nome": "Boost Mode",
+    "texto": "Sets the three stats to 100 during one expedition. Since it charges fast, you can use it almost every other expedition."
+   }
+  },
+  "lord-hexron": {
+   "resumo": "The \"first evil hamster\": fast on the way and fast at resting, great for doing many expeditions.",
+   "origem": "Christmas 2025 (The Keeper's Return).",
+   "habilidades": [
+    "Expeditions in half the time.",
+    "Rests half the time."
+   ],
+   "ultimate": {
+    "nome": "Crypto Chest",
+    "texto": "Activate it before the expedition. If it succeeds, an extra chest with cryptocurrencies comes."
+   }
+  },
+  "sir-catch-a-lot": {
+   "resumo": "Very high luck and a chance to chain expeditions. Part of the Walker Set.",
+   "origem": "It Opens at the Close event (January 2026).",
+   "habilidades": [
+    "Has a 25% chance of skipping the rest.",
+    "Earns 30% more XP."
+   ],
+   "ultimate": {
+    "nome": "Chests Multiplier",
+    "texto": "Activate it before the expedition. At the end, choose up to 5 chests and each one yields triple."
+   }
+  },
+  "lucky-red": {
+   "resumo": "Its Ultimate is a guaranteed win, useful to break a streak of failures. Part of the Lucky Set.",
+   "origem": "Lunar New Year 2026 (Lunar Gallop).",
+   "habilidades": [
+    "Brings 25% more rewards.",
+    "Keeps more XP and passes a small part to the other hamsters (the announcement does not explain the numbers)."
+   ],
+   "aviso": "The announcement shows the two passives in a table without clear names; check in the game.",
+   "ultimate": {
+    "nome": "Sure Win",
+    "texto": "Guarantees that the next expedition succeeds. The expedition in which you use it does not generate new charge."
+   }
+  },
+  "partello": {
+   "resumo": "The first \"worker hamster\": cheap and made to collect Common Parts in quantity.",
+   "origem": "March 2026.",
+   "habilidades": [
+    "Earns 30% more XP.",
+    "Brings an extra chest of Common Parts, used to improve miners."
+   ]
+  },
+  "kitsumi": {
+   "resumo": "Never rests and still gives a bonus to the room. Part of the Hamsterita Set.",
+   "origem": "Japanese events of March 2026. Cannot be crafted in the Forge.",
+   "habilidades": [
+    "Does not need to rest after any expedition.",
+    "While she is alive on an expedition, gives your room a bonus equal to the sum of the stats times 2% (440% at the start).",
+    "Pays half the buyback when the expedition fails."
+   ],
+   "ultimate": {
+    "nome": "Smart Study",
+    "texto": "If the expedition succeeds, it earns 1 extra stat point, in addition to the normal level points."
+   }
+  },
+  "hammy-hooks": {
+   "resumo": "Balanced, rests little and still reinforces the room while it works.",
+   "origem": "Fishing event of April 2026.",
+   "habilidades": [
+    "Rests half the time.",
+    "Adds 10 percentage points to the survive chance.",
+    "While it is on the expedition, adds to your room a fixed power equal to 5 times the power of the miners."
+   ],
+   "ultimate": {
+    "nome": "Boost Mode",
+    "texto": "Sets the three stats to 100 during one expedition."
+   }
+  },
+  "goodncle": {
+   "resumo": "The \"good\" side of Uncle. Together with Badncle it is material to craft Uncl'Azoth. Part of the Ascension Set.",
+   "origem": "The Rise of Uncle event (May 2026).",
+   "habilidades": [
+    "Brings 50% more rewards.",
+    "Pays half the buyback when the expedition fails."
+   ],
+   "ultimate": {
+    "nome": "Chests Multiplier",
+    "texto": "Choose up to 5 chests at the end of the expedition and each one yields triple."
+   }
+  },
+  "badncle": {
+   "resumo": "The \"bad\" side of Uncle, with more strength and less luck than Goodncle. Part of the Ascension Set.",
+   "origem": "The Rise of Uncle event (May 2026).",
+   "habilidades": [
+    "Brings 50% more rewards.",
+    "Pays half the buyback when the expedition fails."
+   ],
+   "ultimate": {
+    "nome": "Chests Multiplier",
+    "texto": "Choose up to 5 chests at the end of the expedition and each one yields triple."
+   }
+  },
+  "joga-bonito": {
+   "resumo": "Hamster of the 2026 World Cup, cheap and versatile.",
+   "origem": "Hamster Cup (June 2026).",
+   "habilidades": [
+    "Brings 15% more rewards.",
+    "Expeditions 15% shorter.",
+    "Adds 5 percentage points to the survive chance."
+   ],
+   "aviso": "The announcement mentions \"3h\" without saying whether it is rest or something else, and does not give the Ultimate charge.",
+   "ultimate": {
+    "nome": "Speed Ups Chest",
+    "texto": "The first Ultimate that generates Speed Up items, which you can use on any hamster."
+   }
+  },
+  "eliza-bit": {
+   "resumo": "The Pirate Queen. Great for leveling up the other hamsters. Part of the Pirates Set.",
+   "origem": "The Lost Treasure season pass (July 2026).",
+   "habilidades": [
+    "Earns 50% more XP.",
+    "Expeditions 25% shorter.",
+    "Passes part of the XP to the other hamsters of the account."
+   ],
+   "ultimate": {
+    "nome": "High Risk High Reward",
+    "texto": "Doubles all the rewards of the next expedition, XP included, but it lasts 1.5 times longer. If it succeeds, there is no rest; if it fails, the rewards stay doubled and the rest is doubled too."
+   }
+  },
+  "davy-coins": {
+   "resumo": "Strong, with a guaranteed RLT chest on wins. Part of the Pirates Set.",
+   "origem": "Worthy Of The Crew event (August 2026).",
+   "habilidades": [
+    "Brings an extra RLT chest after each successful expedition.",
+    "Pays half the buyback when it fails.",
+    "Adds 5 percentage points to the survive chance."
+   ],
+   "ultimate": {
+    "nome": "Pirate Luck",
+    "texto": "After a successful expedition, you choose rewards to risk: each one has a 50% chance of tripling or disappearing. Using the Ultimate also skips the rest."
+   }
+  },
+  "gordon-hamzy": {
+   "resumo": "The chef: good stats and an Ultimate that can yield a new hamster, but takes a long time to charge.",
+   "origem": "Chef's Kiss event (August 2026).",
+   "habilidades": [
+    "Adds 10 percentage points to the survive chance.",
+    "Has a 15% chance of skipping the rest.",
+    "Expeditions 15% shorter."
+   ],
+   "ultimate": {
+    "nome": "Hamsters Chest",
+    "texto": "The next successful expedition brings a chest with Magic Wool or a hamster. If the expedition fails, the Ultimate is lost."
+   }
+  },
+  "solaire": {
+   "resumo": "Hamster of the Halloween season pass. Part of the Night Shift Set.",
+   "origem": "RollerHouse of Horrors season (September 2026).",
+   "habilidades": [
+    "Rests 25% less: 18 hours instead of 24 (36 hours after a failure without paying the buyback).",
+    "Adds 5 percentage points to the survive chance.",
+    "Brings an extra season XP chest on successful expeditions."
+   ],
+   "ultimate": {
+    "nome": "Chests Multiplier (overcharged)",
+    "texto": "It has 3 levels: with 18 points it triples 3 rewards, with 24 it triples 5 and with 30 it triples 8."
+   }
+  },
+  "lady-minerra": {
+   "resumo": "Can chain expeditions non-stop as long as it does not fail. Part of the Night Shift Set.",
+   "origem": "Halloween 2026.",
+   "habilidades": [
+    "Does not rest after a successful expedition, but rests 72 hours after a failure (144 hours if you do not pay the buyback).",
+    "Pays half the buyback when it fails.",
+    "Takes 5 percentage points off the survive chance."
+   ],
+   "ultimate": {
+    "nome": "Loot Conversion (overcharged)",
+    "texto": "Converts rewards into RLT: 2 rewards with 24 points, 3 with 30 and 5 with 36."
+   }
+  },
+  "jack-o-mine": {
+   "resumo": "Completes the Night Shift Set and is the source of the items that shorten the rest.",
+   "origem": "Heads Will Roll event (October 2026).",
+   "habilidades": [
+    "Passes part of the XP to the other hamsters.",
+    "Has a 25% chance of skipping the rest.",
+    "Brings a chest with Energy Drink (an item that skips 1 hour of rest). Today it is the only source of this item."
+   ],
+   "ultimate": {
+    "nome": "Extra Loot (overcharged)",
+    "texto": "Extra loot of +25% with 18 points, +50% with 24 and +75% with 30."
+   }
+  },
+  "chillz": {
+   "resumo": "Inspired by a community moderator. Part of the Community Set.",
+   "origem": "Roller Vice season pass (November 2026).",
+   "habilidades": [
+    "Rests 40% less.",
+    "Earns 40% more XP.",
+    "Brings an extra season XP chest on wins."
+   ],
+   "ultimate": {
+    "nome": "Boost Mode",
+    "texto": "Sets the three stats to 100 during one expedition."
+   }
+  },
+  "bb-smoke": {
+   "resumo": "Speed Up factory. Part of the Community Set.",
+   "origem": "BB Smoke Takes Over event (November 2026).",
+   "habilidades": [
+    "Earns 1 Speed Up for every 2 complete hours of expedition (12 on a 24-hour one). If it fails, 1 for every 4 hours it survived.",
+    "Brings 25% more rewards.",
+    "Has a 20% chance of skipping the rest."
+   ],
+   "ultimate": {
+    "nome": "Remote Power (overcharged)",
+    "texto": "While it is alive on the expedition, adds raw power to the room: miners power × 4 with 20 points, × 5 with 30 and × 7 with 42."
+   }
+  },
+  "frosty": {
+   "resumo": "Free hamster of the winter pass, weak but useful for XP and parts.",
+   "origem": "Free pass of the Slope to the Top season (December 2026, level 60).",
+   "habilidades": [
+    "Earns 50% more XP.",
+    "Has a 15% chance of skipping the rest."
+   ],
+   "ultimate": {
+    "nome": "Common Parts Chest",
+    "texto": "Generates a chest of Common Parts."
+   }
+  },
+  "deerham": {
+   "resumo": "Made for hard maps: its survive chance barely drops on 30-hour maps.",
+   "origem": "Paid pass of the Slope to the Top season (December 2026, level 60).",
+   "habilidades": [
+    "For it, any map with difficulty above 5 counts as 5, so it does not suffer the survive chance loss of the hard maps.",
+    "Brings an extra season XP chest on wins.",
+    "Expeditions 25% shorter."
+   ],
+   "ultimate": {
+    "nome": "Chests Multiplier (overcharged)",
+    "texto": "Multiplies rewards in 3 levels (18, 24 and 30 points)."
+   }
+  },
+  "unclazoth": {
+   "resumo": "The first of the 3rd generation and the one that debuted the Skill Builder. Part of the Ascension Set.",
+   "origem": "The Rise of Uncle event (May 2026). Can be crafted with Goodncle, Badncle and Magic Wool.",
+   "aviso": "The builder values grow with the level. The manager makes an estimate; check in the game the value for your level.",
+   "construtor": [
+    [
+     "Extra loot of +20% (goes up to +75% at level 50)",
+     "Buyback discount of -20% (up to -75% at level 50)"
+    ],
+    [
+     "Expedition time -10% (up to -60% at level 50)",
+     "Relax time -7.5% (up to -45% at level 50)"
+    ],
+    [
+     "Remote bonus: sum of the stats × 1% (up to × 2.5%)",
+     "Remote power: miners power × 3 (up to × 6)"
+    ]
+   ],
+   "ultimate": {
+    "nome": "Loot Conversion",
+    "texto": "Converts the rewards you choose into RLT, even after a failure."
+   }
+  },
+  "captain-jack-pot": {
+   "resumo": "The pirate captain, with 95 luck. Part of the Pirates Set.",
+   "origem": "Pirates of the Oopsea event (July 2026).",
+   "construtor": [
+    [
+     "Rest relay: while it is out, your other hamsters rest 5 minutes less per hour of expedition (up to 10 at level 50)",
+     "Charge relay: 5 minutes of Ultimate charge per hour for the hamsters in the inventory (up to 10)"
+    ],
+    [
+     "Survive chance +5% (up to +10%)",
+     "Buyback discount of -20% (up to -50%)"
+    ],
+    [
+     "Remote power: miners power × 3 (up to × 6)",
+     "Remote bonus: sum of the stats × 1% (up to × 2.5%)"
+    ]
+   ],
+   "ultimate": {
+    "nome": "Smart Study",
+    "texto": "After activating it, it can go on another expedition right away, without rest, and each win gives 1 extra stat point."
+   }
+  },
+  "gfeast": {
+   "resumo": "Hero hamster that already arrives at level 50, with the highest sum of stats of its time (260).",
+   "origem": "GFeast Wish event (September 2026). Limit of 2 per account.",
+   "construtor": [
+    [
+     "Extra loot +50%, but rest +25%",
+     "Rest -50%, but extra loot -25%"
+    ],
+    [
+     "Expedition time -25%, but survive chance -10%",
+     "Survive chance +10%, but expedition time +25%"
+    ],
+    [
+     "Games bonus +200%, but buyback 25% more expensive",
+     "Buyback discount of -60%, but games bonus -50%"
+    ]
+   ],
+   "ultimate": {
+    "nome": "Remote Power",
+    "texto": "While it is alive on the expedition, adds to the room a temporary power of 5 times the power of the miners, without multiplying by the room bonus."
+   }
+  },
+  "cuscuz": {
+   "resumo": "Hero hamster that arrives at level 50. Part of the Community Set.",
+   "origem": "Do Not Ping Cuscuz event (October 2026).",
+   "construtor": [
+    [
+     "Extra loot +60%, but rest +20%",
+     "Rest -45%, but extra loot -30%"
+    ],
+    [
+     "Expedition time -30%, but survive chance -8%",
+     "Survive chance +8%, but expedition time +30%"
+    ],
+    [
+     "Games bonus +220%, but buyback 20% more expensive",
+     "Buyback discount of -50%, but games bonus -60%"
+    ]
+   ],
+   "ultimate": {
+    "nome": "Remote Bonus",
+    "texto": "While it is alive on the expedition, gives the room a bonus equal to the sum of the stats × 2 (510% at the start)."
+   }
+  },
+  "homie-hamtana": {
+   "resumo": "Yields RLT or Speed Ups just by walking and helps the other hamsters rest less.",
+   "origem": "Black Friday 2026 (Roller Vice season).",
+   "construtor": [
+    [
+     "RLT walk: 0.15 RLT per complete hour of expedition (up to 0.5 at level 50)",
+     "Speed Up walk: 0.5 Speed Up per hour (up to 1 at level 50)"
+    ],
+    [
+     "Survive chance +3% (up to +8%)",
+     "Buyback discount of -25% (up to -60%)"
+    ],
+    [
+     "Expedition time -10% (up to -60% at level 50)",
+     "Relax time -7.5% (up to -45% at level 50)"
+    ]
+   ],
+   "ultimate": {
+    "nome": "Rest Relay (overcharged)",
+    "texto": "While it is on the expedition, all the hamsters in the inventory lose rest every complete hour: 10 minutes with 24 points, 12 with 30 and 16 with 36."
+   }
+  },
+  "hamageddon": {
+   "resumo": "The strongest on the list (strength 100). Arrives at level 50.",
+   "origem": "Dunesday event (sale from December 18 to 21, 2026).",
+   "aviso": "It was not on sale yet when this page was put together. Check the values when it comes out.",
+   "construtor": [
+    [
+     "Lucky Haul: 10% chance of the loot coming multiplied by 5",
+     "Lucky Haul: 1% chance of the loot coming multiplied by 45"
+    ],
+    [
+     "Extra loot +50%, but rest +25%",
+     "Rest -50%, but extra loot -30%"
+    ],
+    [
+     "Expedition time -30%, but survive chance -8%",
+     "Survive chance +8%, but expedition time +30%"
+    ]
+   ],
+   "ultimate": {
+    "nome": "Rest Skipper (overcharged)",
+    "texto": "After collecting the rewards, resets the rest of the hamsters that are resting, starting with the longest: 3 hamsters with 20 points, 8 with 30 and 20 with 42."
+   }
+  },
+  "krampus": {
+   "resumo": "Luck 90 and an Ultimate that cuts up to 90% of the expedition time, which he can recharge himself when he returns.",
+   "origem": "Christmas 2026 event (December 24 to 27): direct sale, Krampus Box or crafting in the Forge, with a 50% discount for those who collect the five Silent Night miners.",
+   "aviso": "The post does not state the generation or the prices. He is listed as 2nd generation because he has fixed abilities and an Ultimate, with no Skill Builder. Check the values when he comes out.",
+   "habilidades": [
+    "After each expedition, won or lost, has a chance to fully charge his own Ultimate, up to tier III. Does not apply to the Gym. The post does not state the chance.",
+    "While he is on an expedition, gives your rooms a bonus equal to the sum of the stats times 2% (440% at the start and 600% with 100 in each stat).",
+    "Passes part of the XP to the other hamsters (the post does not explain the numbers)."
+   ],
+   "ultimate": {
+    "nome": "Fast Track (overcharged)",
+    "texto": "Cuts the expedition time in 3 tiers: -50% with 18 points, -75% with 24 and -90% with 30. A 30-hour expedition drops to 3 hours at tier III. Does not change rewards, XP, survive chance or rest."
+   }
+  }
+ }
+}

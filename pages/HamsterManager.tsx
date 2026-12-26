@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, t } from '../components/i18n';
 import {
     Bell,
     BellOff,
@@ -21,10 +21,10 @@ import {
     ClipboardPaste,
     Snowflake,
     Settings,
-    SkipForward,
+    Clock,
 } from 'lucide-react';
 import {
-    HAMSTERS,
+    hamsterData,
     USOS,
     TEMPORADA,
     STORAGE_KEY,
@@ -34,20 +34,27 @@ import {
     Resultado,
     Expedicao,
     Uso,
+    Situacao,
     hamsterBySlug,
     estadoVazio,
     normalizarEstado,
+    compactar,
     expedicoesAtuais,
     efeitosDe,
     duracaoHoras,
-    descansoMs,
+    descansoHoras,
+    ultimasAtividades,
     situacaoDe,
     estatisticas,
+    morreu,
     novoId,
     fmtDuracao,
     fmtHoras,
     fmtHorario,
+    fmtNum,
     fmtPct,
+    lerNumero,
+    lerHoras,
     setsOf,
 } from '../utils/hamsters';
 import {
@@ -55,10 +62,10 @@ import {
     suportaNotificacao,
     pedirPermissao,
     mostrarAviso,
-    ntfyAgendar,
-    ntfyCancelar,
+    sincronizarNtfy,
     ntfyTeste,
     topicoAleatorio,
+    baixarArquivo,
     baixarIcs,
 } from '../utils/hamsterAvisos';
 
@@ -73,127 +80,148 @@ const carregar = (): Estado => {
     }
 };
 
-const nomeDe = (h: MeuHamster) => {
-    const info = hamsterBySlug(h.slug);
-    return h.apelido ? `${h.apelido} (${info?.nome})` : info?.nome || h.slug;
-};
+const nomeCurto = (h: MeuHamster) => h.apelido || hamsterBySlug(h.slug)?.nome || h.slug;
+const nomeDe = (h: MeuHamster) => (h.apelido ? `${h.apelido} (${hamsterBySlug(h.slug)?.nome})` : nomeCurto(h));
 
-// Eventos futuros que geram aviso (fim de expedição e fim de descanso).
+// Avisos da última atividade de cada hamster: fim da expedição (ou do Freon) e fim do descanso.
+const eventoFim = (h: MeuHamster, a: Atividade): Evento => ({
+    id: `${a.id}-fim`,
+    quando: a.fim,
+    titulo: a.tipo === 'uso' ? t('{hamster} saiu do {destino}', { hamster: nomeCurto(h), destino: a.alvoNome }) : t('{hamster} voltou de {destino}', { hamster: nomeCurto(h), destino: a.alvoNome }),
+    texto: a.tipo === 'uso' ? t('Começou o descanso.') : t('Abra o gerenciador e marque se concluiu ou morreu.'),
+});
+const eventoPronto = (h: MeuHamster, a: Atividade, habitual?: string): Evento => ({
+    id: `${a.id}-desc`,
+    quando: a.descansoFim || a.fim,
+    titulo: t('{hamster} está pronto', { hamster: nomeCurto(h) }),
+    texto: habitual ? t('O descanso terminou. Expedição habitual: {expedicao}.', { expedicao: habitual }) : t('O descanso terminou. Pode mandar de novo.'),
+});
 const eventosDe = (e: Estado): Evento[] => {
+    const ultimas = ultimasAtividades(e.atividades);
+    const nomes = new Map(expedicoesAtuais(e).map((x) => [x.id, x.nome]));
     const evs: Evento[] = [];
-    for (const a of e.atividades) {
-        const h = e.inventario.find((x) => x.id === a.hamsterId);
-        if (!h) continue;
-        const nome = nomeDe(h);
-        if (!a.resultado || a.tipo === 'uso') {
-            evs.push({
-                id: `${a.id}-fim`,
-                quando: a.fim,
-                titulo: a.tipo === 'uso' ? `${nome} saiu do ${a.alvoNome}` : `${nome} voltou de ${a.alvoNome}`,
-                texto: a.tipo === 'uso' ? 'Começou o descanso.' : 'Abra o gerenciador e marque se concluiu ou falhou.',
-            });
-        }
-        if (a.descansoFim && a.descansoFim > a.fim) {
-            evs.push({
-                id: `${a.id}-desc`,
-                quando: a.descansoFim,
-                titulo: `${nome} está pronto`,
-                texto: h.habitual ? `Descanso terminou. Expedição habitual: ${h.habitual}.` : 'Descanso terminou. Pode mandar de novo.',
-            });
-        }
+    for (const h of e.inventario) {
+        const a = ultimas.get(h.id);
+        if (!a) continue;
+        if (!a.resultado || a.tipo === 'uso') evs.push(eventoFim(h, a));
+        if (a.descansoFim && a.descansoFim > a.fim) evs.push(eventoPronto(h, a, h.habitual ? nomes.get(h.habitual) : undefined));
     }
     return evs;
 };
 
 const card = 'bg-white dark:bg-dark-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm';
-const btn = 'inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-sm font-bold transition-colors disabled:opacity-50';
+const btn = 'inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-sm font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
 const btnPri = `${btn} bg-amber-500 hover:bg-amber-600 text-white`;
 const btnSec = `${btn} bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200`;
 const btnOk = `${btn} bg-emerald-600 hover:bg-emerald-700 text-white`;
 const btnBad = `${btn} bg-rose-600 hover:bg-rose-700 text-white`;
-const input = 'px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm';
+// text-base no celular: com letra menor, o iPhone dá zoom na página ao tocar no campo.
+const input = 'px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-base md:text-sm font-normal';
+const rotulo = 'block text-xs font-bold text-slate-600 dark:text-slate-300';
+const titulo = 'font-display font-bold text-lg text-slate-900 dark:text-white';
+const nota = 'text-xs text-slate-500 dark:text-slate-400';
+const texto = 'text-sm text-slate-600 dark:text-slate-300';
 
 type Aba = 'painel' | 'hamsters' | 'expedicoes' | 'estatisticas' | 'backup';
+type TipoSituacao = Situacao['tipo'];
+type SetEstado = React.Dispatch<React.SetStateAction<Estado>>;
 
 export const HamsterManager: React.FC = () => {
-    const [estado, setEstado] = useState<Estado>(() => (typeof window === 'undefined' ? estadoVazio() : carregar()));
-    const [agora, setAgora] = useState(Date.now());
+    const [estado, setEstado] = useState<Estado>(carregar);
+    const [agora, setAgora] = useState(() => Date.now());
     const [aba, setAba] = useState<Aba>('painel');
+    const [filtro, setFiltro] = useState<TipoSituacao | null>(null);
     const [aviso, setAviso] = useState<string | null>(null);
-    const [permissao, setPermissao] = useState<string>(suportaNotificacao() ? Notification.permission : 'unsupported');
+    const [permissao, setPermissao] = useState<string>(() => (suportaNotificacao() ? Notification.permission : 'unsupported'));
     const primeiraVez = useRef(true);
-    const estadoRef = useRef(estado);
-    estadoRef.current = estado;
+    const topo = useRef<HTMLDivElement>(null);
+    const instalado = useMemo(estaInstalado, []);
 
     // Salva a cada mudança.
     useEffect(() => {
         try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(estado));
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(compactar(estado)));
         } catch {
-            setAviso('Não consegui salvar neste aparelho. Exporte um backup para não perder os dados.');
+            setAviso(t('Não consegui salvar neste aparelho. Baixe um backup para não perder os dados.'));
         }
     }, [estado]);
 
     // Relógio.
     useEffect(() => {
-        const t = setInterval(() => setAgora(Date.now()), 1000);
-        return () => clearInterval(t);
+        const timer = setInterval(() => setAgora(Date.now()), 1000);
+        return () => clearInterval(timer);
     }, []);
 
     // Outra aba ou o app instalado mudou os dados.
     useEffect(() => {
         const onStorage = (ev: StorageEvent) => {
-            if (ev.key === STORAGE_KEY && ev.newValue) setEstado(normalizarEstado(JSON.parse(ev.newValue)));
+            if (ev.key !== STORAGE_KEY) return;
+            try {
+                setEstado(ev.newValue ? normalizarEstado(JSON.parse(ev.newValue)) : estadoVazio());
+            } catch {
+                /* valor inválido: fica com o que já está na tela */
+            }
         };
         window.addEventListener('storage', onStorage);
         return () => window.removeEventListener('storage', onStorage);
     }, []);
 
+    // Pede ao navegador para não apagar os dados quando faltar espaço.
+    const temHamster = estado.inventario.length > 0;
+    useEffect(() => {
+        if (temHamster) navigator.storage?.persist?.().catch(() => undefined);
+    }, [temHamster]);
+
+    // No app instalado, abre direto no gerenciador, sem precisar rolar o topo do site.
+    useEffect(() => {
+        if (!instalado || !temHamster) return;
+        const timer = setTimeout(() => topo.current?.scrollIntoView(), 50);
+        return () => clearTimeout(timer);
+        // Só na abertura.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
     const eventos = useMemo(() => eventosDe(estado), [estado]);
 
-    // Dispara os avisos que venceram. Na primeira carga, só marca os antigos como vistos.
+    // Dispara os avisos que venceram. Na abertura, só conta o que aconteceu enquanto estava fechado.
     useEffect(() => {
         const vencidos = eventos.filter((ev) => ev.quando <= agora && !estado.avisados.includes(ev.id));
-        if (!vencidos.length) {
-            primeiraVez.current = false;
-            return;
-        }
-        if (!primeiraVez.current) vencidos.forEach((ev) => mostrarAviso(ev.titulo, ev.texto, ev.id));
-        else {
-            // Ao abrir: conta o que aconteceu enquanto o gerenciador estava fechado (últimas 48 h).
-            const recentes = vencidos.filter((ev) => agora - ev.quando < 48 * HORA).sort((a, b) => a.quando - b.quando);
-            if (recentes.length)
-                setAviso(`Enquanto o gerenciador estava fechado: ${recentes.slice(-4).map((ev) => `${ev.titulo} (${fmtHorario(ev.quando)})`).join('; ')}.`);
+        // Aviso que já tocou e foi remarcado para depois volta a valer.
+        const remarcados = eventos.filter((ev) => ev.quando > agora && estado.avisados.includes(ev.id)).map((ev) => ev.id);
+        if (vencidos.length) {
+            if (!primeiraVez.current) vencidos.forEach((ev) => mostrarAviso(ev.titulo, ev.texto, ev.id));
+            else {
+                const recentes = vencidos.filter((ev) => agora - ev.quando < 48 * HORA).sort((a, b) => a.quando - b.quando);
+                if (recentes.length)
+                    setAviso(`${t('Enquanto o gerenciador estava fechado:')} ${recentes.slice(-4).map((ev) => `${ev.titulo} (${fmtHorario(ev.quando)})`).join('; ')}.`);
+            }
         }
         primeiraVez.current = false;
-        setEstado((e) => ({ ...e, avisados: [...e.avisados, ...vencidos.map((v) => v.id)].slice(-500) }));
+        if (vencidos.length || remarcados.length)
+            setEstado((e) => ({ ...e, avisados: [...e.avisados.filter((id) => !remarcados.includes(id)), ...vencidos.map((v) => v.id)].slice(-500) }));
     }, [agora, eventos, estado.avisados]);
 
+    // Mantém o ntfy igual ao gerenciador. Confere de novo a cada 10 minutos, para tentar o que
+    // falhou e agendar o que estava a mais de 3 dias.
+    const dezMinutos = Math.floor(agora / 600000);
+    useEffect(() => {
+        sincronizarNtfy(estado, eventos).then((erro) => {
+            if (erro && estado.ntfy.ativo) setAviso(t('Não consegui agendar os avisos no ntfy ({erro}). Vou tentar de novo sozinho.', { erro }));
+        });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [eventos, estado.ntfy, dezMinutos]);
+
     const expedicoes = useMemo(() => expedicoesAtuais(estado), [estado]);
-    const destinoNome = (id: string) => expedicoes.find((x) => x.id === id)?.nome || USOS.find((u) => u.id === id)?.nome || id;
+    const destinoNome = (id: string) =>
+        expedicoes.find((x) => x.id === id)?.nome || USOS.find((u) => u.id === id)?.nome || estado.atividades.find((a) => a.alvoId === id)?.alvoNome || id;
 
     // ---------------------------------------------------------------------
     // Ações
     // ---------------------------------------------------------------------
-    const agendar = useCallback(
-        (novo: Estado, ids: string[]) => {
-            if (!novo.ntfy.ativo) return;
-            const evs = eventosDe(novo).filter((ev) => ids.some((id) => ev.id.startsWith(id)));
-            evs.forEach((ev) => ntfyAgendar(novo, ev).catch(() => setAviso('Não consegui agendar o aviso no ntfy. Confira a internet e o tópico.')));
-        },
-        []
-    );
+    const mudarAtividade = (id: string, patch: Partial<Atividade>, jaVistos: string[] = []) =>
+        setEstado((e) => ({ ...e, atividades: e.atividades.map((x) => (x.id === id ? { ...x, ...patch } : x)), avisados: [...e.avisados, ...jaVistos] }));
 
-    // Muda o estado e, se o ntfy estiver ligado, agenda ou cancela os avisos afetados.
-    const atualizar = (fn: (e: Estado) => Estado, agendarIds: string[] = [], cancelarIds: string[] = []) => {
-        const novo = fn(estadoRef.current);
-        estadoRef.current = novo;
-        setEstado(novo);
-        if (novo.ntfy.ativo) cancelarIds.forEach((id) => ntfyCancelar(novo, id).catch(() => undefined));
-        agendar(novo, agendarIds);
-    };
-
-    const iniciar = (h: MeuHamster, destino: Expedicao | Uso, horas: number, minutosAtras: number) => {
+    const iniciar = (h: MeuHamster, destino: Expedicao | Uso, horas: number, minutosAtras: number, nivelUso?: number) => {
         const uso = USOS.find((u) => u.id === destino.id);
         const inicio = Date.now() - Math.max(minutosAtras, 0) * 60000;
         const fim = inicio + horas * HORA;
@@ -205,183 +233,144 @@ export const HamsterManager: React.FC = () => {
             alvoNome: destino.nome,
             inicio,
             fim,
-            horasBase: destino.horas,
             resultado: uso ? 'sucesso' : null,
             descansoFim: uso ? fim + uso.descansoHoras * HORA : null,
-            registradoEm: uso ? Date.now() : null,
         };
-        atualizar((e) => ({ ...e, atividades: [...e.atividades, a] }), [a.id]);
+        setEstado((e) => ({ ...e, atividades: [...e.atividades, a], usoNivel: uso && nivelUso !== undefined ? { ...e.usoNivel, [uso.id]: nivelUso } : e.usoNivel }));
     };
 
-    const registrar = (a: Atividade, resultado: Resultado) => {
-        const h = estado.inventario.find((x) => x.id === a.hamsterId);
-        if (!h) return;
-        const ef = efeitosDe(h, estado.inventario);
-        const desc = descansoMs(resultado, ef, a.horasBase);
-        atualizar(
-            (e) => ({
-                ...e,
-                atividades: e.atividades.map((x) => (x.id === a.id ? { ...x, resultado, descansoFim: a.fim + desc, registradoEm: Date.now() } : x)),
-            }),
-            [`${a.id}-desc`],
-            [`${a.id}-fim`]
-        );
+    const registrar = (h: MeuHamster, a: Atividade, resultado: Resultado) => {
+        const descansoFim = a.fim + descansoHoras(resultado, efeitosDe(h, estado.inventario)) * HORA;
+        mudarAtividade(a.id, { resultado, descansoFim }, descansoFim <= Date.now() ? [`${a.id}-desc`] : []);
     };
 
-    const desfazer = (a: Atividade) =>
-        atualizar(
-            (e) => ({ ...e, atividades: e.atividades.map((x) => (x.id === a.id ? { ...x, resultado: null, descansoFim: null, registradoEm: null } : x)) }),
-            [],
-            [`${a.id}-desc`]
-        );
-
-    const apagarAtividade = (a: Atividade) =>
-        atualizar((e) => ({ ...e, atividades: e.atividades.filter((x) => x.id !== a.id) }), [], [`${a.id}-fim`, `${a.id}-desc`]);
+    const apagarAtividade = (a: Atividade) => setEstado((e) => ({ ...e, atividades: e.atividades.filter((x) => x.id !== a.id) }));
 
     const ajustarFim = (a: Atividade, novoFim: number) =>
-        atualizar(
-            (e) => ({
-                ...e,
-                atividades: e.atividades.map((x) => {
-                    if (x.id !== a.id) return x;
-                    const delta = novoFim - x.fim;
-                    return { ...x, fim: novoFim, descansoFim: x.descansoFim ? x.descansoFim + delta : x.descansoFim };
-                }),
-                avisados: e.avisados.filter((id) => !id.startsWith(a.id)),
-            }),
-            [a.id]
-        );
+        mudarAtividade(a.id, { fim: novoFim, descansoFim: a.descansoFim ? a.descansoFim + novoFim - a.fim : a.descansoFim });
 
-    const encerrarDescanso = (a: Atividade) =>
-        atualizar((e) => ({ ...e, atividades: e.atividades.map((x) => (x.id === a.id ? { ...x, descansoFim: Date.now() } : x)) }), [], [`${a.id}-desc`]);
-
-    const reagendarTudo = (e: Estado) => {
-        if (!e.ntfy.ativo) return 0;
-        const futuros = eventosDe(e).filter((ev) => ev.quando > Date.now());
-        futuros.forEach((ev) => ntfyAgendar(e, ev).catch(() => undefined));
-        return futuros.length;
+    const acoes: Acoes = {
+        iniciar,
+        registrar,
+        desfazer: (a) => mudarAtividade(a.id, { resultado: null, descansoFim: null }, [`${a.id}-fim`]),
+        apagar: apagarAtividade,
+        ajustarFim,
+        ajustarDescanso: (a, ate) => mudarAtividade(a.id, { descansoFim: ate }, ate <= Date.now() ? [`${a.id}-desc`] : []),
     };
 
     // ---------------------------------------------------------------------
     // Painel
     // ---------------------------------------------------------------------
-    const ordenados = useMemo(() => {
-        const peso = (h: MeuHamster) => {
-            const s = situacaoDe(h.id, estado.atividades, agora);
-            if (s.tipo === 'voltou') return [0, s.atividade.fim];
-            if (s.tipo === 'livre') return [1, 0];
-            if (s.tipo === 'descansando') return [2, s.ate];
-            return [3, s.atividade.fim];
-        };
-        return [...estado.inventario].sort((a, b) => {
-            const [pa, ta] = peso(a);
-            const [pb, tb] = peso(b);
-            return pa - pb || ta - tb;
-        });
-    }, [estado.inventario, estado.atividades, agora]);
+    const ultimas = useMemo(() => ultimasAtividades(estado.atividades), [estado.atividades]);
+    const situacoes = estado.inventario.map((h) => ({ h, sit: situacaoDe(ultimas.get(h.id), agora) }));
+    const contagem = { livre: 0, fora: 0, voltou: 0, descansando: 0 };
+    situacoes.forEach(({ sit }) => contagem[sit.tipo]++);
+    const ordem: Record<TipoSituacao, number> = { voltou: 0, livre: 1, descansando: 2, fora: 3 };
+    const quando = (s: Situacao) => (s.tipo === 'livre' ? 0 : s.tipo === 'descansando' ? s.ate : s.atividade.fim);
+    const visiveis = situacoes
+        .filter(({ sit }) => !filtro || !contagem[filtro] || sit.tipo === filtro)
+        .sort((a, b) => ordem[a.sit.tipo] - ordem[b.sit.tipo] || quando(a.sit) - quando(b.sit) || nomeCurto(a.h).localeCompare(nomeCurto(b.h)));
 
-    const freonEmUso = (usoId: string) =>
-        estado.atividades.filter((a) => a.alvoId === usoId && a.tipo === 'uso' && a.inicio <= agora && agora < a.fim).length;
-
-    const contagem = useMemo(() => {
-        const c = { livre: 0, fora: 0, voltou: 0, descansando: 0 };
-        estado.inventario.forEach((h) => c[situacaoDe(h.id, estado.atividades, agora).tipo]++);
-        return c;
-    }, [estado, agora]);
+    const emUso = (usoId: string) => estado.atividades.filter((a) => a.alvoId === usoId && a.tipo === 'uso' && agora < a.fim).length;
 
     const abas: { id: Aba; nome: string; icone: React.ReactNode }[] = [
-        { id: 'painel', nome: 'Painel', icone: <LayoutList size={16} /> },
-        { id: 'hamsters', nome: 'Meus hamsters', icone: <Plus size={16} /> },
-        { id: 'expedicoes', nome: 'Expedições', icone: <MapIcon size={16} /> },
-        { id: 'estatisticas', nome: 'Estatísticas', icone: <BarChart3 size={16} /> },
-        { id: 'backup', nome: 'Avisos e backup', icone: <Settings size={16} /> },
+        { id: 'painel', nome: t('Painel'), icone: <LayoutList size={16} /> },
+        { id: 'hamsters', nome: t('Meus hamsters'), icone: <Plus size={16} /> },
+        { id: 'expedicoes', nome: t('Expedições'), icone: <MapIcon size={16} /> },
+        { id: 'estatisticas', nome: t('Estatísticas'), icone: <BarChart3 size={16} /> },
+        { id: 'backup', nome: t('Avisos e backup'), icone: <Settings size={16} /> },
     ];
 
+    const ativar = async () => {
+        const p = await pedirPermissao();
+        setPermissao(p);
+        if (p === 'granted') mostrarAviso(t('Avisos ativados'), t('Você vai receber os avisos dos hamsters por aqui.'), 'teste');
+    };
+
     return (
-        <div className="max-w-5xl mx-auto space-y-6">
+        <div ref={topo} className="max-w-5xl mx-auto space-y-6 scroll-mt-2">
             <div className="text-center space-y-2">
-                <h1 className="font-display text-3xl md:text-4xl font-black text-slate-900 dark:text-white">Gerenciador de Hamsters</h1>
+                <h1 className="font-display text-3xl md:text-4xl font-black text-slate-900 dark:text-white">{t('Gerenciador de Hamsters')}</h1>
                 <p className="text-slate-500 dark:text-slate-400 text-sm max-w-2xl mx-auto">
-                    Cadastre seus hamsters, marque quem saiu em expedição ou no Freon e receba um aviso quando cada um voltar e quando terminar o descanso.
-                    Tudo fica salvo neste aparelho. <Link to="/hamsters" className="text-amber-600 dark:text-amber-400 font-semibold hover:underline">Ver a vitrine de hamsters</Link>
+                    {t('Marque quem saiu em expedição ou foi para o Freon e veja quando cada um volta e quando termina o descanso. Tudo fica salvo neste aparelho.')}{' '}
+                    <Link to="/hamsters" className="text-amber-600 dark:text-amber-400 font-semibold hover:underline">
+                        {t('Ver a vitrine de hamsters')}
+                    </Link>
                 </p>
             </div>
 
-            <AvisosBarra
-                permissao={permissao}
-                onAtivar={async () => {
-                    const p = await pedirPermissao();
-                    setPermissao(p);
-                    if (p === 'granted') mostrarAviso('Avisos ativados', 'Você vai receber os avisos dos hamsters por aqui.', 'teste');
-                }}
-                ntfyAtivo={estado.ntfy.ativo}
-                irConfig={() => setAba('backup')}
-            />
-
             {aviso && (
-                <div className="flex items-start gap-2 p-3 rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-300 dark:border-amber-700 text-sm text-amber-800 dark:text-amber-200">
+                <div role="status" className="flex items-start gap-2 p-3 rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-300 dark:border-amber-700 text-sm text-amber-800 dark:text-amber-200">
                     <AlertTriangle size={18} className="shrink-0 mt-0.5" />
                     <span className="flex-1">{aviso}</span>
-                    <button onClick={() => setAviso(null)} aria-label="Fechar aviso">
+                    <button onClick={() => setAviso(null)} aria-label={t('Fechar')}>
                         <X size={16} />
                     </button>
                 </div>
             )}
 
-            <nav className="flex gap-2 overflow-x-auto custom-scrollbar pb-1">
+            <nav aria-label={t('Partes do gerenciador')} className="flex flex-wrap gap-2">
                 {abas.map((a) => (
                     <button
                         key={a.id}
                         onClick={() => setAba(a.id)}
-                        className={`${btn} whitespace-nowrap ${aba === a.id ? 'bg-amber-500 text-white' : 'bg-white dark:bg-dark-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'}`}
+                        aria-current={aba === a.id ? 'page' : undefined}
+                        className={`${btn} ${aba === a.id ? 'bg-amber-500 text-white' : 'bg-white dark:bg-dark-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'}`}
                     >
                         {a.icone} {a.nome}
                     </button>
                 ))}
             </nav>
 
-            {aba === 'painel' && (
+            {aba === 'painel' && !temHamster && (
+                <section className={`${card} p-8 text-center space-y-3`}>
+                    <p className="text-slate-600 dark:text-slate-300">{t('Você ainda não cadastrou nenhum hamster neste aparelho.')}</p>
+                    <div className="flex flex-wrap justify-center gap-2">
+                        <button className={btnPri} onClick={() => setAba('hamsters')}>
+                            <Plus size={16} /> {t('Cadastrar meus hamsters')}
+                        </button>
+                        <button className={btnSec} onClick={() => setAba('backup')}>
+                            <Upload size={16} /> {t('Importar backup')}
+                        </button>
+                    </div>
+                </section>
+            )}
+
+            {aba === 'painel' && temHamster && (
                 <section className="space-y-4">
-                    {estado.inventario.length === 0 ? (
-                        <div className={`${card} p-8 text-center space-y-3`}>
-                            <p className="text-slate-600 dark:text-slate-300">Você ainda não cadastrou nenhum hamster neste aparelho.</p>
-                            <div className="flex flex-wrap justify-center gap-2">
-                                <button className={btnPri} onClick={() => setAba('hamsters')}>
-                                    <Plus size={16} /> Cadastrar meus hamsters
-                                </button>
-                                <button className={btnSec} onClick={() => setAba('backup')}>
-                                    <Upload size={16} /> Importar backup
-                                </button>
-                            </div>
-                        </div>
-                    ) : (
-                        <>
-                            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                                <Resumo cor="text-amber-600" n={contagem.voltou} txt="voltaram e esperam o resultado" />
-                                <Resumo cor="text-emerald-600" n={contagem.livre} txt="prontos para sair" />
-                                <Resumo cor="text-sky-600" n={contagem.fora} txt="em expedição ou Freon" />
-                                <Resumo cor="text-violet-600" n={contagem.descansando} txt="descansando" />
-                            </div>
-                            <div className="grid gap-3 md:grid-cols-2">
-                                {ordenados.map((h) => (
-                                    <CartaoHamster
-                                        key={h.id}
-                                        h={h}
-                                        estado={estado}
-                                        agora={agora}
-                                        expedicoes={expedicoes}
-                                        destinoNome={destinoNome}
-                                        freonEmUso={freonEmUso}
-                                        onIniciar={iniciar}
-                                        onRegistrar={registrar}
-                                        onDesfazer={desfazer}
-                                        onApagar={apagarAtividade}
-                                        onAjustarFim={ajustarFim}
-                                        onEncerrarDescanso={encerrarDescanso}
-                                    />
-                                ))}
-                            </div>
-                        </>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                        {(
+                            [
+                                ['voltou', 'text-amber-600', t('esperam o resultado')],
+                                ['livre', 'text-emerald-600', t('prontos para sair')],
+                                ['fora', 'text-sky-600', t('em expedição ou no Freon')],
+                                ['descansando', 'text-violet-600', t('descansando')],
+                            ] as const
+                        ).map(([tipo, cor, txt]) => (
+                            <button
+                                key={tipo}
+                                aria-pressed={filtro === tipo}
+                                disabled={!contagem[tipo]}
+                                onClick={() => setFiltro(filtro === tipo ? null : tipo)}
+                                className={`${card} p-3 text-center disabled:opacity-60 ${filtro === tipo && contagem[tipo] ? 'ring-2 ring-amber-500' : ''}`}
+                            >
+                                <p className={`text-2xl font-black ${cor}`}>{contagem[tipo]}</p>
+                                <p className={nota}>{txt}</p>
+                            </button>
+                        ))}
+                    </div>
+                    <div className="grid gap-3 md:grid-cols-2 items-start">
+                        {visiveis.map(({ h, sit }) => (
+                            <CartaoHamster key={h.id} h={h} sit={sit} ultima={ultimas.get(h.id)} estado={estado} agora={agora} expedicoes={expedicoes} emUso={emUso} acoes={acoes} />
+                        ))}
+                    </div>
+                    {permissao === 'default' && !estado.ntfy.ativo && (
+                        <p className={`${card} p-4 flex flex-wrap items-center justify-between gap-2 ${texto}`}>
+                            {t('Quer ser avisado quando um hamster voltar?')}
+                            <button className={btnSec} onClick={() => setAba('backup')}>
+                                <Bell size={16} /> {t('Configurar avisos')}
+                            </button>
+                        </p>
                     )}
                 </section>
             )}
@@ -389,319 +378,379 @@ export const HamsterManager: React.FC = () => {
             {aba === 'hamsters' && <AbaHamsters estado={estado} expedicoes={expedicoes} setEstado={setEstado} />}
             {aba === 'expedicoes' && <AbaExpedicoes estado={estado} expedicoes={expedicoes} agora={agora} setEstado={setEstado} />}
             {aba === 'estatisticas' && <AbaEstatisticas estado={estado} destinoNome={destinoNome} onApagar={apagarAtividade} />}
-            {aba === 'backup' && (
-                <AbaBackup
-                    estado={estado}
-                    setEstado={setEstado}
-                    setAviso={setAviso}
-                    reagendarTudo={reagendarTudo}
-                    permissao={permissao}
-                    onAtivar={async () => setPermissao(await pedirPermissao())}
-                />
-            )}
+            {aba === 'backup' && <AbaBackup estado={estado} eventos={eventos} setEstado={setEstado} setAviso={setAviso} permissao={permissao} onAtivar={ativar} instalado={instalado} />}
         </div>
     );
 };
 
-const Resumo: React.FC<{ n: number; txt: string; cor: string }> = ({ n, txt, cor }) => (
-    <div className={`${card} p-3 text-center`}>
-        <p className={`text-2xl font-black ${cor}`}>{n}</p>
-        <p className="text-xs text-slate-500 dark:text-slate-400">{txt}</p>
-    </div>
-);
-
 // ---------------------------------------------------------------------------
-// Barra de avisos e instalação
+// Campo de número: guarda o texto digitado e só avisa quando ele faz sentido,
+// para dar para digitar "7,5" ou apagar tudo sem o campo pular.
 // ---------------------------------------------------------------------------
-type InstallEvent = Event & { prompt: () => Promise<void> };
-declare global {
-    interface Window {
-        __rkInstallPrompt?: InstallEvent | null;
-    }
-}
-
-const AvisosBarra: React.FC<{ permissao: string; onAtivar: () => void; ntfyAtivo: boolean; irConfig: () => void }> = ({ permissao, onAtivar, ntfyAtivo, irConfig }) => {
-    const [podeInstalar, setPodeInstalar] = useState(typeof window !== 'undefined' && !!window.__rkInstallPrompt);
-    const instalado = typeof window !== 'undefined' && (window.matchMedia?.('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone);
-    const ios = typeof navigator !== 'undefined' && /iphone|ipad|ipod/i.test(navigator.userAgent);
-    useEffect(() => {
-        const f = () => setPodeInstalar(true);
-        window.addEventListener('rk-install-available', f);
-        return () => window.removeEventListener('rk-install-available', f);
-    }, []);
+const CampoNumero: React.FC<{ rotuloTxt: string; valor: number | null | undefined; onMudar: (v: number | null) => void; placeholder?: string; sinalTrocado?: boolean }> = ({
+    rotuloTxt,
+    valor,
+    onMudar,
+    placeholder,
+    sinalTrocado,
+}) => {
+    const sinal = sinalTrocado ? -1 : 1;
+    const [txt, setTxt] = useState(typeof valor === 'number' ? fmtNum(valor * sinal) : '');
     return (
-        <div className={`${card} p-4 grid gap-3 md:grid-cols-3 text-sm`}>
-            <div className="flex items-center gap-3">
-                {permissao === 'granted' ? <Bell className="text-emerald-600 shrink-0" size={20} /> : <BellOff className="text-slate-400 shrink-0" size={20} />}
-                <div className="flex-1">
-                    <p className="font-bold text-slate-800 dark:text-white">Avisos neste aparelho</p>
-                    {permissao === 'granted' && <p className="text-xs text-slate-500">Ativados. Funcionam com o gerenciador aberto.</p>}
-                    {permissao === 'denied' && <p className="text-xs text-rose-600">Bloqueados no navegador. Libere nas configurações do site.</p>}
-                    {permissao === 'unsupported' && <p className="text-xs text-slate-500">{ios && !instalado ? 'No iPhone, instale o app primeiro (veja ao lado).' : 'Este navegador não mostra avisos.'}</p>}
-                    {permissao === 'default' && (
-                        <button className={`${btnPri} mt-1 !py-1`} onClick={onAtivar}>
-                            Ativar avisos
-                        </button>
-                    )}
-                </div>
-            </div>
-            <div className="flex items-center gap-3">
-                <Smartphone className={ntfyAtivo ? 'text-emerald-600 shrink-0' : 'text-slate-400 shrink-0'} size={20} />
-                <div className="flex-1">
-                    <p className="font-bold text-slate-800 dark:text-white">Avisos com o app fechado</p>
-                    <p className="text-xs text-slate-500">{ntfyAtivo ? 'Ligados pelo ntfy.' : 'Opcional, pelo app gratuito ntfy.'}</p>
-                    <button className="text-xs font-bold text-amber-600 dark:text-amber-400 hover:underline" onClick={irConfig}>
-                        {ntfyAtivo ? 'Ver configuração' : 'Como ligar'}
-                    </button>
-                </div>
-            </div>
-            <div className="flex items-center gap-3">
-                <Download className={instalado ? 'text-emerald-600 shrink-0' : 'text-slate-400 shrink-0'} size={20} />
-                <div className="flex-1">
-                    <p className="font-bold text-slate-800 dark:text-white">App no celular</p>
-                    {instalado ? (
-                        <p className="text-xs text-slate-500">Você está usando o app instalado.</p>
-                    ) : podeInstalar ? (
-                        <button
-                            className={`${btnPri} mt-1 !py-1`}
-                            onClick={async () => {
-                                await window.__rkInstallPrompt?.prompt();
-                                window.__rkInstallPrompt = null;
-                                setPodeInstalar(false);
-                            }}
-                        >
-                            Instalar app
-                        </button>
-                    ) : ios ? (
-                        <p className="text-xs text-slate-500">No Safari: Compartilhar e depois "Adicionar à Tela de Início".</p>
-                    ) : (
-                        <p className="text-xs text-slate-500">No Chrome: menu ⋮ e depois "Instalar app" ou "Adicionar à tela inicial".</p>
-                    )}
-                </div>
-            </div>
-        </div>
+        <label className={rotulo}>
+            {rotuloTxt}
+            <input
+                className={`${input} w-full mt-1`}
+                inputMode="decimal"
+                placeholder={placeholder}
+                value={txt}
+                onChange={(e) => {
+                    setTxt(e.target.value);
+                    const v = lerNumero(e.target.value);
+                    if (v !== null) onMudar(v * sinal);
+                    else if (!e.target.value.trim()) onMudar(null);
+                }}
+            />
+        </label>
     );
 };
 
 // ---------------------------------------------------------------------------
 // Cartão de cada hamster no painel
 // ---------------------------------------------------------------------------
+type Acoes = {
+    iniciar: (h: MeuHamster, d: Expedicao | Uso, horas: number, minutosAtras: number, nivelUso?: number) => void;
+    registrar: (h: MeuHamster, a: Atividade, r: Resultado) => void;
+    desfazer: (a: Atividade) => void;
+    apagar: (a: Atividade) => void;
+    ajustarFim: (a: Atividade, fim: number) => void;
+    ajustarDescanso: (a: Atividade, ate: number) => void;
+};
+
+const Etiqueta: React.FC<{ tipo: TipoSituacao }> = ({ tipo }) => {
+    const [cor, txt] = {
+        livre: ['bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300', t('Pronto')],
+        fora: ['bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300', t('Fora')],
+        voltou: ['bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300', t('Voltou')],
+        descansando: ['bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300', t('Descansando')],
+    }[tipo];
+    return <span className={`shrink-0 px-2 py-0.5 rounded-full text-xs font-bold ${cor}`}>{txt}</span>;
+};
+
 const CartaoHamster: React.FC<{
     h: MeuHamster;
+    sit: Situacao;
+    ultima?: Atividade;
     estado: Estado;
     agora: number;
     expedicoes: Expedicao[];
-    destinoNome: (id: string) => string;
-    freonEmUso: (id: string) => number;
-    onIniciar: (h: MeuHamster, d: Expedicao | Uso, horas: number, minutosAtras: number) => void;
-    onRegistrar: (a: Atividade, r: Resultado) => void;
-    onDesfazer: (a: Atividade) => void;
-    onApagar: (a: Atividade) => void;
-    onAjustarFim: (a: Atividade, fim: number) => void;
-    onEncerrarDescanso: (a: Atividade) => void;
-}> = ({ h, estado, agora, expedicoes, destinoNome, freonEmUso, onIniciar, onRegistrar, onDesfazer, onApagar, onAjustarFim, onEncerrarDescanso }) => {
+    emUso: (id: string) => number;
+    acoes: Acoes;
+}> = ({ h, sit, ultima, estado, agora, expedicoes, emUso, acoes }) => {
     const info = hamsterBySlug(h.slug)!;
-    const sit = situacaoDe(h.id, estado.atividades, agora);
-    const ef = efeitosDe(h, estado.inventario);
     const [enviando, setEnviando] = useState(false);
-    const [ajustando, setAjustando] = useState(false);
-    const [destinoId, setDestinoId] = useState(h.habitual || expedicoes.find((e) => e.ativa)?.id || '');
-    const [horasTxt, setHorasTxt] = useState('');
-    const [minAtras, setMinAtras] = useState('0');
-    const [restanteTxt, setRestanteTxt] = useState('');
-
-    const destinos: (Expedicao | Uso)[] = [...expedicoes.filter((e) => e.ativa), ...USOS];
-    const destino = destinos.find((d) => d.id === destinoId);
-    const uso = USOS.find((u) => u.id === destinoId);
-    const horasCalc = destino ? (uso ? uso.horas : duracaoHoras(destino.horas, ef)) : 0;
-    const horas = horasTxt ? parseFloat(horasTxt.replace(',', '.')) : horasCalc;
-    const lotado = uso ? freonEmUso(uso.id) >= uso.maxSimultaneos : false;
-    const foraDoHabitual = !!h.habitual && destinoId !== h.habitual && !uso;
-
-    const badge = {
-        livre: <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">Pronto</span>,
-        fora: <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300">Fora</span>,
-        voltou: <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300 animate-pulse">Voltou</span>,
-        descansando: <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300">Descansando</span>,
-    }[sit.tipo];
-
-    const prever = (r: Resultado, a: Atividade) => fmtHoras(descansoMs(r, ef, a.horasBase) / HORA);
+    const habitual = expedicoes.find((e) => e.id === h.habitual);
 
     return (
         <div className={`${card} p-4 space-y-3`}>
             <div className="flex items-start justify-between gap-2">
                 <div>
-                    <p className="font-display font-bold text-lg text-slate-900 dark:text-white leading-tight">{h.apelido || info.nome}</p>
-                    <p className="text-xs text-slate-500">
-                        {h.apelido ? `${info.nome} · ` : ''}
-                        {info.geracao}ª geração{h.habitual ? ` · habitual: ${destinoNome(h.habitual)}` : ''}
+                    <p className={`${titulo} leading-tight`}>{nomeCurto(h)}</p>
+                    <p className={nota}>
+                        {[h.apelido && info.nome, t('{n}ª geração', { n: info.geracao }), habitual && t('habitual: {expedicao}', { expedicao: habitual.nome })].filter(Boolean).join(' · ')}
                     </p>
                 </div>
-                {badge}
+                <Etiqueta tipo={sit.tipo} />
             </div>
 
             {sit.tipo === 'livre' && !enviando && (
-                <button className={`${btnPri} w-full`} onClick={() => setEnviando(true)}>
-                    <Play size={16} /> Enviar
-                </button>
-            )}
-
-            {sit.tipo === 'livre' && enviando && (
-                <div className="space-y-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-900/50">
-                    <label className="block text-xs font-bold text-slate-600 dark:text-slate-300">
-                        Para onde?
-                        <select className={`${input} w-full mt-1`} value={destinoId} onChange={(e) => { setDestinoId(e.target.value); setHorasTxt(''); }}>
-                            {expedicoes.filter((e) => e.ativa).map((e) => (
-                                <option key={e.id} value={e.id}>
-                                    {e.nome} ({fmtHoras(e.horas)}){e.id === h.habitual ? ' · habitual' : ''}
-                                </option>
-                            ))}
-                            {USOS.map((u) => (
-                                <option key={u.id} value={u.id}>
-                                    {u.nome} ({freonEmUso(u.id)}/{u.maxSimultaneos} em uso)
-                                </option>
-                            ))}
-                        </select>
-                    </label>
-                    {destino && (
-                        <p className="text-xs text-slate-500">
-                            {uso
-                                ? `${uso.nome}: ${uso.horas} h rodando e ${uso.descansoHoras} h de descanso, sem efeito das habilidades.`
-                                : ef.tempo
-                                ? `Duração para este hamster: ${fmtHoras(horasCalc)} (mapa de ${fmtHoras(destino.horas)}, tempo ${fmtPct(ef.tempo)}).`
-                                : `Duração: ${fmtHoras(horasCalc)}.`}
-                        </p>
-                    )}
-                    <div className="grid grid-cols-2 gap-2">
-                        <label className="text-xs font-bold text-slate-600 dark:text-slate-300">
-                            Duração (horas)
-                            <input className={`${input} w-full mt-1`} inputMode="decimal" placeholder={String(Math.round(horasCalc * 100) / 100).replace('.', ',')} value={horasTxt} onChange={(e) => setHorasTxt(e.target.value)} />
-                        </label>
-                        <label className="text-xs font-bold text-slate-600 dark:text-slate-300">
-                            Saiu há (minutos)
-                            <input className={`${input} w-full mt-1`} inputMode="numeric" value={minAtras} onChange={(e) => setMinAtras(e.target.value)} />
-                        </label>
-                    </div>
-                    {foraDoHabitual && (
-                        <p className="flex gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
-                            <AlertTriangle size={14} className="shrink-0" /> Este hamster costuma ir para {destinoNome(h.habitual!)}. Confira antes de mandar.
-                        </p>
-                    )}
-                    {lotado && <p className="text-xs font-semibold text-rose-600">O {uso!.nome} já está com {uso!.maxSimultaneos} hamsters. Espere um sair.</p>}
-                    <div className="flex gap-2">
-                        <button
-                            className={btnPri}
-                            disabled={!destino || lotado || !(horas > 0)}
-                            onClick={() => {
-                                onIniciar(h, destino!, horas, parseInt(minAtras, 10) || 0);
-                                setEnviando(false);
-                                setHorasTxt('');
-                                setMinAtras('0');
-                            }}
-                        >
-                            <Play size={16} /> {foraDoHabitual ? 'Enviar mesmo assim' : 'Confirmar'}
+                <div className="space-y-2">
+                    <button className={`${btnPri} w-full`} onClick={() => setEnviando(true)}>
+                        <Play size={16} /> {t('Enviar')}
+                    </button>
+                    {ultima?.tipo === 'expedicao' && agora - ultima.fim < 12 * HORA && (
+                        <button className={`${nota} underline`} onClick={() => acoes.desfazer(ultima)}>
+                            {t('Corrigir o último resultado ({destino})', { destino: ultima.alvoNome })}
                         </button>
-                        <button className={btnSec} onClick={() => setEnviando(false)}>
-                            Cancelar
-                        </button>
-                    </div>
+                    )}
                 </div>
+            )}
+            {sit.tipo === 'livre' && enviando && (
+                <FormEnvio
+                    h={h}
+                    estado={estado}
+                    expedicoes={expedicoes}
+                    emUso={emUso}
+                    onCancelar={() => setEnviando(false)}
+                    onEnviar={(...args) => {
+                        acoes.iniciar(h, ...args);
+                        setEnviando(false);
+                    }}
+                />
             )}
 
             {sit.tipo === 'fora' && (
-                <div className="space-y-2">
-                    <p className="text-sm text-slate-600 dark:text-slate-300">
-                        Em <b>{sit.atividade.alvoNome}</b> até {fmtHorario(sit.atividade.fim)}
-                    </p>
-                    <Barra de={sit.atividade.inicio} ate={sit.atividade.fim} agora={agora} cor="bg-sky-500" />
-                    <p className="text-2xl font-black text-sky-600 tabular-nums">{fmtDuracao(sit.atividade.fim - agora)}</p>
-                    {ajustando ? (
-                        <div className="flex gap-2 items-end">
-                            <label className="text-xs font-bold text-slate-600 dark:text-slate-300 flex-1">
-                                Quanto falta? (horas, ex.: 2,5)
-                                <input className={`${input} w-full mt-1`} inputMode="decimal" value={restanteTxt} onChange={(e) => setRestanteTxt(e.target.value)} />
-                            </label>
-                            <button
-                                className={btnPri}
-                                onClick={() => {
-                                    const v = parseFloat(restanteTxt.replace(',', '.'));
-                                    if (v >= 0) onAjustarFim(sit.atividade, Date.now() + v * HORA);
-                                    setAjustando(false);
-                                    setRestanteTxt('');
-                                }}
-                            >
-                                Salvar
-                            </button>
-                        </div>
-                    ) : (
-                        <div className="flex flex-wrap gap-2">
-                            <button className={btnSec} onClick={() => setAjustando(true)} title="Use depois de um Speed Up">
-                                <SkipForward size={14} /> Ajustar tempo
-                            </button>
-                            <button className={btnSec} onClick={() => baixarIcs({ id: `${sit.atividade.id}-fim`, quando: sit.atividade.fim, titulo: `${h.apelido || info.nome} voltou de ${sit.atividade.alvoNome}`, texto: 'Marque o resultado no gerenciador do RK FOX.' })}>
-                                <Calendar size={14} /> Calendário
-                            </button>
-                            <button className={btnSec} onClick={() => confirm('Apagar este envio? Use se você registrou por engano.') && onApagar(sit.atividade)}>
-                                <Trash2 size={14} /> Apagar envio
-                            </button>
-                        </div>
-                    )}
-                </div>
+                <Contagem
+                    texto={t('{destino} até {horario}', { destino: sit.atividade.alvoNome, horario: fmtHorario(sit.atividade.fim) })}
+                    de={sit.atividade.inicio}
+                    ate={sit.atividade.fim}
+                    agora={agora}
+                    cor="bg-sky-500"
+                    corTexto="text-sky-600 dark:text-sky-400"
+                    onAjustar={(ate) => acoes.ajustarFim(sit.atividade, ate)}
+                    onCalendario={() => baixarIcs(eventoFim(h, sit.atividade))}
+                >
+                    <button className={btnSec} onClick={() => confirm(t('Apagar este envio? Use se você registrou por engano.')) && acoes.apagar(sit.atividade)}>
+                        <Trash2 size={14} /> {t('Apagar envio')}
+                    </button>
+                </Contagem>
             )}
 
-            {sit.tipo === 'voltou' && (
-                <div className="space-y-2">
-                    <p className="text-sm text-slate-600 dark:text-slate-300">
-                        Voltou de <b>{sit.atividade.alvoNome}</b> em {fmtHorario(sit.atividade.fim)}. Como foi?
-                    </p>
-                    <div className="grid grid-cols-2 gap-2">
-                        <button className={btnOk} onClick={() => onRegistrar(sit.atividade, 'sucesso')}>
-                            <Check size={16} /> Concluiu
-                        </button>
-                        <button className={btnBad} onClick={() => onRegistrar(sit.atividade, 'falha')}>
-                            <X size={16} /> Falhou
-                        </button>
-                    </div>
-                    <p className="text-xs text-slate-500">
-                        Descanso: {prever('sucesso', sit.atividade)} se concluiu, {prever('falha', sit.atividade)} se falhou (contando do fim da expedição).
-                    </p>
-                    <button className={`${btnSec} w-full`} onClick={() => onRegistrar(sit.atividade, 'pulou')}>
-                        <SkipForward size={14} /> Concluiu e pulou o descanso
-                    </button>
-                </div>
-            )}
+            {sit.tipo === 'voltou' && <Resultados h={h} a={sit.atividade} estado={estado} onRegistrar={(r) => acoes.registrar(h, sit.atividade, r)} />}
 
             {sit.tipo === 'descansando' && (
-                <div className="space-y-2">
-                    <p className="text-sm text-slate-600 dark:text-slate-300">
-                        {sit.atividade.resultado === 'falha' ? 'Falhou em' : sit.atividade.tipo === 'uso' ? 'Saiu do' : 'Concluiu'} <b>{sit.atividade.alvoNome}</b>. Pronto em {fmtHorario(sit.ate)}
-                    </p>
-                    <Barra de={sit.atividade.fim} ate={sit.ate} agora={agora} cor="bg-violet-500" />
-                    <p className="text-2xl font-black text-violet-600 tabular-nums">{fmtDuracao(sit.ate - agora)}</p>
-                    <div className="flex flex-wrap gap-2">
-                        <button className={btnSec} onClick={() => baixarIcs({ id: `${sit.atividade.id}-desc`, quando: sit.ate, titulo: `${h.apelido || info.nome} está pronto`, texto: 'O descanso terminou. Pode mandar de novo.' })}>
-                            <Calendar size={14} /> Calendário
+                <Contagem
+                    texto={`${
+                        sit.atividade.tipo === 'uso'
+                            ? t('Saiu do {destino}.', { destino: sit.atividade.alvoNome })
+                            : morreu(sit.atividade.resultado)
+                              ? t('Morreu em {destino}.', { destino: sit.atividade.alvoNome })
+                              : t('Concluiu {destino}.', { destino: sit.atividade.alvoNome })
+                    } ${t('Pronto em {horario}', { horario: fmtHorario(sit.ate) })}`}
+                    de={sit.atividade.fim}
+                    ate={sit.ate}
+                    agora={agora}
+                    cor="bg-violet-500"
+                    corTexto="text-violet-600 dark:text-violet-400"
+                    onAjustar={(ate) => acoes.ajustarDescanso(sit.atividade, ate)}
+                    onCalendario={() => baixarIcs(eventoPronto(h, sit.atividade, habitual?.nome))}
+                >
+                    <button className={btnSec} onClick={() => acoes.ajustarDescanso(sit.atividade, Date.now())}>
+                        <Check size={14} /> {t('Já está pronto')}
+                    </button>
+                    {sit.atividade.tipo === 'expedicao' && (
+                        <button className={btnSec} onClick={() => acoes.desfazer(sit.atividade)}>
+                            <RotateCcw size={14} /> {t('Corrigir resultado')}
                         </button>
-                        <button className={btnSec} onClick={() => onEncerrarDescanso(sit.atividade)} title="Use se pulou o descanso com itens ou habilidade">
-                            <Check size={14} /> Já está pronto
+                    )}
+                </Contagem>
+            )}
+        </div>
+    );
+};
+
+// Contagem regressiva com barra, ajuste de tempo e lembrete no calendário.
+const Contagem: React.FC<{
+    texto: string;
+    de: number;
+    ate: number;
+    agora: number;
+    cor: string;
+    corTexto: string;
+    onAjustar: (ate: number) => void;
+    onCalendario: () => void;
+    children?: React.ReactNode;
+}> = ({ texto: txt, de, ate, agora, cor, corTexto, onAjustar, onCalendario, children }) => {
+    const [ajuste, setAjuste] = useState<string | null>(null);
+    const horas = lerHoras(ajuste || '');
+    const p = ate > de ? Math.min(Math.max((agora - de) / (ate - de), 0), 1) : 1;
+    return (
+        <div className="space-y-2">
+            <p className={texto}>{txt}</p>
+            <div className="h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                <div className={`h-full ${cor}`} style={{ width: `${p * 100}%` }} />
+            </div>
+            <p className={`text-2xl font-black tabular-nums ${corTexto}`}>{fmtDuracao(ate - agora)}</p>
+            {ajuste !== null ? (
+                <form
+                    className="space-y-2"
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        if (horas === null) return;
+                        onAjustar(Date.now() + horas * HORA);
+                        setAjuste(null);
+                    }}
+                >
+                    <label className={rotulo}>
+                        {t('Quanto falta no jogo? (ex.: 2h30 ou 45min)')}
+                        <input autoFocus className={`${input} w-full mt-1`} value={ajuste} onChange={(e) => setAjuste(e.target.value)} />
+                    </label>
+                    <div className="flex gap-2">
+                        <button type="submit" className={btnPri} disabled={horas === null}>
+                            {t('Salvar')}
                         </button>
-                        {sit.atividade.tipo === 'expedicao' && (
-                            <button className={btnSec} onClick={() => onDesfazer(sit.atividade)}>
-                                <RotateCcw size={14} /> Corrigir resultado
-                            </button>
-                        )}
+                        <button type="button" className={btnSec} onClick={() => setAjuste(null)}>
+                            {t('Cancelar')}
+                        </button>
                     </div>
+                </form>
+            ) : (
+                <div className="flex flex-wrap gap-2">
+                    <button className={btnSec} onClick={() => setAjuste('')}>
+                        <Clock size={14} /> {t('Ajustar tempo')}
+                    </button>
+                    <button className={btnSec} onClick={onCalendario}>
+                        <Calendar size={14} /> {t('Calendário')}
+                    </button>
+                    {children}
                 </div>
             )}
         </div>
     );
 };
 
-const Barra: React.FC<{ de: number; ate: number; agora: number; cor: string }> = ({ de, ate, agora, cor }) => {
-    const p = ate > de ? Math.min(Math.max((agora - de) / (ate - de), 0), 1) : 1;
+const FormEnvio: React.FC<{
+    h: MeuHamster;
+    estado: Estado;
+    expedicoes: Expedicao[];
+    emUso: (id: string) => number;
+    onCancelar: () => void;
+    onEnviar: (d: Expedicao | Uso, horas: number, minutosAtras: number, nivelUso?: number) => void;
+}> = ({ h, estado, expedicoes, emUso, onCancelar, onEnviar }) => {
+    const ef = efeitosDe(h, estado.inventario);
+    const ativas = expedicoes.filter((e) => e.ativa);
+    const [destinoId, setDestinoId] = useState(() => (ativas.some((e) => e.id === h.habitual) ? h.habitual! : ativas[0]?.id || USOS[0]?.id || ''));
+    const [horasTxt, setHorasTxt] = useState('');
+    const [minAtras, setMinAtras] = useState('');
+    const [niveis, setNiveis] = useState(estado.usoNivel);
+
+    const exp = ativas.find((d) => d.id === destinoId);
+    const uso = USOS.find((u) => u.id === destinoId);
+    const nivelUso = uso ? (niveis[uso.id] ?? uso.nivelPadrao) : undefined;
+    const horasCalc = exp ? duracaoHoras(exp.horas, ef) : uso?.niveis.find((n) => n.nivel === nivelUso)?.horas || 0;
+    const horas = horasTxt.trim() ? lerHoras(horasTxt) : horasCalc;
+    const minutos = minAtras.trim() ? lerNumero(minAtras) : 0;
+    const lotado = !!uso && emUso(uso.id) >= uso.maxSimultaneos;
+    const habitual = expedicoes.find((e) => e.id === h.habitual);
+    const foraDoHabitual = !!habitual && !!exp && exp.id !== habitual.id;
+    const valido = (exp || uso) && !lotado && horas !== null && horas > 0 && minutos !== null && minutos >= 0;
+
     return (
-        <div className="h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
-            <div className={`h-full ${cor}`} style={{ width: `${p * 100}%` }} />
+        <form
+            className="space-y-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-900/50"
+            onSubmit={(e) => {
+                e.preventDefault();
+                if (valido) onEnviar((exp || uso)!, horas!, minutos!, nivelUso);
+            }}
+        >
+            <label className={rotulo}>
+                {t('Para onde?')}
+                <select
+                    className={`${input} w-full mt-1`}
+                    value={destinoId}
+                    onChange={(e) => {
+                        setDestinoId(e.target.value);
+                        setHorasTxt('');
+                    }}
+                >
+                    {ativas.map((e) => (
+                        <option key={e.id} value={e.id}>
+                            {e.nome} ({fmtHoras(e.horas)}){e.id === h.habitual ? ` · ${t('habitual')}` : ''}
+                        </option>
+                    ))}
+                    {USOS.map((u) => (
+                        <option key={u.id} value={u.id}>
+                            {u.nome} ({t('{n} de {max} vagas em uso', { n: emUso(u.id), max: u.maxSimultaneos })})
+                        </option>
+                    ))}
+                </select>
+            </label>
+            {uso && (
+                <label className={rotulo}>
+                    {t('Seu nível no {uso}', { uso: uso.nome })}
+                    <select className={`${input} w-full mt-1`} value={nivelUso} onChange={(e) => setNiveis({ ...niveis, [uso.id]: Number(e.target.value) })}>
+                        {uso.niveis.map((n) => (
+                            <option key={n.nivel} value={n.nivel}>
+                                {n.nivel ? t('Nível {n}: {horas}', { n: n.nivel, horas: fmtHoras(n.horas) }) : t('Sem melhoria: {horas}', { horas: fmtHoras(n.horas) })}
+                            </option>
+                        ))}
+                    </select>
+                </label>
+            )}
+            {exp && !!ef.tempo && (
+                <p className={nota}>{t('Para este hamster: {horas} (o mapa leva {mapa} e ele tem {pct} de tempo).', { horas: fmtHoras(horasCalc), mapa: fmtHoras(exp.horas), pct: fmtPct(ef.tempo) })}</p>
+            )}
+            {uso && <p className={nota}>{t('Nunca falha, e o descanso é sempre de {n} horas, sem efeito das habilidades.', { n: uso.descansoHoras })}</p>}
+            <div className="grid grid-cols-2 gap-2 items-end">
+                <label className={rotulo}>
+                    {t('Duração')}
+                    <input className={`${input} w-full mt-1`} placeholder={fmtHoras(horasCalc)} value={horasTxt} onChange={(e) => setHorasTxt(e.target.value)} />
+                </label>
+                <label className={rotulo}>
+                    {t('Saiu há quantos minutos?')}
+                    <input className={`${input} w-full mt-1`} inputMode="numeric" placeholder="0" value={minAtras} onChange={(e) => setMinAtras(e.target.value)} />
+                </label>
+            </div>
+            {foraDoHabitual && (
+                <p className="flex gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                    <AlertTriangle size={14} className="shrink-0" /> {t('Este hamster costuma ir para {expedicao}. Confira antes de mandar.', { expedicao: habitual!.nome })}
+                </p>
+            )}
+            {lotado && <p className="text-xs font-semibold text-rose-600">{t('O {uso} já está com {n} hamsters. Espere um sair.', { uso: uso!.nome, n: uso!.maxSimultaneos })}</p>}
+            {horas === null && <p className="text-xs font-semibold text-rose-600">{t('Escreva a duração assim: 2h30, 2,5 ou 45min.')}</p>}
+            <div className="flex gap-2">
+                <button type="submit" className={btnPri} disabled={!valido}>
+                    <Play size={16} /> {foraDoHabitual ? t('Enviar mesmo assim') : t('Confirmar')}
+                </button>
+                <button type="button" className={btnSec} onClick={onCancelar}>
+                    {t('Cancelar')}
+                </button>
+            </div>
+        </form>
+    );
+};
+
+// Concluiu ou Morreu, com as marcações que mudam o descanso.
+const Resultados: React.FC<{ h: MeuHamster; a: Atividade; estado: Estado; onRegistrar: (r: Resultado) => void }> = ({ h, a, estado, onRegistrar }) => {
+    const [pulou, setPulou] = useState(false);
+    const [pagou, setPagou] = useState(false);
+    const ef = efeitosDe(h, estado.inventario);
+    const nuncaDescansa = ef.especial === 'semDescanso';
+    const seConcluiu: Resultado = pulou ? 'pulou' : 'sucesso';
+    const seMorreu: Resultado = pagou ? 'falhaPaga' : 'falha';
+    const descanso = (r: Resultado) => {
+        const n = descansoHoras(r, ef);
+        return n > 0 ? t('descansa {horas}', { horas: fmtHoras(n) }) : t('sem descanso');
+    };
+    const chance = hamsterBySlug(h.slug)?.habilidades.find((x) => x.tipo === 'overtime')?.valor;
+    const caixa = 'flex items-start gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 min-h-[2rem]';
+    return (
+        <div className="space-y-3">
+            <p className={texto}>{t('Voltou de {destino} em {horario}. Como foi?', { destino: a.alvoNome, horario: fmtHorario(a.fim) })}</p>
+            <div className="grid grid-cols-2 gap-3 items-end">
+                {!nuncaDescansa && (
+                    <>
+                        {ef.especial === 'keepItGoing' ? (
+                            <span />
+                        ) : (
+                            <label className={caixa}>
+                                <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0" checked={pulou} onChange={(e) => setPulou(e.target.checked)} />
+                                <span>
+                                    {t('Pulou o descanso')}
+                                    {chance ? ` (${t('{pct} de chance', { pct: chance })})` : ''}
+                                </span>
+                            </label>
+                        )}
+                        <label className={caixa}>
+                            <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0" checked={pagou} onChange={(e) => setPagou(e.target.checked)} />
+                            {t('Paguei o resgate')}
+                        </label>
+                    </>
+                )}
+                <button className={`${btnOk} flex-col !gap-0`} onClick={() => onRegistrar(seConcluiu)}>
+                    <span className="inline-flex items-center gap-1.5">
+                        <Check size={16} /> {t('Concluiu')}
+                    </span>
+                    <span className="text-xs font-normal">{descanso(seConcluiu)}</span>
+                </button>
+                <button className={`${btnBad} flex-col !gap-0`} onClick={() => onRegistrar(seMorreu)}>
+                    <span className="inline-flex items-center gap-1.5">
+                        <X size={16} /> {t('Morreu')}
+                    </span>
+                    <span className="text-xs font-normal">{descanso(seMorreu)}</span>
+                </button>
+            </div>
+            <p className={nota}>{t('O descanso conta do fim da expedição.')}</p>
         </div>
     );
 };
@@ -709,25 +758,34 @@ const Barra: React.FC<{ de: number; ate: number; agora: number; cor: string }> =
 // ---------------------------------------------------------------------------
 // Meus hamsters
 // ---------------------------------------------------------------------------
-const AbaHamsters: React.FC<{ estado: Estado; expedicoes: Expedicao[]; setEstado: React.Dispatch<React.SetStateAction<Estado>> }> = ({ estado, expedicoes, setEstado }) => {
-    const [slug, setSlug] = useState(HAMSTERS[0].slug);
+const AbaHamsters: React.FC<{ estado: Estado; expedicoes: Expedicao[]; setEstado: SetEstado }> = ({ estado, expedicoes, setEstado }) => {
+    const { hamsters } = hamsterData();
+    const porGeracao = [1, 2, 3].map((g) => hamsters.filter((h) => h.geracao === g).sort((a, b) => a.nome.localeCompare(b.nome)));
+    const [slug, setSlug] = useState(porGeracao[0][0].slug);
     const [qtd, setQtd] = useState('1');
-    const porGeracao = [1, 2, 3].map((g) => HAMSTERS.filter((h) => h.geracao === g).sort((a, b) => a.nome.localeCompare(b.nome)));
 
-    const mudar = (id: string, patch: Partial<MeuHamster>) =>
-        setEstado((e) => ({ ...e, inventario: e.inventario.map((h) => (h.id === id ? { ...h, ...patch } : h)) }));
-    const num = (v: string) => (v.trim() === '' ? null : parseFloat(v.replace(',', '.')));
+    const mudar = (id: string, patch: Partial<MeuHamster>) => setEstado((e) => ({ ...e, inventario: e.inventario.map((h) => (h.id === id ? { ...h, ...patch } : h)) }));
 
     return (
         <section className="space-y-4">
-            <div className={`${card} p-4 space-y-3`}>
-                <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">Adicionar hamster</h2>
+            <form
+                className={`${card} p-4 space-y-3`}
+                onSubmit={(ev) => {
+                    ev.preventDefault();
+                    const n = Math.min(Math.max(parseInt(qtd, 10) || 1, 1), 20);
+                    const novos: MeuHamster[] = Array.from({ length: n }, () => ({ id: novoId(), slug, build: {}, criadoEm: Date.now() }));
+                    // Os novos entram no começo da lista, logo abaixo do formulário.
+                    setEstado((e) => ({ ...e, inventario: [...novos, ...e.inventario] }));
+                    setQtd('1');
+                }}
+            >
+                <h2 className={titulo}>{t('Adicionar hamster')}</h2>
                 <div className="flex flex-wrap gap-2 items-end">
-                    <label className="text-xs font-bold text-slate-600 dark:text-slate-300 flex-1 min-w-[200px]">
-                        Hamster
+                    <label className={`${rotulo} flex-1 min-w-[180px]`}>
+                        {t('Hamster')}
                         <select className={`${input} w-full mt-1`} value={slug} onChange={(e) => setSlug(e.target.value)}>
                             {porGeracao.map((lista, i) => (
-                                <optgroup key={i} label={`${i + 1}ª geração`}>
+                                <optgroup key={i} label={t('{n}ª geração', { n: i + 1 })}>
                                     {lista.map((h) => (
                                         <option key={h.slug} value={h.slug}>
                                             {h.nome}
@@ -737,79 +795,83 @@ const AbaHamsters: React.FC<{ estado: Estado; expedicoes: Expedicao[]; setEstado
                             ))}
                         </select>
                     </label>
-                    <label className="text-xs font-bold text-slate-600 dark:text-slate-300 w-24">
-                        Quantos
+                    <label className={`${rotulo} w-20`}>
+                        {t('Quantos')}
                         <input className={`${input} w-full mt-1`} inputMode="numeric" value={qtd} onChange={(e) => setQtd(e.target.value)} />
                     </label>
-                    <button
-                        className={btnPri}
-                        onClick={() => {
-                            const n = Math.min(Math.max(parseInt(qtd, 10) || 1, 1), 20);
-                            const novos: MeuHamster[] = Array.from({ length: n }, () => ({ id: novoId(), slug, build: {}, criadoEm: Date.now() }));
-                            setEstado((e) => ({ ...e, inventario: [...e.inventario, ...novos] }));
-                        }}
-                    >
-                        <Plus size={16} /> Adicionar
+                    <button type="submit" className={btnPri}>
+                        <Plus size={16} /> {t('Adicionar')}
                     </button>
                 </div>
-                <p className="text-xs text-slate-500">Tem dois iguais? Adicione os dois e dê um apelido para cada um, assim o painel mostra qual está em qual expedição.</p>
-            </div>
+                <p className={nota}>
+                    {estado.inventario.length > 0 && <b>{t('Você tem {n} cadastrados.', { n: estado.inventario.length })} </b>}
+                    {t('Tem dois iguais? Adicione os dois e dê um apelido para cada um.')}
+                </p>
+            </form>
 
             {estado.inventario.map((h) => {
                 const info = hamsterBySlug(h.slug)!;
                 const ef = efeitosDe(h, estado.inventario);
-                const sets = setsOf(h.slug);
                 return (
                     <div key={h.id} className={`${card} p-4 space-y-3`}>
                         <div className="flex justify-between items-start gap-2">
                             <div>
-                                <p className="font-display font-bold text-lg text-slate-900 dark:text-white">{info.nome}</p>
-                                <p className="text-xs text-slate-500">
-                                    {info.geracao}ª geração · Vida {info.vida} · Força {info.forca} · Sorte {info.sorte}
-                                    {sets.length > 0 && ` · ${sets.map((s) => s.nome).join(', ')}`}
+                                <p className={titulo}>{info.nome}</p>
+                                <p className={nota}>
+                                    {[
+                                        t('{n}ª geração', { n: info.geracao }),
+                                        `${t('Vida')} ${info.vida}`,
+                                        `${t('Força')} ${info.forca}`,
+                                        `${t('Sorte')} ${info.sorte}`,
+                                        ...setsOf(h.slug).map((s) => s.nome),
+                                    ].join(' · ')}
                                 </p>
                             </div>
                             <button
                                 className={btnSec}
-                                aria-label={`Remover ${info.nome}`}
+                                aria-label={t('Remover {hamster}', { hamster: nomeCurto(h) })}
                                 onClick={() =>
-                                    confirm(`Remover ${h.apelido || info.nome} e todo o histórico dele?`) &&
-                                    setEstado((e) => ({ ...e, inventario: e.inventario.filter((x) => x.id !== h.id), atividades: e.atividades.filter((a) => a.hamsterId !== h.id) }))
+                                    confirm(t('Remover {hamster} e todo o histórico dele?', { hamster: nomeCurto(h) })) &&
+                                    setEstado((e) => ({
+                                        ...e,
+                                        inventario: e.inventario.filter((x) => x.id !== h.id),
+                                        atividades: e.atividades.filter((a) => a.hamsterId !== h.id),
+                                        acumulado: Object.fromEntries(Object.entries(e.acumulado).filter(([k]) => !k.startsWith(`${h.id}|`))),
+                                    }))
                                 }
                             >
                                 <Trash2 size={14} />
                             </button>
                         </div>
-                        <div className="grid gap-2 sm:grid-cols-3">
-                            <label className="text-xs font-bold text-slate-600 dark:text-slate-300">
-                                Apelido (opcional)
+                        <div className="grid gap-2 grid-cols-2 sm:grid-cols-3">
+                            <label className={rotulo}>
+                                {t('Apelido (opcional)')}
                                 <input className={`${input} w-full mt-1`} value={h.apelido || ''} maxLength={40} onChange={(e) => mudar(h.id, { apelido: e.target.value || undefined })} />
                             </label>
-                            <label className="text-xs font-bold text-slate-600 dark:text-slate-300">
-                                Nível
-                                <input className={`${input} w-full mt-1`} inputMode="numeric" value={h.nivel ?? ''} onChange={(e) => mudar(h.id, { nivel: num(e.target.value) })} />
-                            </label>
-                            <label className="text-xs font-bold text-slate-600 dark:text-slate-300">
-                                Expedição habitual
+                            <CampoNumero rotuloTxt={t('Nível')} valor={h.nivel} onMudar={(nivel) => mudar(h.id, { nivel })} />
+                            <label className={`${rotulo} col-span-2 sm:col-span-1`}>
+                                {t('Expedição habitual')}
                                 <select className={`${input} w-full mt-1`} value={h.habitual || ''} onChange={(e) => mudar(h.id, { habitual: e.target.value || null })}>
-                                    <option value="">Nenhuma</option>
-                                    {expedicoes.map((x) => (
-                                        <option key={x.id} value={x.id}>
-                                            {x.nome} ({fmtHoras(x.horas)})
-                                        </option>
-                                    ))}
+                                    <option value="">{t('Nenhuma')}</option>
+                                    {expedicoes
+                                        .filter((x) => x.ativa || x.id === h.habitual)
+                                        .map((x) => (
+                                            <option key={x.id} value={x.id}>
+                                                {x.nome} ({fmtHoras(x.horas)})
+                                            </option>
+                                        ))}
                                 </select>
                             </label>
                         </div>
                         {info.construtor && (
                             <div className="grid gap-2 sm:grid-cols-3">
                                 {info.construtor.map((slot) => (
-                                    <label key={slot.espaco} className="text-xs font-bold text-slate-600 dark:text-slate-300">
-                                        Construtor, espaço {slot.espaco}
+                                    <label key={slot.espaco} className={rotulo}>
+                                        {t('Construtor, espaço {n}', { n: slot.espaco })}
                                         <select
                                             className={`${input} w-full mt-1`}
                                             value={h.build?.[String(slot.espaco)] ?? 0}
-                                            onChange={(e) => mudar(h.id, { build: { ...(h.build || {}), [String(slot.espaco)]: parseInt(e.target.value, 10) } })}
+                                            onChange={(e) => mudar(h.id, { build: { ...(h.build || {}), [String(slot.espaco)]: Number(e.target.value) } })}
                                         >
                                             {slot.opcoes.map((o, i) => (
                                                 <option key={i} value={i}>
@@ -823,27 +885,30 @@ const AbaHamsters: React.FC<{ estado: Estado; expedicoes: Expedicao[]; setEstado
                         )}
                         <details className="text-sm">
                             <summary className="cursor-pointer text-xs font-bold text-slate-600 dark:text-slate-300">
-                                Tempos usados: descanso {fmtPct(ef.relax)}, expedição {fmtPct(ef.tempo)}
-                                {ef.restRelay ? `, revezamento ${ef.restRelay} min/h` : ''}
-                                {ef.especial === 'semDescanso' ? ', sem descanso' : ef.especial === 'keepItGoing' ? ', sem descanso após vitória e triplo após falha' : ''}
+                                {t('Tempos usados: descanso {relax}, expedição {tempo}', { relax: fmtPct(ef.relax), tempo: fmtPct(ef.tempo) })}
+                                {ef.especial === 'semDescanso' && `. ${t('Nunca descansa.')}`}
+                                {ef.especial === 'keepItGoing' && `. ${t('Não descansa quando conclui.')}`}
                             </summary>
                             <div className="mt-2 space-y-2">
-                                <p className="text-xs text-slate-500">
-                                    Calculado a partir de: {ef.origem.length ? ef.origem.join(', ') : 'nenhuma habilidade que mexa no tempo'}. Se no jogo aparecer outro valor, escreva o total aqui.
+                                <p className={nota}>
+                                    {ef.origem.length ? t('Vem de: {origem}.', { origem: ef.origem.join(', ') }) : t('Nenhuma habilidade dele mexe no tempo.')}{' '}
+                                    {t('Se o jogo mostrar outro valor, escreva o total aqui.')}
                                 </p>
-                                <div className="grid gap-2 sm:grid-cols-3">
-                                    <label className="text-xs font-bold text-slate-600 dark:text-slate-300">
-                                        Descanso total (%)
-                                        <input className={`${input} w-full mt-1`} inputMode="decimal" placeholder="automático" value={h.relaxManual ?? ''} onChange={(e) => mudar(h.id, { relaxManual: num(e.target.value) })} />
-                                    </label>
-                                    <label className="text-xs font-bold text-slate-600 dark:text-slate-300">
-                                        Tempo de expedição total (%)
-                                        <input className={`${input} w-full mt-1`} inputMode="decimal" placeholder="automático" value={h.tempoManual ?? ''} onChange={(e) => mudar(h.id, { tempoManual: num(e.target.value) })} />
-                                    </label>
-                                    <label className="text-xs font-bold text-slate-600 dark:text-slate-300">
-                                        Revezamento (min por hora)
-                                        <input className={`${input} w-full mt-1`} inputMode="decimal" placeholder="automático" value={h.restRelayManual ?? ''} onChange={(e) => mudar(h.id, { restRelayManual: num(e.target.value) })} />
-                                    </label>
+                                <div className="grid gap-2 sm:grid-cols-2">
+                                    <CampoNumero
+                                        sinalTrocado
+                                        rotuloTxt={t('Descanso: quantos % a menos')}
+                                        placeholder={t('automático')}
+                                        valor={h.relaxManual}
+                                        onMudar={(relaxManual) => mudar(h.id, { relaxManual })}
+                                    />
+                                    <CampoNumero
+                                        sinalTrocado
+                                        rotuloTxt={t('Tempo de expedição: quantos % a menos')}
+                                        placeholder={t('automático')}
+                                        valor={h.tempoManual}
+                                        onMudar={(tempoManual) => mudar(h.id, { tempoManual })}
+                                    />
                                 </div>
                             </div>
                         </details>
@@ -857,17 +922,19 @@ const AbaHamsters: React.FC<{ estado: Estado; expedicoes: Expedicao[]; setEstado
 // ---------------------------------------------------------------------------
 // Expedições
 // ---------------------------------------------------------------------------
-const AbaExpedicoes: React.FC<{ estado: Estado; expedicoes: Expedicao[]; agora: number; setEstado: React.Dispatch<React.SetStateAction<Estado>> }> = ({ estado, expedicoes, agora, setEstado }) => {
+const AbaExpedicoes: React.FC<{ estado: Estado; expedicoes: Expedicao[]; agora: number; setEstado: SetEstado }> = ({ estado, expedicoes, agora, setEstado }) => {
     const [nome, setNome] = useState('');
-    const [horas, setHoras] = useState('');
+    const [horasTxt, setHorasTxt] = useState('');
+    const horas = lerHoras(horasTxt);
+    const mudarLocais = (fn: (x: Estado['expLocais']) => Estado['expLocais']) => setEstado((e) => ({ ...e, expLocais: fn(e.expLocais) }));
     const override = (id: string, patch: { horas?: number; ativa?: boolean }) =>
-        setEstado((e) => ({ ...e, expLocais: { ...e.expLocais, overrides: { ...e.expLocais.overrides, [id]: { ...(e.expLocais.overrides[id] || {}), ...patch } } } }));
+        mudarLocais((l) => ({ ...l, overrides: { ...l.overrides, [id]: { ...(l.overrides[id] || {}), ...patch } } }));
     return (
         <section className="space-y-4">
             <div className={`${card} p-4 space-y-3`}>
-                <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">Expedições da temporada</h2>
-                <p className="text-xs text-slate-500">
-                    Lista do site: {TEMPORADA}. Se o jogo mudar antes de o site ser atualizado, ajuste as horas aqui. A mudança vale só para este aparelho (e vai junto no backup).
+                <h2 className={titulo}>{t('Expedições da temporada')}</h2>
+                <p className={nota}>
+                    {t('Lista do site: {temporada}. Se o jogo mudar antes do site, ajuste as horas aqui. A mudança vale só para este aparelho e vai junto no backup.', { temporada: TEMPORADA })}
                 </p>
                 <div className="space-y-2">
                     {expedicoes.map((x) => {
@@ -877,86 +944,86 @@ const AbaExpedicoes: React.FC<{ estado: Estado; expedicoes: Expedicao[]; agora: 
                                 <div className="flex flex-wrap items-center gap-2 justify-between">
                                     <p className="font-bold text-slate-800 dark:text-white">
                                         {x.nome}
-                                        {x.dificuldade ? <span className="text-xs font-normal text-slate-500"> · dificuldade {x.dificuldade}</span> : null}
+                                        {x.dificuldade ? <span className={`${nota} font-normal`}> · {t('dificuldade {n}', { n: x.dificuldade })}</span> : null}
                                     </p>
                                     <div className="flex items-center gap-2">
-                                        <label className="text-xs text-slate-500 flex items-center gap-1">
-                                            horas
+                                        <label className={`${nota} flex items-center gap-1`}>
+                                            {t('Duração')}
                                             <input
+                                                key={x.horas}
                                                 className={`${input} w-20 !py-1`}
-                                                inputMode="decimal"
-                                                defaultValue={String(x.horas).replace('.', ',')}
+                                                defaultValue={fmtHoras(x.horas)}
                                                 onBlur={(e) => {
-                                                    const v = parseFloat(e.target.value.replace(',', '.'));
-                                                    if (v > 0 && v !== x.horas) {
-                                                        if (x.extra) setEstado((s) => ({ ...s, expLocais: { ...s.expLocais, extras: s.expLocais.extras.map((y) => (y.id === x.id ? { ...y, horas: v } : y)) } }));
-                                                        else override(x.id, { horas: v });
-                                                    }
+                                                    const v = lerHoras(e.target.value);
+                                                    if (!v || v === x.horas) e.target.value = fmtHoras(x.horas);
+                                                    else if (x.extra) mudarLocais((l) => ({ ...l, extras: l.extras.map((y) => (y.id === x.id ? { ...y, horas: v } : y)) }));
+                                                    else override(x.id, { horas: v });
                                                 }}
                                             />
                                         </label>
                                         {x.extra ? (
-                                            <button className={btnSec} onClick={() => setEstado((s) => ({ ...s, expLocais: { ...s.expLocais, extras: s.expLocais.extras.filter((y) => y.id !== x.id) } }))}>
+                                            <button className={btnSec} aria-label={t('Apagar {expedicao}', { expedicao: x.nome })} onClick={() => mudarLocais((l) => ({ ...l, extras: l.extras.filter((y) => y.id !== x.id) }))}>
                                                 <Trash2 size={14} />
                                             </button>
                                         ) : (
                                             <button className={btnSec} onClick={() => override(x.id, { ativa: !x.ativa })}>
-                                                {x.ativa ? 'Esconder' : 'Mostrar'}
+                                                {x.ativa ? t('Esconder') : t('Mostrar')}
                                             </button>
                                         )}
                                     </div>
                                 </div>
-                                <p className="text-xs text-slate-500 mt-1">
-                                    {habituais.length ? `Habituais: ${habituais.map((h) => nomeDe(h)).join(', ')}` : 'Nenhum hamster com esta expedição como habitual.'}
-                                </p>
+                                <p className={`${nota} mt-1`}>{habituais.length ? t('Costumam ir: {hamsters}', { hamsters: habituais.map(nomeDe).join(', ') }) : t('Nenhum hamster tem esta como habitual.')}</p>
                             </div>
                         );
                     })}
                 </div>
-                <div className="flex flex-wrap gap-2 items-end pt-2">
-                    <label className="text-xs font-bold text-slate-600 dark:text-slate-300 flex-1 min-w-[160px]">
-                        Nova expedição
-                        <input className={`${input} w-full mt-1`} value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Nome" />
+                <form
+                    className="flex flex-wrap gap-2 items-end pt-2"
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        if (!nome.trim() || !horas) return;
+                        mudarLocais((l) => ({ ...l, extras: [...l.extras, { id: 'x-' + novoId().slice(0, 8), nome: nome.trim().slice(0, 40), horas, ativa: true, extra: true }] }));
+                        setNome('');
+                        setHorasTxt('');
+                    }}
+                >
+                    <label className={`${rotulo} flex-1 min-w-[160px]`}>
+                        {t('Nova expedição')}
+                        <input className={`${input} w-full mt-1`} value={nome} onChange={(e) => setNome(e.target.value)} placeholder={t('Nome')} />
                     </label>
-                    <label className="text-xs font-bold text-slate-600 dark:text-slate-300 w-24">
-                        Horas
-                        <input className={`${input} w-full mt-1`} inputMode="decimal" value={horas} onChange={(e) => setHoras(e.target.value)} />
+                    <label className={`${rotulo} w-24`}>
+                        {t('Duração')}
+                        <input className={`${input} w-full mt-1`} value={horasTxt} onChange={(e) => setHorasTxt(e.target.value)} placeholder="24h" />
                     </label>
-                    <button
-                        className={btnPri}
-                        disabled={!nome.trim() || !(parseFloat(horas.replace(',', '.')) > 0)}
-                        onClick={() => {
-                            const ex: Expedicao = { id: 'x-' + novoId().slice(0, 8), nome: nome.trim().slice(0, 40), horas: parseFloat(horas.replace(',', '.')), ativa: true, extra: true };
-                            setEstado((s) => ({ ...s, expLocais: { ...s.expLocais, extras: [...s.expLocais.extras, ex] } }));
-                            setNome('');
-                            setHoras('');
-                        }}
-                    >
-                        <Plus size={16} /> Adicionar
+                    <button type="submit" className={btnPri} disabled={!nome.trim() || !horas}>
+                        <Plus size={16} /> {t('Adicionar')}
                     </button>
-                    {(Object.keys(estado.expLocais.overrides).length > 0 || estado.expLocais.extras.length > 0) && (
-                        <button className={btnSec} onClick={() => confirm('Voltar para a lista de expedições do site?') && setEstado((s) => ({ ...s, expLocais: { overrides: {}, extras: [] } }))}>
-                            <RotateCcw size={14} /> Restaurar lista do site
-                        </button>
-                    )}
-                </div>
+                </form>
+                {(Object.keys(estado.expLocais.overrides).length > 0 || estado.expLocais.extras.length > 0) && (
+                    <button className={btnSec} onClick={() => confirm(t('Voltar para a lista de expedições do site?')) && mudarLocais(() => ({ overrides: {}, extras: [] }))}>
+                        <RotateCcw size={14} /> {t('Restaurar lista do site')}
+                    </button>
+                )}
             </div>
 
             {USOS.map((u) => {
-                const dentro = estado.atividades.filter((a) => a.alvoId === u.id && a.inicio <= agora && agora < a.fim);
+                const dentro = estado.atividades.filter((a) => a.alvoId === u.id && agora < a.fim);
                 return (
                     <div key={u.id} className={`${card} p-4 space-y-2`}>
-                        <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
-                            <Snowflake size={18} className="text-sky-500" /> {u.nome}: {dentro.length}/{u.maxSimultaneos} vagas em uso
+                        <h2 className={`${titulo} flex items-center gap-2`}>
+                            <Snowflake size={18} className="text-sky-500" /> {u.nome}: {t('{n} de {max} vagas em uso', { n: dentro.length, max: u.maxSimultaneos })}
                         </h2>
-                        <p className="text-xs text-slate-500">
-                            {u.horas} h rodando e {u.descansoHoras} h de descanso, sempre, sem efeito das habilidades. Até {u.maxSimultaneos} hamsters ao mesmo tempo.
+                        <p className={nota}>
+                            {t('A duração depende do nível que você comprou no evento: {niveis}. O descanso é sempre de {n} horas.', {
+                                niveis: u.niveis.map((n) => (n.nivel ? t('nível {n}, {horas}', { n: n.nivel, horas: fmtHoras(n.horas) }) : t('sem melhoria, {horas}', { horas: fmtHoras(n.horas) }))).join('; '),
+                                n: u.descansoHoras,
+                            })}
                         </p>
                         {dentro.map((a) => {
                             const h = estado.inventario.find((x) => x.id === a.hamsterId);
                             return (
-                                <p key={a.id} className="text-sm text-slate-600 dark:text-slate-300">
-                                    {h ? nomeDe(h) : '?'}: sai em {fmtDuracao(a.fim - agora)}
+                                <p key={a.id} className={texto}>
+                                    {t('{hamster} sai em {tempo}', { hamster: h ? nomeDe(h) : '?', tempo: fmtDuracao(a.fim - agora) })}
                                 </p>
                             );
                         })}
@@ -971,47 +1038,47 @@ const AbaExpedicoes: React.FC<{ estado: Estado; expedicoes: Expedicao[]; agora: 
 // Estatísticas
 // ---------------------------------------------------------------------------
 const AbaEstatisticas: React.FC<{ estado: Estado; destinoNome: (id: string) => string; onApagar: (a: Atividade) => void }> = ({ estado, destinoNome, onApagar }) => {
-    const mapa = useMemo(() => estatisticas(estado.atividades), [estado.atividades]);
-    const linhas = [...mapa.entries()]
-        .map(([k, v]) => {
-            const [hid, alvo] = k.split('|');
-            const h = estado.inventario.find((x) => x.id === hid);
-            return { h, alvo, ...v };
-        })
-        .filter((l) => l.h)
-        .sort((a, b) => nomeDe(a.h!).localeCompare(nomeDe(b.h!)) || b.total - a.total);
-    const historico = [...estado.atividades].sort((a, b) => b.inicio - a.inicio).slice(0, 40);
-    const taxa = (s: number, t: number) => (t ? `${Math.round((s / t) * 100)}%` : '-');
-
+    const linhas = useMemo(
+        () =>
+            Object.entries(estatisticas(estado))
+                .map(([k, v]) => ({ h: estado.inventario.find((x) => x.id === k.split('|')[0])!, alvo: k.split('|')[1], ...v }))
+                .filter((l) => l.h)
+                .sort((a, b) => nomeDe(a.h).localeCompare(nomeDe(b.h)) || b.total - a.total),
+        [estado]
+    );
+    const historico = useMemo(() => [...estado.atividades].sort((a, b) => b.inicio - a.inicio).slice(0, 40), [estado.atividades]);
+    const th = 'py-2 pr-3 text-right';
+    const rotuloResultado = (r?: Resultado | null) =>
+        r === 'sucesso' ? t('concluiu') : r === 'pulou' ? t('concluiu, sem descanso') : r === 'falha' ? t('morreu') : r === 'falhaPaga' ? t('morreu, com resgate') : t('em andamento');
     return (
         <section className="space-y-4">
             <div className={`${card} p-4 space-y-3`}>
-                <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">Resultados por hamster e destino</h2>
+                <h2 className={titulo}>{t('Resultados por hamster e destino')}</h2>
                 {linhas.length === 0 ? (
-                    <p className="text-sm text-slate-500">As estatísticas aparecem depois que você marcar os primeiros resultados.</p>
+                    <p className={texto}>{t('As estatísticas aparecem depois que você marcar os primeiros resultados.')}</p>
                 ) : (
                     <div className="overflow-x-auto custom-scrollbar">
                         <table className="w-full text-sm">
                             <thead>
-                                <tr className="text-left text-xs uppercase text-slate-500">
-                                    <th className="py-2 pr-3">Hamster</th>
-                                    <th className="py-2 pr-3">Destino</th>
-                                    <th className="py-2 pr-3 text-right">Vezes</th>
-                                    <th className="py-2 pr-3 text-right">Concluiu</th>
-                                    <th className="py-2 pr-3 text-right">Falhou</th>
-                                    <th className="py-2 pr-3 text-right">Taxa de sucesso</th>
-                                    <th className="py-2 text-right">Horas fora</th>
+                                <tr className="text-left text-xs uppercase text-slate-500 dark:text-slate-400">
+                                    <th className="py-2 pr-3">{t('Hamster')}</th>
+                                    <th className="py-2 pr-3">{t('Destino')}</th>
+                                    <th className={th}>{t('Vezes')}</th>
+                                    <th className={th}>{t('Concluiu')}</th>
+                                    <th className={th}>{t('Morreu')}</th>
+                                    <th className={th}>{t('Sucesso')}</th>
+                                    <th className="py-2 text-right">{t('Horas fora')}</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                {linhas.map((l, i) => (
-                                    <tr key={i} className="border-t border-slate-100 dark:border-slate-700">
-                                        <td className="py-2 pr-3 font-semibold">{nomeDe(l.h!)}</td>
+                                {linhas.map((l) => (
+                                    <tr key={`${l.h.id}|${l.alvo}`} className="border-t border-slate-100 dark:border-slate-700">
+                                        <td className="py-2 pr-3 font-semibold">{nomeDe(l.h)}</td>
                                         <td className="py-2 pr-3">{destinoNome(l.alvo)}</td>
-                                        <td className="py-2 pr-3 text-right tabular-nums">{l.total}</td>
-                                        <td className="py-2 pr-3 text-right tabular-nums text-emerald-600">{l.sucesso}</td>
-                                        <td className="py-2 pr-3 text-right tabular-nums text-rose-600">{l.falha}</td>
-                                        <td className="py-2 pr-3 text-right tabular-nums font-bold">{taxa(l.sucesso, l.total)}</td>
+                                        <td className={`${th} tabular-nums`}>{l.total}</td>
+                                        <td className={`${th} tabular-nums text-emerald-600`}>{l.sucesso}</td>
+                                        <td className={`${th} tabular-nums text-rose-600`}>{l.morte}</td>
+                                        <td className={`${th} tabular-nums font-bold`}>{l.total ? `${Math.round((l.sucesso / l.total) * 100)}%` : '-'}</td>
                                         <td className="py-2 text-right tabular-nums">{fmtHoras(l.horas)}</td>
                                     </tr>
                                 ))}
@@ -1022,16 +1089,15 @@ const AbaEstatisticas: React.FC<{ estado: Estado; destinoNome: (id: string) => s
             </div>
             {historico.length > 0 && (
                 <div className={`${card} p-4 space-y-2`}>
-                    <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">Últimos envios</h2>
+                    <h2 className={titulo}>{t('Últimos envios')}</h2>
                     {historico.map((a) => {
                         const h = estado.inventario.find((x) => x.id === a.hamsterId);
-                        const r = a.resultado === 'falha' ? 'falhou' : a.resultado === 'pulou' ? 'concluiu, sem descanso' : a.resultado ? 'concluiu' : 'em andamento';
                         return (
-                            <div key={a.id} className="flex items-center justify-between gap-2 text-sm border-t border-slate-100 dark:border-slate-700 pt-2">
-                                <span className="text-slate-600 dark:text-slate-300">
-                                    {fmtHorario(a.inicio)} · <b>{h ? nomeDe(h) : '?'}</b> · {a.alvoNome} · {r}
+                            <div key={a.id} className="flex items-center justify-between gap-2 border-t border-slate-100 dark:border-slate-700 pt-2">
+                                <span className={texto}>
+                                    {fmtHorario(a.inicio)} · <b>{h ? nomeDe(h) : '?'}</b> · {a.alvoNome} · {rotuloResultado(a.tipo === 'uso' ? null : a.resultado)}
                                 </span>
-                                <button className="text-slate-400 hover:text-rose-600" aria-label="Apagar registro" onClick={() => confirm('Apagar este registro?') && onApagar(a)}>
+                                <button className="p-2 text-slate-400 hover:text-rose-600" aria-label={t('Apagar registro')} onClick={() => confirm(t('Apagar este registro?')) && onApagar(a)}>
                                     <Trash2 size={14} />
                                 </button>
                             </div>
@@ -1044,193 +1110,273 @@ const AbaEstatisticas: React.FC<{ estado: Estado; destinoNome: (id: string) => s
 };
 
 // ---------------------------------------------------------------------------
-// Avisos e backup
+// Avisos, instalação e backup
 // ---------------------------------------------------------------------------
+type InstallEvent = Event & { prompt: () => Promise<unknown> };
+declare global {
+    interface Window {
+        __rkInstallPrompt?: InstallEvent | null;
+    }
+}
+const estaInstalado = () => !!(window.matchMedia?.('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone);
+
 const AbaBackup: React.FC<{
     estado: Estado;
-    setEstado: React.Dispatch<React.SetStateAction<Estado>>;
+    eventos: Evento[];
+    setEstado: SetEstado;
     setAviso: (s: string | null) => void;
-    reagendarTudo: (e: Estado) => number;
     permissao: string;
     onAtivar: () => void;
-}> = ({ estado, setEstado, setAviso, reagendarTudo, permissao, onAtivar }) => {
-    const [texto, setTexto] = useState('');
+    instalado: boolean;
+}> = ({ estado, eventos, setEstado, setAviso, permissao, onAtivar, instalado }) => {
+    const [colado, setColado] = useState('');
     const [testando, setTestando] = useState(false);
+    const [podeInstalar, setPodeInstalar] = useState(!!window.__rkInstallPrompt);
     const arquivo = useRef<HTMLInputElement>(null);
+    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (/macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 
-    const exportar = () => JSON.stringify({ ...estado, exportadoEm: Date.now() });
+    useEffect(() => {
+        const f = () => setPodeInstalar(true);
+        window.addEventListener('rk-install-available', f);
+        return () => window.removeEventListener('rk-install-available', f);
+    }, []);
+
+    const exportar = () => JSON.stringify(estado);
 
     const importar = (raw: string) => {
-        let dados: unknown;
+        let novo: Estado;
         try {
-            dados = JSON.parse(raw);
+            novo = normalizarEstado(JSON.parse(raw));
         } catch {
-            setAviso('Esse arquivo ou texto não é um backup válido do gerenciador.');
+            setAviso(t('Isso não é um backup do gerenciador. Nada foi alterado.'));
             return;
         }
-        const novo = normalizarEstado(dados);
         if (!novo.inventario.length) {
-            setAviso('O backup não tem nenhum hamster. Nada foi alterado.');
+            setAviso(t('O backup não tem nenhum hamster. Nada foi alterado.'));
             return;
         }
-        if (!confirm(`Trocar os dados deste aparelho pelo backup (${novo.inventario.length} hamsters, ${novo.atividades.length} registros)?`)) return;
+        if (estado.inventario.length && !confirm(t('Trocar os dados deste aparelho pelos do backup ({n} hamsters)?', { n: novo.inventario.length }))) return;
         // Avisos que já passaram não tocam de novo neste aparelho.
-        novo.avisados = eventosDe(novo).filter((ev) => ev.quando <= Date.now()).map((ev) => ev.id);
+        novo.avisados = eventosDe(novo)
+            .filter((ev) => ev.quando <= Date.now())
+            .map((ev) => ev.id);
         setEstado(novo);
-        const n = reagendarTudo(novo);
-        setAviso(`Backup importado. Os tempos foram recalculados pelo horário de agora.${n ? ` ${n} avisos foram reagendados no ntfy.` : ''}`);
+        setColado('');
+        setAviso(t('Backup importado: {n} hamsters. O tempo que falta já está certo.', { n: novo.inventario.length }));
     };
+
+    const statusAvisos =
+        permissao === 'granted'
+            ? t('Ativados. Tocam com o gerenciador aberto.')
+            : permissao === 'denied'
+              ? t('Bloqueados no navegador. Libere as notificações nas configurações do site.')
+              : permissao === 'unsupported'
+                ? ios && !instalado
+                    ? t('No iPhone, instale o app primeiro e abra pelo ícone.')
+                    : t('Este navegador não mostra avisos.')
+                : t('Desativados.');
 
     return (
         <section className="space-y-4">
+            <div className={`${card} p-4 grid gap-4 md:grid-cols-2`}>
+                <div className="flex gap-3">
+                    {permissao === 'granted' ? <Bell className="text-emerald-600 shrink-0" size={20} /> : <BellOff className="text-slate-400 shrink-0" size={20} />}
+                    <div className="space-y-2">
+                        <h2 className={titulo}>{t('Avisos neste aparelho')}</h2>
+                        <p className={texto}>{statusAvisos}</p>
+                        {permissao === 'default' && (
+                            <button className={btnPri} onClick={onAtivar}>
+                                <Bell size={16} /> {t('Ativar avisos')}
+                            </button>
+                        )}
+                        {permissao === 'granted' && (
+                            <button className={btnSec} onClick={() => mostrarAviso(t('Teste do RK FOX'), t('Os avisos dos hamsters estão funcionando.'), 'teste')}>
+                                <Bell size={16} /> {t('Testar aviso')}
+                            </button>
+                        )}
+                    </div>
+                </div>
+                <div className="flex gap-3">
+                    <Download className={`shrink-0 ${instalado ? 'text-emerald-600' : 'text-slate-400'}`} size={20} />
+                    <div className="space-y-2">
+                        <h2 className={titulo}>{t('App na tela inicial')}</h2>
+                        {instalado ? (
+                            <p className={texto}>{t('Você está usando o app instalado.')}</p>
+                        ) : podeInstalar ? (
+                            <button
+                                className={btnPri}
+                                onClick={async () => {
+                                    await window.__rkInstallPrompt?.prompt();
+                                    window.__rkInstallPrompt = null;
+                                    setPodeInstalar(false);
+                                }}
+                            >
+                                <Download size={16} /> {t('Instalar app')}
+                            </button>
+                        ) : (
+                            <p className={texto}>
+                                {ios
+                                    ? t('No Safari, toque em Compartilhar e em "Adicionar à Tela de Início".')
+                                    : t('No Chrome, abra o menu ⋮ e toque em "Instalar app" ou "Adicionar à tela inicial".')}
+                            </p>
+                        )}
+                    </div>
+                </div>
+            </div>
+
             <div className={`${card} p-4 space-y-3`}>
-                <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">Levar os dados para outro aparelho</h2>
-                <p className="text-sm text-slate-600 dark:text-slate-300">
-                    O backup leva os hamsters, as expedições habituais, quem está fora agora e o histórico. Os horários vão como data e hora exatas, então ao importar no outro aparelho o tempo que falta já aparece certo.
+                <h2 className={`${titulo} flex items-center gap-2`}>
+                    <Smartphone size={20} className={estado.ntfy.ativo ? 'text-emerald-600' : 'text-slate-400'} /> {t('Avisos com o app fechado')}
+                </h2>
+                <p className={texto}>
+                    {t('No celular, o sistema pausa o app fechado. Para ser avisado assim mesmo, use o ntfy, um app gratuito e sem cadastro que recebe o aviso na hora certa. Também dá para usar o botão Calendário de cada hamster.')}
                 </p>
+                <ol className={`list-decimal pl-5 space-y-1 ${texto}`}>
+                    <li>{t('Instale o app ntfy pela loja do seu celular.')}</li>
+                    <li>{t('Toque em "Gerar tópico" e copie o nome.')}</li>
+                    <li>{t('No app ntfy, toque em + e assine esse tópico.')}</li>
+                    <li>{t('Volte aqui, ligue a opção e toque em "Enviar teste".')}</li>
+                </ol>
+                <div className="flex flex-wrap gap-2 items-end">
+                    <label className={`${rotulo} flex-1 min-w-[200px]`}>
+                        {t('Tópico')}
+                        <input
+                            className={`${input} w-full mt-1 font-mono`}
+                            autoCapitalize="none"
+                            autoCorrect="off"
+                            spellCheck={false}
+                            value={estado.ntfy.topico}
+                            onChange={(e) => {
+                                const topico = e.target.value.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64);
+                                setEstado((s) => ({ ...s, ntfy: { ...s.ntfy, topico, ativo: false } }));
+                            }}
+                        />
+                    </label>
+                    <button
+                        className={btnSec}
+                        onClick={() =>
+                            (!estado.ntfy.topico || confirm(t('Trocar o tópico? Você vai precisar assinar o novo no app ntfy.'))) &&
+                            setEstado((s) => ({ ...s, ntfy: { ...s.ntfy, topico: topicoAleatorio(), ativo: false } }))
+                        }
+                    >
+                        {t('Gerar tópico')}
+                    </button>
+                    <button
+                        className={btnSec}
+                        disabled={!estado.ntfy.topico}
+                        onClick={() =>
+                            navigator.clipboard
+                                ?.writeText(estado.ntfy.topico)
+                                .then(() => setAviso(t('Tópico copiado.')))
+                                .catch(() => undefined)
+                        }
+                    >
+                        <Copy size={14} /> {t('Copiar')}
+                    </button>
+                </div>
+                <label className="flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
+                    <input
+                        type="checkbox"
+                        className="h-4 w-4"
+                        checked={estado.ntfy.ativo}
+                        disabled={estado.ntfy.topico.length < 8}
+                        onChange={(e) => {
+                            const ativo = e.target.checked;
+                            setEstado((s) => ({ ...s, ntfy: { ...s.ntfy, ativo } }));
+                        }}
+                    />
+                    {t('Mandar os avisos para o ntfy')}
+                </label>
+                <div className="flex flex-wrap gap-2">
+                    <button
+                        className={btnSec}
+                        disabled={estado.ntfy.topico.length < 8 || testando}
+                        onClick={async () => {
+                            setTestando(true);
+                            try {
+                                await ntfyTeste(estado);
+                                setAviso(t('Teste enviado. Se não chegou no celular, confira se o tópico assinado é igual a este.'));
+                            } catch {
+                                setAviso(t('Não consegui enviar o teste. Confira a internet e tente de novo.'));
+                            }
+                            setTestando(false);
+                        }}
+                    >
+                        <Bell size={16} /> {t('Enviar teste')}
+                    </button>
+                    {estado.ntfy.ativo && (
+                        <button
+                            className={btnSec}
+                            onClick={async () => {
+                                const erro = await sincronizarNtfy(estado, eventos, true);
+                                setAviso(erro ? t('Não consegui agendar os avisos no ntfy ({erro}). Vou tentar de novo sozinho.', { erro }) : t('Os avisos foram agendados de novo no ntfy.'));
+                            }}
+                        >
+                            <RotateCcw size={14} /> {t('Agendar tudo de novo')}
+                        </button>
+                    )}
+                </div>
+                <p className={nota}>
+                    {t('Quem souber o nome do tópico consegue ler os avisos, por isso use o nome aleatório e não compartilhe. O aviso só leva o nome do hamster e da expedição. O ntfy agenda até 3 dias à frente; o que passar disso é agendado quando você abrir o gerenciador mais perto da hora.')}
+                </p>
+            </div>
+
+            <div className={`${card} p-4 space-y-3`}>
+                <h2 className={titulo}>{t('Levar os dados para outro aparelho')}</h2>
+                <p className={texto}>{t('O backup leva os hamsters, o histórico e quem está fora agora, com os horários exatos. No outro aparelho, o tempo que falta já aparece certo.')}</p>
                 <div className="flex flex-wrap gap-2">
                     <button
                         className={btnPri}
-                        onClick={() => {
-                            const url = URL.createObjectURL(new Blob([exportar()], { type: 'application/json' }));
-                            const a = document.createElement('a');
-                            a.href = url;
-                            a.download = `hamsters-rkfox-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.json`;
-                            a.click();
-                            setTimeout(() => URL.revokeObjectURL(url), 5000);
-                        }}
+                        disabled={!estado.inventario.length}
+                        onClick={() => baixarArquivo(exportar(), 'application/json', `hamsters-rkfox-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.json`)}
                     >
-                        <Download size={16} /> Baixar backup
+                        <Download size={16} /> {t('Baixar backup')}
                     </button>
                     <button className={btnSec} onClick={() => arquivo.current?.click()}>
-                        <Upload size={16} /> Importar arquivo
+                        <Upload size={16} /> {t('Importar arquivo')}
                     </button>
                     <input
                         ref={arquivo}
                         type="file"
                         accept="application/json,.json"
                         className="hidden"
+                        aria-label={t('Importar arquivo')}
                         onChange={async (e) => {
-                            const f = e.target.files?.[0];
+                            const campo = e.target;
+                            const f = campo.files?.[0];
                             if (f) importar(await f.text());
-                            e.target.value = '';
+                            campo.value = '';
                         }}
                     />
                     <button
                         className={btnSec}
+                        disabled={!estado.inventario.length}
                         onClick={async () => {
                             try {
                                 await navigator.clipboard.writeText(exportar());
-                                setAviso('Backup copiado. Cole no outro aparelho em "Colar texto".');
+                                setAviso(t('Backup copiado. No outro aparelho, cole em "Colar texto do backup".'));
                             } catch {
-                                setTexto(exportar());
+                                setColado(exportar());
                             }
                         }}
                     >
-                        <Copy size={16} /> Copiar como texto
+                        <Copy size={16} /> {t('Copiar como texto')}
                     </button>
                 </div>
-                <label className="block text-xs font-bold text-slate-600 dark:text-slate-300">
-                    Colar texto do backup
-                    <textarea className={`${input} w-full mt-1 h-20 font-mono text-xs`} value={texto} onChange={(e) => setTexto(e.target.value)} />
+                <label className={rotulo}>
+                    {t('Colar texto do backup')}
+                    <textarea className={`${input} w-full mt-1 h-20 !font-mono !text-xs`} value={colado} onChange={(e) => setColado(e.target.value)} />
                 </label>
-                <button className={btnSec} disabled={!texto.trim()} onClick={() => importar(texto)}>
-                    <ClipboardPaste size={16} /> Importar texto colado
+                <button className={btnSec} disabled={!colado.trim()} onClick={() => importar(colado)}>
+                    <ClipboardPaste size={16} /> {t('Importar texto colado')}
                 </button>
             </div>
 
-            <div className={`${card} p-4 space-y-3`}>
-                <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">Avisos</h2>
-                <p className="text-sm text-slate-600 dark:text-slate-300">
-                    <b>Neste aparelho:</b> {permissao === 'granted' ? 'ativados.' : permissao === 'denied' ? 'bloqueados nas configurações do navegador.' : permissao === 'unsupported' ? 'este navegador não mostra avisos.' : 'desativados.'} Eles tocam enquanto o gerenciador está aberto, mesmo em outra aba ou com o app minimizado no computador. No celular, o sistema costuma pausar o app fechado, então use também o ntfy ou o botão Calendário.
-                </p>
-                <div className="flex flex-wrap gap-2">
-                    {permissao === 'default' && (
-                        <button className={btnPri} onClick={onAtivar}>
-                            <Bell size={16} /> Ativar avisos
-                        </button>
-                    )}
-                    {permissao === 'granted' && (
-                        <button className={btnSec} onClick={() => mostrarAviso('Teste do RK FOX', 'Os avisos dos hamsters estão funcionando.', 'teste')}>
-                            <Bell size={16} /> Testar aviso
-                        </button>
-                    )}
-                </div>
-
-                <div className="pt-3 border-t border-slate-100 dark:border-slate-700 space-y-2">
-                    <p className="text-sm text-slate-600 dark:text-slate-300">
-                        <b>Com o app fechado (opcional):</b> o ntfy é um serviço gratuito e de código aberto. Você instala o app ntfy (Android ou iPhone), assina um tópico e o gerenciador agenda o aviso lá na hora em que manda o hamster. Não precisa criar conta.
-                    </p>
-                    <ol className="list-decimal pl-5 text-sm text-slate-600 dark:text-slate-300 space-y-1">
-                        <li>Instale o app ntfy pela loja do seu celular.</li>
-                        <li>Clique em "Gerar tópico" abaixo e copie o nome.</li>
-                        <li>No app ntfy, toque em + e assine esse tópico (servidor ntfy.sh).</li>
-                        <li>Ligue a opção e toque em "Enviar teste".</li>
-                    </ol>
-                    <p className="text-xs text-slate-500">
-                        Quem souber o nome do tópico consegue ler os avisos, por isso use o nome aleatório e não compartilhe. As mensagens só dizem o nome do hamster e da expedição. O ntfy.sh agenda até 3 dias à frente.
-                    </p>
-                    <div className="flex flex-wrap gap-2 items-end">
-                        <label className="text-xs font-bold text-slate-600 dark:text-slate-300 flex-1 min-w-[200px]">
-                            Tópico
-                            <input
-                                className={`${input} w-full mt-1 font-mono`}
-                                value={estado.ntfy.topico}
-                                onChange={(e) => setEstado((s) => ({ ...s, ntfy: { ...s.ntfy, topico: e.target.value.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64) } }))}
-                            />
-                        </label>
-                        <button className={btnSec} onClick={() => setEstado((s) => ({ ...s, ntfy: { ...s.ntfy, topico: topicoAleatorio() } }))}>
-                            Gerar tópico
-                        </button>
-                        <button className={btnSec} disabled={!estado.ntfy.topico} onClick={() => navigator.clipboard?.writeText(estado.ntfy.topico)}>
-                            <Copy size={14} />
-                        </button>
-                    </div>
-                    <label className="flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
-                        <input
-                            type="checkbox"
-                            checked={estado.ntfy.ativo}
-                            disabled={estado.ntfy.topico.length < 8}
-                            onChange={(e) => {
-                                const ativo = e.target.checked;
-                                const novo = { ...estado, ntfy: { ...estado.ntfy, ativo } };
-                                setEstado(novo);
-                                if (ativo) reagendarTudo(novo);
-                            }}
-                        />
-                        Mandar os avisos para o ntfy
-                    </label>
-                    <div className="flex flex-wrap gap-2">
-                        <button
-                            className={btnSec}
-                            disabled={estado.ntfy.topico.length < 8 || testando}
-                            onClick={async () => {
-                                setTestando(true);
-                                try {
-                                    await ntfyTeste(estado);
-                                    setAviso('Teste enviado. Se não chegou no celular, confira se o tópico assinado é exatamente o mesmo.');
-                                } catch (err) {
-                                    setAviso(`O teste não foi enviado: ${(err as Error).message || 'sem conexão'}.`);
-                                }
-                                setTestando(false);
-                            }}
-                        >
-                            Enviar teste
-                        </button>
-                        {estado.ntfy.ativo && (
-                            <button className={btnSec} onClick={() => setAviso(`${reagendarTudo(estado)} avisos futuros foram agendados de novo no ntfy.`)}>
-                                <RotateCcw size={14} /> Reagendar avisos
-                            </button>
-                        )}
-                    </div>
-                </div>
-            </div>
-
             <div className={`${card} p-4 space-y-2`}>
-                <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">Apagar tudo</h2>
-                <p className="text-sm text-slate-600 dark:text-slate-300">Remove os hamsters, o histórico e as configurações deste aparelho. Baixe um backup antes, se quiser guardar.</p>
-                <button className={btnBad} onClick={() => confirm('Apagar todos os dados do gerenciador neste aparelho?') && setEstado(estadoVazio())}>
-                    <Trash2 size={16} /> Apagar dados deste aparelho
+                <h2 className={titulo}>{t('Apagar tudo')}</h2>
+                <p className={texto}>{t('Remove os hamsters, o histórico e as configurações deste aparelho. Se quiser guardar, baixe um backup antes.')}</p>
+                <button className={btnBad} onClick={() => confirm(t('Apagar todos os dados do gerenciador neste aparelho?')) && setEstado(estadoVazio())}>
+                    <Trash2 size={16} /> {t('Apagar dados deste aparelho')}
                 </button>
             </div>
         </section>

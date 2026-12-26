@@ -79,29 +79,64 @@ export const LEAGUES = [
 
 const NUMBER = { I: 1, II: 2, III: 3 };
 
+// Nome da liga em cada idioma do site. Em inglês e espanhol fica o nome do jogo (em inglês).
+export const leagueNameIn = (league, lang = 'pt') => (lang === 'pt' ? league.leagueName : league.englishName);
+
+// Valor do teto para mostrar: vírgula decimal em português e espanhol, ponto em inglês.
+export const capValueIn = (value, lang = 'pt') => (lang === 'en' ? value.replace(',', '.') : value);
+
+const TXT = {
+    pt: {
+        cap: (name, n) => `Teto da ${name} ${n}`,
+        preLegend: 'Teto pré-Lenda',
+        noCap: (name, numeral) => `${name} ${numeral}: sem teto na prática (antes da Lenda)`,
+        upTo: (name, numeral, v, unit) => `${name} ${numeral}: até ${v} ${unit}/s`,
+    },
+    en: {
+        cap: (name, n) => `${name} ${n} cap`,
+        preLegend: 'Pre-Legend cap',
+        noCap: (name, numeral) => `${name} ${numeral}: no cap in practice (before Legend)`,
+        upTo: (name, numeral, v, unit) => `${name} ${numeral}: up to ${v} ${unit}/s`,
+    },
+    es: {
+        cap: (name, n) => `Techo de ${name} ${n}`,
+        preLegend: 'Techo pre-Legend',
+        noCap: (name, numeral) => `${name} ${numeral}: sin techo en la práctica (antes de Legend)`,
+        upTo: (name, numeral, v, unit) => `${name} ${numeral}: hasta ${v} ${unit}/s`,
+    },
+};
+
 // Formato usado pelos botões de teto do Organizador de Sala.
-export const leagueCapTiers = (id) => {
+// "value" fica sempre com vírgula (é o valor de referência); "display" é o valor no formato do idioma.
+export const leagueCapTiers = (id, lang = 'pt') => {
     const league = LEAGUES.find((l) => l.id === id);
     if (!league) return [];
+    const tx = TXT[lang] || TXT.pt;
+    const leagueName = leagueNameIn(league, lang);
     return league.tiers.map((t) => {
         const n = NUMBER[t.numeral];
-        const name = `Teto da ${league.leagueName} ${n}`;
-        const label = t.note ? `${name} / ${t.note}` : name;
+        const name = tx.cap(leagueName, n);
+        const label = t.note ? `${name} / ${tx.preLegend}` : name;
+        const display = capValueIn(t.value, lang);
         return {
             name,
             numeral: t.numeral,
             value: t.value,
+            display,
             unit: t.unit,
-            tooltip: `${label} (${league.englishName} ${t.numeral}: ${t.value} ${t.unit}/s)`,
+            tooltip: `${label} (${league.englishName} ${t.numeral}: ${display} ${t.unit}/s)`,
         };
     });
 };
 
 // Texto de uma linha por liga, usado no guia de ligas.
-export const leagueCapLines = () =>
-    LEAGUES.map((l) => {
+export const leagueCapLines = (lang = 'pt') => {
+    const tx = TXT[lang] || TXT.pt;
+    return LEAGUES.map((l) => {
+        const name = leagueNameIn(l, lang);
         const parts = l.tiers.map((t) =>
-            t.noCap ? `${l.leagueName} ${t.numeral}: sem teto na prática (antes da Lenda)` : `${l.leagueName} ${t.numeral}: até ${t.value} ${t.unit}/s`
+            t.noCap ? tx.noCap(name, t.numeral) : tx.upTo(name, t.numeral, capValueIn(t.value, lang), t.unit)
         );
         return parts.join(' · ');
     });
+};
