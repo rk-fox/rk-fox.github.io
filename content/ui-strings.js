@@ -472,7 +472,7 @@ export const UI = {
     "Considerar (mover para o Inventário)": { en: "Consider (move to the Inventory)", es: "Considerar (mover al Inventario)" },
     "Otimizar Sala": { en: "Optimize Room", es: "Optimizar Sala" },
     "Maximiza o Poder Real equilibrando força e bônus.": { en: "Maximizes the Real Power by balancing strength and bonus.", es: "Maximiza el Poder Real equilibrando fuerza y bono." },
-    "Maximiza o Poder Bruto chegando o mais perto possível do teto.": { en: "Maximizes the Raw Power getting as close as possible to the ceiling.", es: "Maximiza el Poder Bruto acercándose lo más posible al techo." },
+    "Maximiza o Poder Bruto e completa com bônus até encostar no teto. Sem teto, ignora o bônus e o Poder Real pode cair.": { en: "Maximizes the Raw Power and tops up with bonus until it reaches the ceiling. Without a ceiling, it ignores the bonus and the Real Power may drop.", es: "Maximiza el Poder Bruto y completa con bono hasta llegar al techo. Sin techo, ignora el bono y el Poder Real puede bajar." },
     "Teto Máximo de Poder Real (Opcional)": { en: "Maximum Real Power Ceiling (Optional)", es: "Techo Máximo de Poder Real (Opcional)" },
     "Defina o valor máximo que a sala pode alcançar. A otimização não ultrapassará este teto rígido. Deixe em branco para otimizar": { en: "Set the maximum value the room can reach. The optimization will not exceed this hard ceiling. Leave it blank to optimize", es: "Define el valor máximo que puede alcanzar la sala. La optimización no superará este techo rígido. Déjalo en blanco para optimizar" },
     "sem teto": { en: "with no ceiling", es: "sin techo" },
