@@ -3751,7 +3751,7 @@ export const RoomOrganizer: React.FC = () => {
                                         </span>
                                     </h3>
                                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                                        {t('Leia atentamente antes de utilizar a ferramenta de organização.')}
+                                        {t('Cinco cuidados antes de mexer na sua sala.')}
                                     </p>
                                 </div>
                             </div>
@@ -3763,67 +3763,24 @@ export const RoomOrganizer: React.FC = () => {
                             </button>
                         </div>
 
-                        <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-1 custom-scrollbar text-xs">
-                            <div className="p-3.5 rounded-2xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-900/40 flex items-start gap-3">
-                                <div className="p-1.5 bg-amber-500 text-white rounded-lg flex-shrink-0 mt-0.5 shadow-xs">
-                                    <Sparkles size={14} />
+                        <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-1 custom-scrollbar text-sm">
+                            {[
+                                { icon: <AlertTriangle size={16} />, color: 'bg-red-500', title: t('Subir de liga não tem volta'), text: t('O teto já vem preenchido pela sua liga. Confira se ele está certo antes de otimizar e compare os números com o jogo antes e depois de mexer na sala.') },
+                                { icon: <Package size={16} />, color: 'bg-emerald-500', title: t('Use a sala e o inventário de agora'), text: t('Carregue a sala e cole o inventário completo de novo depois de cada troca, merge, forja ou venda. Com dados antigos, a ferramenta pode mandar colocar uma miner que você não tem mais.') },
+                                { icon: <Award size={16} />, color: 'bg-amber-500', title: t('Campo vermelho pede atenção'), text: t('Bônus de set e de racks contam para a liga, mas não entram nesta conta. Se "Bônus de Set/Exchange (%)" ou "Poder de Racks" aparecer em vermelho, desfaça o set e remova os racks com bônus. Só o bônus de exchange pode ficar, porque não conta para a liga.') },
+                                { icon: <ArrowUpDown size={16} />, color: 'bg-blue-500', title: t('Primeiro tire, depois coloque'), text: t('Retire todas as miners que saem antes de colocar as novas, para não passar do teto no caminho. O Excel em "Exportar" mostra a ordem, o rack e o poder que a sala deve ter após cada troca.') },
+                                { icon: <Zap size={16} />, color: 'bg-cyan-500', title: t('Freon e hamster: não precisa zerar nada'), text: t('Eles são separados sozinhos e não contam para a liga. Você vê o efeito deles em "Poder total na conta".') },
+                            ].map(a => (
+                                <div key={a.title} className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 flex items-start gap-3">
+                                    <div className={`p-1.5 ${a.color} text-white rounded-lg flex-shrink-0 mt-0.5 shadow-xs`}>
+                                        {a.icon}
+                                    </div>
+                                    <div className="space-y-0.5">
+                                        <h4 className="font-bold text-slate-900 dark:text-white">{a.title}</h4>
+                                        <p className="text-slate-600 dark:text-slate-300 leading-relaxed">{a.text}</p>
+                                    </div>
                                 </div>
-                                <div className="space-y-0.5">
-                                    <h4 className="font-bold text-amber-900 dark:text-amber-200">{t('1. Ferramenta em Fase Experimental')}</h4>
-                                    <p className="text-amber-800/90 dark:text-amber-300/80 leading-relaxed">
-                                        {t('Esta ferramenta é um modelo experimental de auxílio para simulação de posicionamento. Sempre confira os números finais no RollerCoin.')}
-                                    </p>
-                                </div>
-                            </div>
-
-                            <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 flex items-start gap-3">
-                                <div className="p-1.5 bg-emerald-500 text-white rounded-lg flex-shrink-0 mt-0.5 shadow-xs">
-                                    <Package size={14} />
-                                </div>
-                                <div className="space-y-0.5">
-                                    <h4 className="font-bold text-slate-900 dark:text-white">{t('2. Inventário & Detecção Automática de Nível')}</h4>
-                                    <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                                        {t('Ao colar o texto do inventário, o sistema identifica automaticamente o nível de merge a partir do formato oficial (Nível 0 quando vier sem número, ou Níveis 1 a 5 quando indicado), preservando o bônus de cada máquina.')}
-                                    </p>
-                                </div>
-                            </div>
-
-                            <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 flex items-start gap-3">
-                                <div className="p-1.5 bg-indigo-500 text-white rounded-lg flex-shrink-0 mt-0.5 shadow-xs">
-                                    <Grid3X3 size={14} />
-                                </div>
-                                <div className="space-y-0.5">
-                                    <h4 className="font-bold text-slate-900 dark:text-white">{t('3. Cuidado com o Bônus de Racks')}</h4>
-                                    <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                                        {t('Os bônus específicos concedidos individualmente pelas estantes (racks)')} <strong>{t('não são considerados no cálculo')}</strong> {t('desta ferramenta. Leve em conta onde cada miner será instalada. O ideal é')} <strong>{t('REMOVER')}</strong> {t('racks com bônus se estiver buscando a estratégia de topo de liga.')}
-                                    </p>
-                                </div>
-                            </div>
-
-                            <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 flex items-start gap-3">
-                                <div className="p-1.5 bg-cyan-500 text-white rounded-lg flex-shrink-0 mt-0.5 shadow-xs">
-                                    <Award size={14} />
-                                </div>
-                                <div className="space-y-0.5">
-                                    <h4 className="font-bold text-slate-900 dark:text-white">{t('4. Bônus de Set e de Racks')}</h4>
-                                    <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                                        {t('O bônus de set não entra nas contas desta ferramenta, mas conta para a liga. Se o campo "Bônus de Set/Exchange (%)" aparecer em vermelho, garanta que você não tem set ativo antes de otimizar.')}
-                                    </p>
-                                </div>
-                            </div>
-
-                            {/* Point 6: Bônus de Freon/Rato/Exchange Ativo */}
-                            <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 flex items-start gap-3">
-                                <div className="p-1.5 bg-blue-500 text-white rounded-lg flex-shrink-0 mt-0.5 shadow-xs">
-                                    <ArrowUpDown size={14} />
-                                </div>
-                                <div className="space-y-0.5">
-                                    <h4 className="font-bold text-slate-900 dark:text-white">{t('6. Freon, Hamster e Exchange')}</h4>
-                                    <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                                        {t('Eles aparecem em "Poder total na conta", mas não entram na otimização nem contam para a liga. Não é preciso ajustar nada.')}
-                                    </p>
-                                </div>
-                            </div>
+                            ))}
                         </div>
 
                         <div className="pt-2">
@@ -3831,7 +3788,7 @@ export const RoomOrganizer: React.FC = () => {
                                 onClick={() => setShowWelcomeAlert(false)}
                                 className="w-full py-3 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-black text-xs uppercase tracking-wider rounded-2xl shadow-lg shadow-amber-500/25 transition-all active:scale-98 flex items-center justify-center gap-2"
                             >
-                                <Check size={16} /> {t('Entendi e Quero Continuar')}
+                                <Check size={16} /> {t('Entendi')}
                             </button>
                         </div>
                     </div>
