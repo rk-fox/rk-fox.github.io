@@ -1,6 +1,7 @@
 // Planilha com o passo a passo da mudança de sala: o que tirar, o que colocar, em qual rack,
 // e quanto a sala deve ter de poder depois de cada miner retirada ou colocada.
 import { locale, t } from '../components/i18n';
+import { AccountPower } from './accountPower';
 import { buildXlsx, Cell, CellStyle, Sheet } from './xlsxWriter';
 
 export interface PlanMiner {
@@ -95,7 +96,9 @@ export interface RoomWorkbookInput<T extends PlanMiner> {
     added: T[];
     racks: PlanRack[];
     keyOf: (m: T) => string; // miners com a mesma chave só contam o bônus uma vez
-    extraBonus: number; // % fora das miners (campo de bônus de sets)
+    setBonusBefore: number; // % de sets na sala de hoje
+    setBonus: number; // % de sets na sala nova
+    account?: AccountPower | null; // o que o jogo soma além da sala: freon, hamster, jogos e temporário
     capacity: number;
     ceilingGhs?: number | null;
     player?: string;
@@ -118,8 +121,15 @@ export const buildRoomWorkbook = <T extends PlanMiner>(input: RoomWorkbookInput<
     const sum = (list: T[]) => list.reduce((acc, m) => acc + m.power, 0);
     const bonusOf = (list: T[]) => [...new Map(list.map(m => [keyOf(m), m.bonus_percent])).values()].reduce((acc, b) => acc + b, 0) / 100;
     const [unit, div] = UNITS.find(([, d]) => Math.max(sum(initial), sum(final)) >= 10 * d) || UNITS[UNITS.length - 1];
-    const extra = input.extraBonus / 100;
-    const real = (raw: number, bonus: number) => raw * (1 + bonus + extra);
+    const sets0 = input.setBonusBefore / 100;
+    const sets = input.setBonus / 100;
+    const account = input.account || null;
+    const games = (account?.games || 0) / div;
+    const other = (account?.otherTemp || 0) / div;
+    const racksPower = (account?.racks || 0) / div;
+    const freon = (account?.freonPct || 0) / 100;
+    const hamster = (account?.hamsterPct || 0) / 100;
+    const total = (p: number, b: number, x: number) => (p + games) * (1 + b + x + freon + hamster) + p * (account?.remote || 0) + other + racksPower;
     const cleanName = (m: T) => m.name.replace(/\s*\(!\)\s*$/, '').trim();
     const level = (m: T) => ROMAN[m.level] || `${m.level + 1}`;
 
@@ -127,7 +137,7 @@ export const buildRoomWorkbook = <T extends PlanMiner>(input: RoomWorkbookInput<
     const num = (v: number, format: string, f?: string, fill?: string): Cell => ({ v, f, s: { format, fill } });
     const names = { summary: t('Resumo'), out: t('1 Remover'), in: t('2 Colocar'), final: t('Sala final') };
     const ref = (sheet: string, cell: string) => `'${sheet.replace(/'/g, "''")}'!${cell}`;
-    const EXTRA = ref(names.summary, '$B$7');
+    const cell = (c: string) => ref(names.summary, c);
 
     // Percorre as trocas uma a uma, com o bônus de cada miner contando só uma vez na sala
     const count = new Map<string, number>();
@@ -144,7 +154,7 @@ export const buildRoomWorkbook = <T extends PlanMiner>(input: RoomWorkbookInput<
         const rows: (Cell | null)[][] = [header([
             t('Feito'), t('Miner'), t('Nível'), t('Poder ({u})', { u: unit }), t('Bônus'), t('Sala'), t('Linha'), t('Rack'), t('Células'),
             t('Poder real após ({u})', { u: unit }), t('Poder bruto após ({u})', { u: unit }), t('Bônus após'),
-            dir < 0 ? t('Bônus que sai') : t('Bônus que entra'), t('Observação')
+            dir < 0 ? t('Bônus que sai') : t('Bônus que entra'), ...(account ? [t('Total na conta após ({u})', { u: unit })] : []), t('Observação')
         ])];
         steps.forEach((step, i) => {
             const m = step.miner;
@@ -155,23 +165,30 @@ export const buildRoomWorkbook = <T extends PlanMiner>(input: RoomWorkbookInput<
             const active = (dir > 0 ? before === 0 : before === 1) ? m.bonus_percent / 100 : 0;
             raw = Math.max(0, raw + dir * m.power / div);
             bonus = Math.max(0, bonus + dir * active);
-            const line = dir > 0 ? 13 : 5;
-            const col = dir > 0 ? ['C', 'D'] : ['B', 'B'];
-            const prevRaw = i ? `K${r - 1}` : ref(names.summary, `$${col[0]}$${line}`);
-            const prevBonus = i ? `L${r - 1}` : ref(names.summary, `$${col[1]}$${dir > 0 ? 13 : 6}`);
+            const col = dir > 0 ? 'C' : 'B';
+            const prevRaw = i ? `K${r - 1}` : cell(`$${col}$5`);
+            const prevBonus = i ? `L${r - 1}` : cell(`$${col}$6`);
             const sign = dir > 0 ? '+' : '-';
             const note = [
                 step.note ? notes[step.note] : '',
                 step.moved ? (dir > 0 ? t('miner que saiu na aba 1 só para mudar de lugar') : t('sai só para mudar de lugar: volta na aba 2')) : ''
             ].filter(Boolean).join('; ');
             rows.push([
-                { v: false }, { v: cleanName(m) }, { v: level(m) }, num(m.power / div, POWER), num(m.bonus_percent / 100, PCT),
+                { v: '☐', s: { size: 14 } }, { v: cleanName(m) }, { v: level(m) }, num(m.power / div, POWER), num(m.bonus_percent / 100, PCT),
                 { v: step.room }, { v: step.row }, { v: step.rack }, { v: cells(m) },
-                num(real(raw, bonus), REAL, `K${r}*(1+L${r}+${EXTRA})`), num(raw, RAW, `${prevRaw}${sign}D${r}`), num(bonus, PCT, `${prevBonus}${sign}M${r}`),
-                num(active, PCT), note ? { v: note } : null
+                num(raw * (1 + bonus + sets), REAL, `K${r}*(1+L${r}+${cell('$C$7')})`), num(raw, RAW, `${prevRaw}${sign}D${r}`), num(bonus, PCT, `${prevBonus}${sign}M${r}`),
+                num(active, PCT),
+                ...(account ? [num(total(raw, bonus, sets), REAL, `(K${r}+${cell('$B$26')})*(1+L${r}+${cell('$C$7')}+${cell('$B$24')}+${cell('$B$25')})+K${r}*${cell('$B$27')}+${cell('$B$28')}+${cell('$B$29')}`)] : []),
+                note ? { v: note } : null
             ]);
         });
-        return { name, rows, widths: [7, 25, 7, 13, 9, 6, 7, 6, 8, 22, 23, 12, 15, 48], freeze: { cols: 2, rows: 1 } };
+        return { name, rows, widths: [7, 25, 7, 13, 9, 6, 7, 6, 8, 22, 23, 12, 15, ...(account ? [25] : []), 48], freeze: { cols: 2, rows: 1 },
+            // Caixa de marcar em forma de menu: a nativa do Excel vira VERDADEIRO/FALSO nas versões sem esse recurso
+            ...(steps.length ? {
+                lists: [{ range: `A2:A${steps.length + 1}`, options: ['☐', '☑'] }],
+                highlights: [{ range: `A2:${account ? 'O' : 'N'}${steps.length + 1}`, formula: '$A2="☑"', fill: GREEN }]
+            } : {})
+        };
     };
     const raw0 = raw;
     const bonus0 = bonus;
@@ -208,40 +225,72 @@ export const buildRoomWorkbook = <T extends PlanMiner>(input: RoomWorkbookInput<
     const cellsOf = (ms: T[]) => ms.reduce((acc, m) => acc + cells(m), 0);
     const ceiling = input.ceilingGhs ? input.ceilingGhs / div : null;
     const last = (sheet: string, steps: unknown[], col: string, none: string) => (steps.length ? ref(sheet, `${col}${steps.length + 1}`) : none);
-    const stage = (label: string, r: number, rawF: string, bonusF: string, a: number, b: number): Cell[] => [
-        { v: label }, num(real(a, b), REAL, `C${r}*(1+D${r}+$B$7)`), num(a, RAW, rawF), num(b, PCT, bonusF)
-    ];
     const tips = [
         t('Remova todas as miners da aba 1 antes de colocar qualquer uma da aba 2. Assim o poder real não passa do teto no caminho.'),
         t('A cada troca, compare o poder das miners no jogo com a coluna "Poder bruto após". Se não bater, confira a última miner mexida.'),
         t('A aba 2 está em ordem de força: se parar no meio, o que falta é o que menos soma.'),
         t('O nível é o número do inventário + 1 (sem número = I). Na dúvida, identifique a miner pelo poder e pelo bônus.'),
-        t('O bônus da célula B7 vem do campo "Bônus de Sets" do site. Hamster e freon não contam para a liga: se eles estiverem nesse valor, corrija a célula e tudo é recalculado.')
+        ...(account ? [t('O poder total na conta é uma projeção: supõe o mesmo freon, os mesmos hamsters em expedição e o mesmo poder de jogos. Se algo mudar, corrija as células da tabela "Dados da conta" e tudo é recalculado.')] : [])
     ];
+
+    // Uma linha do resumo: atual, depois de remover, final e variação
+    const lines: (Cell | null)[][] = [];
+    const push = (row: (Cell | null)[]) => lines.push(row);
+    const stats = (label: string, v: [number, number, number], format: string, f?: [string | undefined, string | undefined, string | undefined], relative = true) => {
+        const r = lines.length + 1;
+        push([
+            { v: label }, num(v[0], format, f?.[0]), num(v[1], format, f?.[1]), num(v[2], format, f?.[2], GREEN),
+            num(v[2] - v[0], `+${format};-${format};0`, `D${r}-B${r}`),
+            relative && v[0] ? num(v[2] / v[0] - 1, `+${PCT};-${PCT};0%`, `D${r}/B${r}-1`) : null
+        ]);
+    };
+    const each = (fn: (col: string) => string): [string, string, string] => [fn('B'), fn('C'), fn('D')];
+    const map3 = (fn: (raw: number, bonus: number, sets: number) => number): [number, number, number] => [fn(raw0, bonus0, sets0), fn(rawMid, bonusMid, sets), fn(rawEnd, bonusEnd, sets)];
+    const columns = (first: string) => header([first, t('Atual'), t('Depois de remover {n}', { n: removals.length }), t('Depois de colocar {n}', { n: insertions.length }), t('Variação'), t('Variação (%)')]);
+
+    push([{ v: t('Otimização da sala do RollerCoin'), s: { bold: true, size: 14 } }]);
+    push([{ v: [input.player, input.league, new Date().toLocaleString(locale())].filter(Boolean).join(' • ') }]);
+    push([]);
+    push(columns(t('Poder da sala (conta para a liga)')));
+    stats(t('Poder bruto das miners ({u})', { u: unit }), map3(p => p), RAW, [undefined, last(names.out, removals, 'K', 'B5'), `SUM(${ref(names.final, `F2:F${lastFinal}`)})`]);
+    stats(t('Bônus das miners (sem repetidas)'), map3((_, b) => b), PCT, [undefined, last(names.out, removals, 'L', 'B6'), `SUM(${ref(names.final, `E2:E${lastFinal}`)})`]);
+    stats(t('Bônus de sets'), map3((_, _b, x) => x), PCT, [undefined, undefined, 'C7']);
+    stats(t('Bônus total da sala'), map3((_, b, x) => b + x), PCT, each(c => `${c}6+${c}7`));
+    stats(t('Poder real da sala ({u})', { u: unit }), map3((p, b, x) => p * (1 + b + x)), REAL, each(c => `${c}5*(1+${c}8)`));
+    if (ceiling === null) push([]);
+    else stats(t('Folga até o teto de {a} {u}', { a: ceiling.toLocaleString(locale(), { maximumFractionDigits: 6 }), u: unit }), map3((p, b, x) => ceiling - p * (1 + b + x)), REAL, each(c => `${ceiling}-${c}9`), false);
+    stats(t('Células usadas (de {n})', { n: input.capacity }), [cellsOf(initial), cellsOf(initial) - removals.reduce((acc, x) => acc + cells(x.miner), 0), cellsOf(final)], '0',
+        [undefined, removals.length ? `B11-SUM(${ref(names.out, `I2:I${removals.length + 1}`)})` : 'B11', `SUM(${ref(names.final, `G2:G${lastFinal}`)})`]);
+    push([]);
+    if (account) {
+        push(columns(t('Poder total na conta (projeção)')));
+        stats(t('Miners ({u})', { u: unit }), map3(p => p), RAW, each(c => `${c}5`));
+        stats(t('Jogos ({u})', { u: unit }), map3(() => games), RAW, each(() => '$B$26'));
+        stats(t('Bônus de miners e sets ({u})', { u: unit }), map3((p, b, x) => (p + games) * (b + x)), REAL, each(c => `(${c}14+${c}15)*${c}8`));
+        stats(t('Freon ({u})', { u: unit }), map3(p => (p + games) * freon), REAL, each(c => `(${c}14+${c}15)*$B$24`));
+        stats(t('Bônus de hamster ({u})', { u: unit }), map3(p => (p + games) * hamster), REAL, each(c => `(${c}14+${c}15)*$B$25`));
+        stats(t('Poder temporário ({u})', { u: unit }), map3(p => p * account.remote + other), REAL, each(c => `${c}14*$B$27+$B$28`));
+        stats(t('Racks ({u})', { u: unit }), map3(() => racksPower), REAL, each(() => '$B$29'));
+        stats(t('Total na conta ({u})', { u: unit }), map3(total), REAL, each(c => `SUM(${c}14:${c}20)`));
+        push([]);
+        push(header([t('Dados da conta (pode corrigir)'), t('Valor')]));
+        push([{ v: t('Freon ativo') }, num(freon, PCT)]);
+        push([{ v: t('Bônus de hamster em expedição') }, num(hamster, PCT)]);
+        push([{ v: t('Poder de jogos ({u})', { u: unit }) }, num(games, '#,##0.000#####')]);
+        push([{ v: t('Poder remoto dos hamsters (vezes o poder das miners)') }, num(account.remote, '0.0"x"')]);
+        push([{ v: t('Outro poder temporário ({u})', { u: unit }) }, num(other, '#,##0.000#####')]);
+        push([{ v: t('Poder de racks ({u})', { u: unit }) }, num(racksPower, '#,##0.000#####')]);
+        push([]);
+    }
+    push([{ v: t('Como usar'), s: { bold: true } }]);
+    const firstTip = lines.length + 1;
+    tips.forEach(v => push([{ v, s: { wrap: true } }]));
     const summary: Sheet = {
         name: names.summary,
-        rows: [
-            [{ v: t('Otimização da sala do RollerCoin'), s: { bold: true, size: 14 } }],
-            [{ v: [input.player, input.league].filter(Boolean).join(' • ') }],
-            [],
-            header([t('Métrica'), t('Atual'), t('Otimizada')]),
-            [{ v: t('Poder bruto das miners ({u})', { u: unit }) }, num(raw0, RAW), num(rawEnd, RAW, `SUM(${ref(names.final, `F2:F${lastFinal}`)})`, GREEN)],
-            [{ v: t('Bônus das miners') }, num(bonus0, PCT), num(bonusEnd, PCT, `SUM(${ref(names.final, `E2:E${lastFinal}`)})`, GREEN)],
-            [{ v: t('Bônus fora das miners (sets)') }, num(extra, PCT), num(extra, PCT, 'B7', GREEN)],
-            [{ v: t('Poder real da sala ({u})', { u: unit }) }, num(real(raw0, bonus0), REAL, 'B5*(1+B6+B7)'), num(real(rawEnd, bonusEnd), REAL, 'C5*(1+C6+C7)', GREEN)],
-            ceiling === null ? [] : [{ v: t('Folga até o teto de {a} {u}', { a: ceiling.toLocaleString(locale(), { maximumFractionDigits: 6 }), u: unit }) }, num(ceiling - real(raw0, bonus0), REAL, `${ceiling}-B8`), num(ceiling - real(rawEnd, bonusEnd), REAL, `${ceiling}-C8`, GREEN)],
-            [{ v: t('Células usadas (de {n})', { n: input.capacity }) }, { v: cellsOf(initial) }, { v: cellsOf(final), f: `SUM(${ref(names.final, `G2:G${lastFinal}`)})`, s: { fill: GREEN } }],
-            [],
-            header([t('Etapa'), t('Poder real ({u})', { u: unit }), t('Poder bruto ({u})', { u: unit }), t('Bônus')]),
-            stage(t('Depois de remover {n}', { n: removals.length }), 13, last(names.out, removals, 'K', 'B5'), last(names.out, removals, 'L', 'B6'), rawMid, bonusMid),
-            stage(t('Depois de colocar {n}', { n: insertions.length }), 14, last(names.in, insertions, 'K', 'C13'), last(names.in, insertions, 'L', 'D13'), raw, bonus),
-            [],
-            [{ v: t('Como usar'), s: { bold: true } }],
-            ...tips.map((v): Cell[] => [{ v, s: { wrap: true } }])
-        ],
-        widths: [46, 20, 20, 14],
-        merges: tips.map((_, i) => `A${17 + i}:D${17 + i}`),
-        rowHeights: Object.fromEntries(tips.map((_, i) => [17 + i, 32]))
+        rows: lines,
+        widths: [52, 18, 24, 24, 18, 14],
+        merges: tips.map((_, i) => `A${firstTip + i}:F${firstTip + i}`),
+        rowHeights: Object.fromEntries(tips.map((_, i) => [firstTip + i, 32]))
     };
     return buildXlsx([summary, outSheet, inSheet, finalSheet]);
 };

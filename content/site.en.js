@@ -106,7 +106,7 @@ export const tools = [
                     'The tool is in an experimental phase. Always check the final numbers in RollerCoin.',
                     'The individual bonus of the racks is not included in the calculation. Take into account where each miner will be placed.',
                     'If you remove from the room a miner that is part of an active set, reduce the value of the "Set Bonus (%)" field by hand.',
-                    'If there is a temporary bonus active on the account, the initial set bonus may appear a little above the real one. Adjust the field by hand.',
+                    'Freon, hamster, games and temporary power are separated automatically: they appear in "Total account power", with the projection for the new room, but are not used in the optimization. An exchange bonus still has to be subtracted by hand from the set field.',
                 ],
             },
             {

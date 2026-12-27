@@ -106,7 +106,7 @@ export const tools = [
                     'La herramienta está en fase experimental. Verifica siempre los números finales en RollerCoin.',
                     'El bono individual de los estantes (racks) no entra en el cálculo. Ten en cuenta dónde va a quedar cada minero.',
                     'Si quitas de la sala un minero que forma parte de un set activo, reduce a mano el valor del campo "Bono de Set (%)".',
-                    'Si hay un bono temporal activo en la cuenta, el bono de set inicial puede aparecer un poco por encima del real. Ajusta el campo a mano.',
+                    'Freón, hámster, juegos y poder temporal se separan automáticamente: aparecen en "Poder total en la cuenta", con la proyección para la sala nueva, pero no entran en la optimización. El bono de exchange todavía hay que restarlo a mano del campo de set.',
                 ],
             },
             {

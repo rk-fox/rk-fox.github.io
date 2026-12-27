@@ -10,6 +10,7 @@ import {
 } from '../utils/sheetDatabase';
 import { SheetStatusNotice } from '../components/SheetStatusNotice';
 import { buildRoomWorkbook, PlanRack } from '../utils/roomWorkbook';
+import { AccountPower, accountTotals, splitAccountPower } from '../utils/accountPower';
 
 export type { SheetMinerTier, SheetMinerData };
 import {
@@ -913,6 +914,10 @@ export const RoomOrganizer: React.FC = () => {
         maxCellsCapacity: number;
         racks: PlanRack[];
     } | null>(null);
+
+    // Partes do poder da conta que não vêm da sala (freon, hamster, jogos, temporário).
+    // Só são exibidas: não entram na otimização nem no poder que conta para a liga.
+    const [accountPower, setAccountPower] = useState<AccountPower | null>(null);
 
     // Dados do perfil
     const [profileData, setProfileData] = useState<any>(null);
@@ -1913,8 +1918,6 @@ export const RoomOrganizer: React.FC = () => {
             const powerRes = await fetch(`${proxy}https://rollercoin.com/api/profile/user-power-data/${avatarId}`);
             const powerData = await powerRes.json();
             const minersPower = powerData?.data?.miners || 0;
-            const totalBonusPercent = parseFloat(((powerData?.data?.bonus_percent || 0) / 100).toFixed(2));
-            const totalOrig = minersPower * (1 + totalBonusPercent / 100);
 
             const roomRes = await fetch(`${proxy}https://rollercoin.com/api/game/room-config/${avatarId}`);
             const roomData = await roomRes.json();
@@ -1974,8 +1977,12 @@ export const RoomOrganizer: React.FC = () => {
                 }
             });
 
-            const autoDetectedSetBonus = Math.max(0, parseFloat((totalBonusPercent - initialBaseBonus).toFixed(2)));
+            // O bônus total do jogo inclui freon e hamster, que não contam para a liga: ficam fora do campo de sets
+            const { setBonus: autoDetectedSetBonus, account } = splitAccountPower(powerData?.data, initialBaseBonus);
             setCustomSetBonus(autoDetectedSetBonus);
+            setAccountPower(powerData?.data ? account : null);
+            const totalBonusPercent = parseFloat((initialBaseBonus + autoDetectedSetBonus).toFixed(2));
+            const totalOrig = minersPower * (1 + totalBonusPercent / 100);
 
             let totalRackCellsCapacity = 0;
             if (Array.isArray(rawRacks) && rawRacks.length > 0) {
@@ -2498,7 +2505,9 @@ export const RoomOrganizer: React.FC = () => {
             added,
             racks: initialRoomState?.racks || [],
             keyOf: getMinerKey,
-            extraBonus: Number(customSetBonus) || 0,
+            setBonusBefore: initialRoomState?.initialSetBonus || 0,
+            setBonus: Number(customSetBonus) || 0,
+            account: accountPower,
             capacity: currentRoomStats.maxCellsCapacity,
             ceilingGhs: ceiling,
             player: profileData?.name,
@@ -2529,7 +2538,7 @@ export const RoomOrganizer: React.FC = () => {
             }
         });
 
-        const interSetBonus = Number(customSetBonus) || (initialRoomState?.initialSetBonus || 0);
+        const interSetBonus = Number(customSetBonus) || 0;
         const interTotalBonus = interBaseBonus + interSetBonus;
         const interTotalRealPower = interMinersPower * (1 + interTotalBonus / 100);
 
@@ -2565,6 +2574,12 @@ export const RoomOrganizer: React.FC = () => {
         const deltaRealStr = formatPower(liveDeltas.deltaRealPower, true);
         const deltaRealPctStr = formatPctChange(liveDeltas.deltaRealPowerPct);
         lines.push(t('• Poder Real Efetivo:          Inicial: {a} -> Interm. (Pós-Remoção): {b} -> Final: {c} (Δ {d} / {e})', { a: initReal, b: formatPower(interTotalRealPower), c: finalReal, d: deltaRealStr, e: deltaRealPctStr }));
+
+        if (accountPower && initialRoomState) {
+            const before = accountTotals(accountPower, initialRoomState.minersPower, initialRoomState.totalBonusPercent).total;
+            const after = accountTotals(accountPower, currentRoomStats.poderBruto, currentRoomStats.bonusBruto).total;
+            lines.push(t('• Poder Total na Conta (projeção, com freon, hamster e temporário): Inicial: {a} -> Final: {b} (Δ {c})', { a: formatPower(before), b: formatPower(after), c: formatPower(after - before, true) }));
+        }
 
         const initCells = initialRoomState ? t('{a} cél.', { a: initialRoomState.initialTotalCells }) : t('0 cél.');
         const finalCells = t('{a} / {b} cél. ({c} livres)', { a: currentRoomStats.totalCells, b: currentRoomStats.maxCellsCapacity, c: currentRoomStats.availableCells });
@@ -2723,7 +2738,7 @@ export const RoomOrganizer: React.FC = () => {
                                 onChange={(e) => setCustomSetBonus(parseFloat(e.target.value) || 0)}
                                 placeholder="0.00 %"
                                 className="w-full bg-transparent text-cyan-600 dark:text-cyan-400 font-mono font-black text-sm outline-none placeholder:text-slate-400"
-                                title={t('Insira seu bônus de Sets/Freon/Ratos/Exchange para somar diretamente ao Bônus Bruto. Subtraia os bônus de rato/freon/exchange para poder organizar a sala com precisão.')}
+                                title={t('Bônus de sets da sala. Freon e hamster são separados automaticamente e não entram aqui. Se você tiver bônus de exchange, subtraia: o jogo não informa esse valor à parte.')}
                             />
                         </div>
                     </div>
@@ -2984,6 +2999,70 @@ export const RoomOrganizer: React.FC = () => {
                         </div>
                     </div>
                 </div>
+
+                {accountPower && initialRoomState && (() => {
+                    const before = accountTotals(accountPower, initialRoomState.minersPower, initialRoomState.totalBonusPercent);
+                    const after = accountTotals(accountPower, currentRoomStats.poderBruto, currentRoomStats.bonusBruto);
+                    const parts: { label: string; from: number; to: number; note?: string }[] = [
+                        { label: t('Miners'), from: initialRoomState.minersPower, to: currentRoomStats.poderBruto },
+                        { label: t('Bônus de miners e sets'), from: before.roomBonus, to: after.roomBonus, note: `${currentRoomStats.bonusBruto.toFixed(2)}%` },
+                        { label: t('Freon'), from: before.freon, to: after.freon, note: `${accountPower.freonPct.toFixed(2)}%` },
+                        { label: t('Bônus de hamster'), from: before.hamster, to: after.hamster, note: `${accountPower.hamsterPct.toFixed(2)}%` },
+                        { label: t('Poder temporário'), from: before.remote + accountPower.otherTemp, to: after.remote + accountPower.otherTemp, note: accountPower.remote > 0 ? `x${accountPower.remote}` : undefined },
+                        { label: t('Jogos'), from: accountPower.games, to: accountPower.games },
+                        ...(accountPower.racks > 0 ? [{ label: t('Racks'), from: accountPower.racks, to: accountPower.racks }] : [])
+                    ];
+                    const delta = after.total - before.total;
+                    return (
+                        <div className="bg-white dark:bg-dark-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-4">
+                            <div className="flex flex-wrap items-start justify-between gap-4">
+                                <div>
+                                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">{t('Poder total na conta (projeção)')}</span>
+                                    <div className="text-xl md:text-2xl font-black text-slate-800 dark:text-white font-mono">{formatPower(after.total)}</div>
+                                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                                        {t('Hoje: {a}', { a: formatPower(before.total) })} • Δ {formatPower(delta, true)}
+                                    </p>
+                                </div>
+                                <label className="text-xs text-slate-500 dark:text-slate-400 max-w-xs">
+                                    <span className="font-bold text-slate-700 dark:text-slate-200">{t('Poder remoto dos hamsters (x)')}</span>
+                                    <input
+                                        type="number"
+                                        step="0.5"
+                                        min="0"
+                                        value={accountPower.remote === 0 ? '' : accountPower.remote}
+                                        onChange={(e) => {
+                                            const remote = Math.max(0, parseFloat(e.target.value) || 0);
+                                            setAccountPower(prev => {
+                                                if (!prev) return prev;
+                                                const temp = prev.remote * initialRoomState.minersPower + prev.otherTemp;
+                                                const max = initialRoomState.minersPower > 0 ? temp / initialRoomState.minersPower : 0;
+                                                const next = Math.min(remote, max);
+                                                return { ...prev, remote: next, otherTemp: Math.max(0, temp - next * initialRoomState.minersPower) };
+                                            });
+                                        }}
+                                        placeholder="0"
+                                        className="mt-1 w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-mono font-bold outline-none focus:ring-2 focus:ring-blue-500"
+                                    />
+                                    <span className="block mt-1">{t('Estimado pelo seu poder temporário. Corrija se a soma dos seus hamsters em expedição for outra.')}</span>
+                                </label>
+                            </div>
+                            <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2">
+                                {parts.map(part => (
+                                    <div key={part.label} className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700">
+                                        <p className="text-xs font-bold text-slate-500 dark:text-slate-400">{part.label}{part.note ? ` (${part.note.replace('.', decSep())})` : ''}</p>
+                                        <p className="font-mono font-black text-sm text-slate-800 dark:text-white">{formatPower(part.to)}</p>
+                                        {Math.abs(part.to - part.from) > 0.5 && (
+                                            <p className="font-mono text-xs text-slate-500 dark:text-slate-400">Δ {formatPower(part.to - part.from, true)}</p>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                            <p className="text-xs text-slate-500 dark:text-slate-400">
+                                {t('Freon, hamster, jogos e poder temporário só aparecem aqui: não entram na otimização nem contam para a liga. A projeção supõe que eles continuem iguais.')}
+                            </p>
+                        </div>
+                    );
+                })()}
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -3737,9 +3816,9 @@ export const RoomOrganizer: React.FC = () => {
                                     <ArrowUpDown size={14} />
                                 </div>
                                 <div className="space-y-0.5">
-                                    <h4 className="font-bold text-slate-900 dark:text-white">{t('6. Bônus de Freon/Rato/Exchange Ativo')}</h4>
+                                    <h4 className="font-bold text-slate-900 dark:text-white">{t('6. Bônus de Freon, Hamster e Exchange')}</h4>
                                     <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                                        {t('Caso você esteja com bônus de rato/freon/exchange ativo na sua conta, o valor inicial calculado no')} <em>{t('"Bônus de Set (%)"')}</em> {t('aparecerá um pouco superior ao real. Para corrigir, basta')} <strong>{t('reduzir manualmente o valor dos bônus')}</strong> {t('do campo de bônus de set no topo da página.')}
+                                        {t('Freon e hamster são separados automaticamente: aparecem em "Poder total na conta", mas não entram na otimização nem no cálculo da liga. Só o bônus de exchange não é informado à parte pelo jogo: se você tiver um, subtraia do campo "Bônus de Set (%)".')}
                                     </p>
                                 </div>
                             </div>

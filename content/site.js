@@ -123,7 +123,7 @@ export const tools = [
                     'A ferramenta está em fase experimental. Confira sempre os números finais no RollerCoin.',
                     'O bônus individual das estantes (racks) não entra no cálculo. Leve em conta onde cada minerador vai ficar.',
                     'Se você tirar da sala um minerador que faz parte de um set ativo, reduza à mão o valor do campo "Bônus de Set (%)".',
-                    'Se houver bônus temporário ativo na conta, o bônus de set inicial pode aparecer um pouco acima do real. Ajuste o campo à mão.',
+                    'Freon, hamster, jogos e poder temporário são separados automaticamente: aparecem em "Poder total na conta", com a projeção para a sala nova, mas não entram na otimização. Bônus de exchange ainda precisa ser subtraído à mão do campo de set.',
                 ],
             },
             {

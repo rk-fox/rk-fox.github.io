@@ -20,6 +20,8 @@ export interface Sheet {
     freeze?: { cols: number; rows: number };
     merges?: string[];
     rowHeights?: Record<number, number>; // linha (a partir de 1) -> altura
+    lists?: { range: string; options: string[] }[]; // menu de opções na célula
+    highlights?: { range: string; formula: string; fill: string }[]; // cor quando a fórmula é verdadeira
 }
 
 const esc = (x: string): string =>
@@ -98,6 +100,7 @@ export const buildXlsx = (sheets: Sheet[]): Uint8Array => {
     const fonts = ['<font><sz val="11"/><name val="Calibri"/></font>'];
     const fills = ['<fill><patternFill patternType="none"/></fill>', '<fill><patternFill patternType="gray125"/></fill>'];
     const formats: string[] = [];
+    const dxfs: string[] = [];
     const xfs = ['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'];
     const styleId = (s?: CellStyle): number => {
         if (!s) return 0;
@@ -129,6 +132,8 @@ export const buildXlsx = (sheets: Sheet[]): Uint8Array => {
             + `<cols>${sheet.widths.map((w, c) => `<col min="${c + 1}" max="${c + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>`
             + `<sheetData>${rows}</sheetData>`
             + (sheet.merges?.length ? `<mergeCells count="${sheet.merges.length}">${sheet.merges.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : '')
+            + (sheet.highlights || []).map((h, i) => `<conditionalFormatting sqref="${h.range}"><cfRule type="expression" dxfId="${unique(dxfs, `<dxf><fill><patternFill patternType="solid"><fgColor rgb="FF${h.fill}"/><bgColor rgb="FF${h.fill}"/></patternFill></fill></dxf>`)}" priority="${i + 1}"><formula>${esc(h.formula)}</formula></cfRule></conditionalFormatting>`).join('')
+            + (sheet.lists?.length ? `<dataValidations count="${sheet.lists.length}">${sheet.lists.map(l => `<dataValidation type="list" allowBlank="1" sqref="${l.range}"><formula1>"${esc(l.options.join(','))}"</formula1></dataValidation>`).join('')}</dataValidations>` : '')
             + '</worksheet>';
     });
 
@@ -144,7 +149,7 @@ export const buildXlsx = (sheets: Sheet[]): Uint8Array => {
         ['xl/workbook.xml', `${head}<workbook xmlns="${main}" xmlns:r="${rel}"><sheets>${sheets.map((s, i) => `<sheet name="${esc(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`],
         ['xl/_rels/workbook.xml.rels', `${head}<Relationships xmlns="${pkg}/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${rel}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${n + 1}" Type="${rel}/styles" Target="styles.xml"/><Relationship Id="rId${n + 2}" Type="${rel}/sharedStrings" Target="sharedStrings.xml"/></Relationships>`],
         ...sheetXml.map((x, i) => [`xl/worksheets/sheet${i + 1}.xml`, x] as [string, string]),
-        ['xl/styles.xml', `${head}<styleSheet xmlns="${main}">${formats.length ? `<numFmts count="${formats.length}">${formats.map((f, i) => `<numFmt numFmtId="${164 + i}" formatCode="${esc(f)}"/>`).join('')}</numFmts>` : ''}<fonts count="${fonts.length}">${fonts.join('')}</fonts><fills count="${fills.length}">${fills.join('')}</fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+        ['xl/styles.xml', `${head}<styleSheet xmlns="${main}">${formats.length ? `<numFmts count="${formats.length}">${formats.map((f, i) => `<numFmt numFmtId="${164 + i}" formatCode="${esc(f)}"/>`).join('')}</numFmts>` : ''}<fonts count="${fonts.length}">${fonts.join('')}</fonts><fills count="${fills.length}">${fills.join('')}</fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>${dxfs.length ? `<dxfs count="${dxfs.length}">${dxfs.join('')}</dxfs>` : ''}</styleSheet>`],
         ['xl/sharedStrings.xml', `${head}<sst xmlns="${main}" uniqueCount="${strings.size}">${[...strings.keys()].map(x => `<si><t xml:space="preserve">${esc(x)}</t></si>`).join('')}</sst>`]
     ]);
 };
