@@ -9,7 +9,8 @@ import { localizeHamsters } from '../content/content.js';
 import { getLang, Lang } from '../components/i18n';
 
 export type Mods = { relax?: number; tempo?: number; restRelay?: number; especial?: string };
-export type BuildOption = { texto: string; mod?: Mods; modMax?: Mods };
+// niveis: valor inicial e nos níveis 10, 20, 30, 40 e 50, mostrado no formato de modelo (ex.: "+{v}%")
+export type BuildOption = { texto: string; modelo?: string; niveis?: number[]; mod?: Mods; modMax?: Mods };
 export type HamsterInfo = {
     slug: string;
     nome: string;
@@ -21,7 +22,7 @@ export type HamsterInfo = {
     max?: { vida: number; forca: number; sorte: number } | null;
     habilidades: { tipo: string; valor: string; texto: string }[];
     construtor?: { espaco: number; opcoes: BuildOption[] }[];
-    ultimate?: { nome: string; carga: number | null; texto: string } | null;
+    ultimate?: { nome: string; carga: number | null; texto: string; niveis?: { pontos: number; efeito: string }[] } | null;
     mods: Mods;
     resumo: string;
     origem: string;

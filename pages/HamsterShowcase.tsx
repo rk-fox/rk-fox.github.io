@@ -1,9 +1,14 @@
 import React, { useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Link, t } from '../components/i18n';
+import { Link, t, decSep } from '../components/i18n';
 import { Search, AlertTriangle, ArrowLeft, Sparkles, Layers, Wrench } from 'lucide-react';
 import { hamsterData, HamsterInfo, setsOf, totalStats, hamsterBySlug } from '../utils/hamsters';
 import { NotFound } from './ContentPages';
+// @ts-ignore - arquivo JS compartilhado com o script de pré-renderização
+import { NIVEIS_CONSTRUTOR, valorNoNivel, faixasDeCarga, expedicoesParaCarregar } from '../content/content.js';
+
+type Faixa = { pontos: number; efeito?: string };
+const NIVEL_ROMANO = ['I', 'II', 'III'];
 
 const card = 'bg-white dark:bg-dark-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm';
 const corGeracao: Record<number, string> = {
@@ -184,6 +189,7 @@ export const HamsterShowcase: React.FC = () => {
                             {h.ultimate && (
                                 <li>
                                     <b>{t('Suprema:')}</b> {h.ultimate.nome}
+                                    {faixasDeCarga(h.ultimate).length > 0 && <> · {t('carga em {h} h', { h: faixasDeCarga(h.ultimate).map((f: Faixa) => f.pontos).join('/') })}</>}
                                 </li>
                             )}
                         </ul>
@@ -322,7 +328,7 @@ export const HamsterDetail: React.FC = () => {
                     <h2 className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
                         <Wrench size={18} /> {t('Construtor de Habilidades')}
                     </h2>
-                    <p className="text-sm text-slate-600 dark:text-slate-300">{t('Em cada espaço você escolhe uma das duas opções. A troca só pode ser feita com o hamster parado.')}</p>
+                    <p className="text-sm text-slate-600 dark:text-slate-300">{t('Em cada espaço você escolhe uma das duas opções. A troca só pode ser feita com o hamster parado.')}{h.construtor.some((s) => s.opcoes.some((o) => o.niveis)) && <> {t('Os valores param de subir no nível 50.')}</>}</p>
                     {h.construtor.map((s) => (
                         <div key={s.espaco}>
                             <p className="font-semibold text-slate-800 dark:text-slate-100">{t('Espaço {n}', { n: s.espaco })}</p>
@@ -331,6 +337,30 @@ export const HamsterDetail: React.FC = () => {
                                     <li key={i}>{o.texto}</li>
                                 ))}
                             </ul>
+                            {s.opcoes.some((o) => o.niveis) && (
+                                <div className="overflow-x-auto mt-2">
+                                    <table className="w-full text-xs text-left text-slate-600 dark:text-slate-300">
+                                        <thead>
+                                            <tr className="border-b border-slate-200 dark:border-slate-700">
+                                                <th className="py-1.5 pr-3 font-bold">{t('Nível do hamster')}</th>
+                                                {s.opcoes.map((o, i) => (
+                                                    <th key={i} className="py-1.5 pr-3 font-bold">{o.texto.split(/[:+\-]/)[0].replace(/\s+(de|of)\s*$/, '').trim()}</th>
+                                                ))}
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {(NIVEIS_CONSTRUTOR as number[]).map((nivel, n) => (
+                                                <tr key={nivel} className="border-b border-slate-100 dark:border-slate-800 last:border-0">
+                                                    <td className="py-1.5 pr-3">{nivel === 1 ? t('Inicial') : nivel}</td>
+                                                    {s.opcoes.map((o, i) => (
+                                                        <td key={i} className="py-1.5 pr-3 font-semibold tabular-nums">{o.niveis ? valorNoNivel(o, n, decSep()) : ''}</td>
+                                                    ))}
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
                         </div>
                     ))}
                 </div>
@@ -341,8 +371,39 @@ export const HamsterDetail: React.FC = () => {
                     <h2 className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
                         <Sparkles size={18} /> {t('Habilidade Suprema:')} {h.ultimate.nome}
                     </h2>
-                    {h.ultimate.carga ? <p className="text-xs text-slate-500">{t('Carga necessária: {n} pontos (cerca de 1 ponto por hora de expedição).', { n: h.ultimate.carga })}</p> : null}
                     <p className="text-sm text-slate-600 dark:text-slate-300">{h.ultimate.texto}</p>
+                    {faixasDeCarga(h.ultimate).length > 0 && (
+                        <div className="pt-2 space-y-2">
+                            <h3 className="font-semibold text-slate-800 dark:text-slate-100">{t('Tempo para carregar')}</h3>
+                            <div className="overflow-x-auto">
+                                <table className="w-full text-xs text-left text-slate-600 dark:text-slate-300">
+                                    <thead>
+                                        <tr className="border-b border-slate-200 dark:border-slate-700">
+                                            {h.ultimate.niveis && <th className="py-1.5 pr-3 font-bold">{t('Nível')}</th>}
+                                            <th className="py-1.5 pr-3 font-bold">{t('Carga')}</th>
+                                            <th className="py-1.5 pr-3 font-bold">{t('Em expedições')}</th>
+                                            {h.ultimate.niveis && <th className="py-1.5 pr-3 font-bold">{t('Efeito')}</th>}
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {faixasDeCarga(h.ultimate).map((f: Faixa, i: number) => (
+                                            <tr key={f.pontos} className="border-b border-slate-100 dark:border-slate-800 last:border-0">
+                                                {h.ultimate!.niveis && <td className="py-1.5 pr-3 font-semibold">{NIVEL_ROMANO[i]}</td>}
+                                                <td className="py-1.5 pr-3 font-semibold whitespace-nowrap">{t('{n} pontos ({n} h)', { n: f.pontos })}</td>
+                                                <td className="py-1.5 pr-3">
+                                                    {expedicoesParaCarregar(f.pontos).map((e: { horas: number; vezes: number }) => t('{n} de {h} h', { n: e.vezes, h: e.horas })).join(` ${t('ou')} `)}
+                                                </td>
+                                                {h.ultimate!.niveis && <td className="py-1.5 pr-3">{f.efeito}</td>}
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                            <p className="text-xs text-slate-500 dark:text-slate-400">
+                                {t('Cada hora da duração original da expedição dá 1 ponto. Speed Ups e habilidades que encurtam a expedição não diminuem os pontos ganhos.')}
+                            </p>
+                        </div>
+                    )}
                 </div>
             )}
 

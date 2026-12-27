@@ -47,6 +47,14 @@ export const localizeNews = (news, lang) => {
 // base: content/hamsters.json (português). overlay: content/hamsters.en.json ou hamsters.es.json,
 // que só trazem os textos traduzidos; números, nomes e imagens vêm sempre do arquivo base.
 // Texto sem tradução continua em português.
+// Níveis do hamster em que as opções do Construtor mudam de valor (1 = valor inicial).
+export const NIVEIS_CONSTRUTOR = [1, 10, 20, 30, 40, 50];
+export const valorNoNivel = (op, i, decimal = ',') => op.modelo.replace('{v}', String(op.niveis[i]).replace('.', decimal));
+// Cada hora da duração original da expedição dá 1 ponto de carga: quantas expedições de cada duração enchem a carga.
+export const expedicoesParaCarregar = (pontos) => [30, 24, 18, 12].map((horas) => ({ horas, vezes: Math.ceil(pontos / horas) }));
+// Faixas de carga da Suprema. As comuns têm uma só; as sobrecarregadas, três.
+export const faixasDeCarga = (ultimate) => ultimate?.niveis || (ultimate?.carga ? [{ pontos: ultimate.carga }] : []);
+
 export const localizeHamsters = (base, overlay) => {
     if (!overlay) return base;
     const pick = (tr, orig) => (typeof tr === 'string' && tr.trim() ? tr : orig);
@@ -85,7 +93,8 @@ export const localizeHamsters = (base, overlay) => {
                     opcoes: c.opcoes.map((op, j) => ({ ...op, texto: pick(o.construtor?.[i]?.[j], op.texto) })),
                 }));
             if (h.ultimate)
-                out.ultimate = { ...h.ultimate, nome: pick(o.ultimate?.nome, h.ultimate.nome), texto: pick(o.ultimate?.texto, h.ultimate.texto) };
+                out.ultimate = { ...h.ultimate, nome: pick(o.ultimate?.nome, h.ultimate.nome), texto: pick(o.ultimate?.texto, h.ultimate.texto),
+                    ...(h.ultimate.niveis ? { niveis: h.ultimate.niveis.map((n, i) => ({ ...n, efeito: pick(o.ultimate?.niveis?.[i], n.efeito) })) } : {}) };
             return out;
         }),
     };
