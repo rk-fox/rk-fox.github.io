@@ -239,8 +239,11 @@ export const resolveLeagueCap = (leagueInput: any): { value: string; unit: 'GH' 
 
 // ============================================================================
 // OTIMIZADOR DE SALA (Força e Auto Real) com teto rígido de poder real
-//  - 'power'     : maximiza o PODER BRUTO com poderReal <= teto (sem teto: máximo bruto por células)
-//                  Com teto, devolve também a cota superior, que prova o quanto falta para o máximo.
+//  - 'power'     : sem teto, maximiza o PODER BRUTO por células.
+//                  Com teto, maximiza o PODER BRUTO entre as salas que ENCOSTAM no teto (>= 99,99% dele).
+//                  Se a sala de maior bruto fica abaixo do teto, troca o mínimo de bruto por bônus até chegar lá.
+//                  Se nem assim dá para chegar, fica o mais perto possível do teto.
+//                  Quando o bruto é limitado pelo teto, devolve também a cota superior.
 //  - 'real_power': maximiza o PODER REAL (teto opcional)
 // Regras do jogo: o bônus de uma máquina só conta 1x (mesmo nome, poder, bônus e tamanho).
 // Cópias repetidas e máquinas com 0% de bônus só somam poder bruto.
@@ -287,6 +290,15 @@ export async function optimizeRoomSelection<T extends OptimizerItem>(
     // Teto estritamente rígido (com uma margem ínfima contra erro de ponto flutuante)
     const cap = ceiling && ceiling > 0 ? ceiling * (1 - 1e-12) : Infinity;
 
+    // Força com teto: a sala precisa encostar no teto. Abaixo do piso, cada fração que falta pesa muito mais
+    // que qualquer ganho de bruto; do piso para cima, só o bruto conta.
+    const floor = kind === 'power' && cap !== Infinity ? cap * 0.9999 : 0;
+    let floorWeight = 0;
+    const valueOf = (P: number, real: number) => {
+        if (kind !== 'power') return real;
+        return floor ? P + floorWeight * Math.min(1, real / floor) : P;
+    };
+
     // Progresso (0-100) e cessão de tempo à tela. Isto NÃO altera nenhuma conta nem o resultado.
     let progress = 0;
     let lastYield = Date.now();
@@ -309,7 +321,7 @@ export async function optimizeRoomSelection<T extends OptimizerItem>(
         }
         const real = P * (1 + B / 100);
         const ok = cells <= capacity && real <= cap;
-        return { P, B, cells, real, ok, value: kind === 'power' ? P : real };
+        return { P, B, cells, real, ok, value: valueOf(P, real) };
     };
 
     // 2) Montagens de partida
@@ -351,6 +363,8 @@ export async function optimizeRoomSelection<T extends OptimizerItem>(
         return c;
     };
 
+    if (floor) floorWeight = 20 * evalC(solveLambda(0)).P;
+
     const starts: number[][] = [];
     const byBonus = types.map((_, i) => i)
         .sort((a, b) => types[b].bonus / types[b].size - types[a].bonus / types[a].size);
@@ -367,6 +381,15 @@ export async function optimizeRoomSelection<T extends OptimizerItem>(
     const totalP = types.reduce((a, t) => a + t.power * t.items.length, 0);
     starts.push(solveLambda(0));
     for (let s = 0; s <= 120; s++) starts.push(solveLambda(totalP * Math.pow(10, -6 + (6 * s) / 120)));
+    if (floor) {
+        // Menor peso de bônus que alcança o piso: é a troca mais barata de bruto por bônus
+        let lo = 0, hi = totalP;
+        for (let s = 0; s < 60; s++) {
+            const mid = (lo + hi) / 2, c = solveLambda(mid);
+            starts.push(c);
+            if (evalC(c).real >= floor) hi = mid; else lo = mid;
+        }
+    }
 
     // 3) Refino por trocas: adicionar, remover, 1x1, 1 por 2, 2 por 1, 2 por 2 (avaliação incremental)
     const improve = async (c: number[], stage?: [number, number]) => {
@@ -394,7 +417,7 @@ export async function optimizeRoomSelection<T extends OptimizerItem>(
                 if (!valid || cells > capacity) return;
                 const real = P * (1 + B / 100);
                 if (real > cap) return;
-                const v = kind === 'power' ? P : real;
+                const v = valueOf(P, real);
                 if (v > best * (1 + 1e-12)) { best = v; move = [out, inn]; }
             };
 
@@ -640,7 +663,8 @@ export async function optimizeRoomSelection<T extends OptimizerItem>(
     // superior. Se o resultado já encosta na cota, não há o que melhorar e o recozimento é dispensado.
     const capped = kind === 'power' && cap !== Infinity && n > 40 ? await solveCapped(top) : null;
     const cappedP = capped ? evalC(capped.c).P : 0;
-    const nearUpper = capped !== null && cappedP >= capped.upper * (1 - 5e-4);
+    const cappedFits = capped !== null && evalC(capped.c).real >= floor;
+    const nearUpper = cappedFits && cappedP >= capped!.upper * (1 - 5e-4);
     const improved: number[][] = [];
     if (nearUpper) improved.push(capped!.c);
     else for (let t = 0; t < top.length; t++) {
@@ -702,7 +726,7 @@ export async function optimizeRoomSelection<T extends OptimizerItem>(
         const c = start.slice();
         const e0 = evalC(c);
         let P = e0.P, B = e0.B, cells = e0.cells;
-        let val = kind === 'power' ? P : P * (1 + B / 100);
+        let val = e0.value;
         let best = c.slice(), bestVal = val;
         // lista dos tipos presentes (c > 0) com remoção O(1)
         const present: number[] = [], pos: number[] = new Array(n).fill(-1);
@@ -746,7 +770,7 @@ export async function optimizeRoomSelection<T extends OptimizerItem>(
             if (ok && nCells <= capacity) {
                 const real = nP * (1 + nB / 100);
                 if (real <= cap) {
-                    nVal = kind === 'power' ? nP : real;
+                    nVal = valueOf(nP, real);
                     const d = nVal - val;
                     accept = d >= 0 || rand() < Math.exp(d / T);
                 }
@@ -777,7 +801,7 @@ export async function optimizeRoomSelection<T extends OptimizerItem>(
     }
     if (polishedVal > win.e.value) { win.c = polished; win.e = evalC(polished); }
     // Longe da cota as duas buscas rodam e vale a melhor
-    if (capped && cappedP > win.e.value) { win.c = capped.c; win.e = evalC(capped.c); }
+    if (capped && evalC(capped.c).value > win.e.value) { win.c = capped.c; win.e = evalC(capped.c); }
 
     }
 
@@ -787,7 +811,7 @@ export async function optimizeRoomSelection<T extends OptimizerItem>(
     // Cópias que já estão na sala têm prioridade para ficar (pool vem com a sala primeiro)
     const inRoom: number[] = [], leftover: number[] = [];
     types.forEach((t, i) => t.items.forEach((idx, k) => (k < win.c[i] ? inRoom : leftover).push(idx)));
-    return { inRoom, leftover, cells: win.e.cells, bruto: win.e.P, bonus: win.e.B, real: win.e.real, upper: capped?.upper };
+    return { inRoom, leftover, cells: win.e.cells, bruto: win.e.P, bonus: win.e.B, real: win.e.real, upper: nearUpper ? capped!.upper : undefined };
 }
 
 // ============================================================================
@@ -4034,7 +4058,7 @@ export const RoomOrganizer: React.FC = () => {
                                     </h3>
                                     <p className="text-xs text-slate-500 dark:text-slate-400">
                                         {pendingOptimizeTarget === 'real_power' && t('Maximiza o Poder Real equilibrando força e bônus.')}
-                                        {pendingOptimizeTarget === 'power' && t('Maximiza o Poder Bruto chegando o mais perto possível do teto.')}
+                                        {pendingOptimizeTarget === 'power' && t('Maximiza o Poder Bruto e completa com bônus até encostar no teto. Sem teto, ignora o bônus e o Poder Real pode cair.')}
                                     </p>
                                 </div>
                             </div>
