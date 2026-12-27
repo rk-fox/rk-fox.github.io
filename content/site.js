@@ -103,7 +103,7 @@ export const tools = [
                     'Confira o campo "Bônus de Set (%)" no topo. Ele começa com o valor calculado para a sua sala e pode ser ajustado à mão.',
                     'Mova mineradores entre a sala, o inventário e a área de descarte. Os indicadores de poder, bônus e poder real mudam a cada movimento.',
                     'Se quiser, use a otimização automática com um teto de poder, para montar a melhor sala possível sem passar de um limite.',
-                    'Ao terminar, exporte o relatório em texto ou planilha: em cima o que sai da sala, embaixo o que entra.',
+                    'Ao terminar, exporte a planilha: ela mostra o que tirar, o que colocar, em qual rack, e o poder que a sala deve ter depois de cada troca. O relatório em texto continua disponível.',
                 ],
             },
             { type: 'h2', text: 'Filtros e ordenação' },

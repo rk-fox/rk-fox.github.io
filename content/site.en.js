@@ -86,7 +86,7 @@ export const tools = [
                     'Check the "Set Bonus (%)" field at the top. It starts with the value calculated for your room and can be adjusted by hand.',
                     'Move miners between the room, the inventory and the discard area. The power, bonus and real power indicators change with each move.',
                     'If you want, use the automatic optimization with a power cap, to build the best possible room without going over a limit.',
-                    'When you are done, export the report as text or spreadsheet: on top what leaves the room, below what goes in.',
+                    'When you are done, export the spreadsheet: it shows what to remove, what to place, in which rack, and the power the room should have after each swap. The text report is still available.',
                 ],
             },
             { type: 'h2', text: 'Filters and sorting' },
