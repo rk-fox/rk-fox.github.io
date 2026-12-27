@@ -242,7 +242,8 @@ export const resolveLeagueCap = (leagueInput: any): { value: string; unit: 'GH' 
 //  - 'power'     : sem teto, maximiza o PODER BRUTO por células.
 //                  Com teto, maximiza o PODER BRUTO entre as salas que ENCOSTAM no teto (>= 99,99% dele).
 //                  Se a sala de maior bruto fica abaixo do teto, troca o mínimo de bruto por bônus até chegar lá.
-//                  Se nem assim dá para chegar, fica o mais perto possível do teto.
+//                  Se nem assim dá para chegar, fica o mais perto possível do teto SEM baixar o bruto da sala atual
+//                  (opts.current = quantos itens do começo do pool são a sala atual).
 //                  Quando o bruto é limitado pelo teto, devolve também a cota superior.
 //  - 'real_power': maximiza o PODER REAL (teto opcional)
 // Regras do jogo: o bônus de uma máquina só conta 1x (mesmo nome, poder, bônus e tamanho).
@@ -271,7 +272,7 @@ export async function optimizeRoomSelection<T extends OptimizerItem>(
     setBonus: number,
     kind: 'power' | 'real_power',
     ceiling?: number,
-    opts: { moves?: number; restarts?: number; maxMs?: number; seed?: number; t0?: number; t1?: number; onProgress?: (pct: number) => void } = {}
+    opts: { moves?: number; restarts?: number; maxMs?: number; seed?: number; t0?: number; t1?: number; current?: number; onProgress?: (pct: number) => void } = {}
 ): Promise<OptimizerResult> {
     // 1) Agrupa cópias iguais: o que importa é quantas cópias de cada tipo entram
     type Type = { size: 1 | 2; power: number; bonus: number; items: number[] };
@@ -294,9 +295,21 @@ export async function optimizeRoomSelection<T extends OptimizerItem>(
     // que qualquer ganho de bruto; do piso para cima, só o bruto conta.
     const floor = kind === 'power' && cap !== Infinity ? cap * 0.9999 : 0;
     let floorWeight = 0;
+    let currentP = 0;
+    const currentRoom = new Array(n).fill(0) as number[];
+    if (floor && opts.current) {
+        types.forEach((t, i) => t.items.forEach(idx => {
+            if (idx < opts.current!) { currentRoom[i]++; currentP += t.power; }
+        }));
+        const bonus = types.reduce((a, t, i) => a + (currentRoom[i] ? t.bonus : 0), setBonus);
+        if (currentP * (1 + bonus / 100) > cap) currentP = 0; // sala atual acima do teto não serve de referência
+    }
     const valueOf = (P: number, real: number) => {
         if (kind !== 'power') return real;
-        return floor ? P + floorWeight * Math.min(1, real / floor) : P;
+        if (!floor) return P;
+        // Longe do teto, perder bruto em relação à sala atual pesa mais que qualquer ganho (o +40 só mantém o valor positivo)
+        const lost = real < floor && P < currentP ? (currentP - P) / currentP : 0;
+        return P + floorWeight * (Math.min(1, real / floor) + 40 * (1 - lost));
     };
 
     // Progresso (0-100) e cessão de tempo à tela. Isto NÃO altera nenhuma conta nem o resultado.
@@ -365,7 +378,7 @@ export async function optimizeRoomSelection<T extends OptimizerItem>(
 
     if (floor) floorWeight = 20 * evalC(solveLambda(0)).P;
 
-    const starts: number[][] = [];
+    const starts: number[][] = currentP > 0 ? [currentRoom.slice()] : [];
     const byBonus = types.map((_, i) => i)
         .sort((a, b) => types[b].bonus / types[b].size - types[a].bonus / types[a].size);
     const steps = Math.min(n, 60);
@@ -1679,7 +1692,7 @@ export const RoomOrganizer: React.FC = () => {
         // Evita dezenas de movimentos para ganhar uma fração insignificante de poder.
         const minInsertPowerParsed = parseFloat((minInsertPowerPh || '').replace(',', '.'));
         const minInsertPowerGhs = isNaN(minInsertPowerParsed) || minInsertPowerParsed <= 0 ? 0 : minInsertPowerParsed * 1e6;
-        const ignoredInventoryUnits: OrganizerMiner[] = [];
+        let ignoredInventoryUnits: OrganizerMiner[] = [];
 
         inventoryMiners.forEach(m => {
             const qty = m.quantity || 1;
@@ -1702,6 +1715,19 @@ export const RoomOrganizer: React.FC = () => {
             return;
         }
 
+        // As ignoradas quase não têm poder, mas algumas têm bônus alto. Uma cópia de cada (só a primeira conta
+        // bônus) fica de reserva no fim do pool, para o caso de a sala não encostar no teto sem elas.
+        const mainPoolSize = pool.length;
+        const poolKeys = new Set(pool.map(getMinerKey));
+        const spareSlots: number[] = [];
+        ignoredInventoryUnits.forEach((m, slot) => {
+            const k = getMinerKey(m);
+            if ((m.bonus_percent || 0) <= 0 || poolKeys.has(k)) return;
+            poolKeys.add(k);
+            spareSlots.push(slot);
+            pool.push({ ...m, id: `opt_${m.filename}_lvl${m.level}_${Date.now()}_r${slot}_${Math.random().toString(36).substr(2, 5)}` });
+        });
+
         projectUncatalogedMinerTiers(pool);
 
         // Mesma máquina na sala (valor exato) e no inventário (valor arredondado): usa o poder da sala,
@@ -1719,15 +1745,30 @@ export const RoomOrganizer: React.FC = () => {
         await new Promise<void>(resolve => setTimeout(resolve, 30));
         let result: OptimizerResult;
         try {
-            result = await optimizeRoomSelection(
-                pool,
+            const usesSpares = spareSlots.length > 0 && !(target === 'power' && !maxRealPowerGhs);
+            const run = (items: OrganizerMiner[], from: number, to: number) => optimizeRoomSelection(
+                items,
                 getMinerKey,
                 maxCapacity,
                 manualBonus,
                 target,
                 maxRealPowerGhs,
-                { onProgress: (pct: number) => setOptimizeProgress(pct) }
+                { current: salaMiners.length, onProgress: (pct: number) => setOptimizeProgress(from + ((to - from) * pct) / 100) }
             );
+            result = await run(pool.slice(0, mainPoolSize), 0, usesSpares ? 50 : 100);
+            if (usesSpares) {
+                // Só usa as pequenas quando elas resolvem: chegam mais perto do teto ou rendem pelo menos 0,1%
+                const withSpares = await run(pool, 50, 100);
+                const goal = (x: OptimizerResult) => (target === 'power' ? x.bruto : x.real);
+                const short = Boolean(maxRealPowerGhs) && result.real < maxRealPowerGhs! * 0.9999;
+                const closer = short && withSpares.real > result.real * (1 + 1e-6);
+                if (closer || (!short && goal(withSpares) >= goal(result) * 1.001)) {
+                    result = withSpares;
+                    // As que entraram, ou voltaram ao inventário pelo pool, deixam de contar como ignoradas
+                    const inPool = new Set(spareSlots);
+                    ignoredInventoryUnits = ignoredInventoryUnits.filter((_, slot) => !inPool.has(slot));
+                }
+            }
         } catch (err) {
             console.error('Erro ao otimizar a sala:', err);
             setOptimizeProgress(null);
@@ -1737,6 +1778,7 @@ export const RoomOrganizer: React.FC = () => {
         setOptimizeProgress(null);
 
         const finalRoom: OrganizerMiner[] = result.inRoom.map(i => pool[i]);
+        const sparesUsed = result.inRoom.filter(i => i >= mainPoolSize).length;
         const remainingPool: OrganizerMiner[] = [...result.leftover.map(i => pool[i]), ...ignoredInventoryUnits];
 
         // 2. Consolidar os mineradores excedentes de volta para o Inventário com quantidade
@@ -1785,13 +1827,17 @@ export const RoomOrganizer: React.FC = () => {
             ? t(' (Teto máx: {max} | Atingido: {hit})', { max: formatPower(maxRealPowerGhs), hit: formatPower(finalRoomReal) })
             : '';
 
-        // Quanto do máximo teórico foi atingido (arredonda para baixo: nunca mostra 100% sem ser)
-        const upperMsg = result.upper
-            ? ' ' + t('Poder bruto: {hit}, {pct}% do máximo teórico.', { hit: formatPower(result.bruto), pct: (Math.floor(Math.min(1, result.bruto / result.upper) * 10000) / 100).toFixed(2) })
+        // Quanto do TETO foi atingido (arredonda para baixo: nunca mostra 100% sem ser). É a porcentagem que
+        // denuncia uma sala fraca; a do poder bruto podia mostrar 99,99% com a sala longe do teto.
+        const pctOfCeiling = maxRealPowerGhs ? Math.floor((finalRoomReal / maxRealPowerGhs) * 10000) / 100 : 0;
+        const upperMsg = maxRealPowerGhs
+            ? ' ' + t('Chegou a {pct}% do teto.', { pct: pctOfCeiling.toFixed(2) })
+                + (pctOfCeiling < 99.87 ? ' ' + t('As máquinas consideradas não bastam para encostar no teto.') : '')
             : '';
 
         setStatusMessage({
-            text: t('Otimização concluída! Modo: {mode}{ceiling}. {n} máquinas instaladas na sala.', { mode: targetLabels[target], ceiling: ceilingMsg, n: finalRoom.length }) + upperMsg + (ignoredInventoryUnits.length > 0 ? ' ' + t('{n} máquina(s) do inventário abaixo de {min} PH/s foram ignoradas.', { n: ignoredInventoryUnits.length, min: minInsertPowerParsed }) : ''),
+            text: t('Otimização concluída! Modo: {mode}{ceiling}. {n} máquinas instaladas na sala.', { mode: targetLabels[target], ceiling: ceilingMsg, n: finalRoom.length }) + upperMsg + (ignoredInventoryUnits.length > 0 ? ' ' + t('{n} máquina(s) do inventário abaixo de {min} PH/s foram ignoradas.', { n: ignoredInventoryUnits.length, min: minInsertPowerParsed }) : '')
+                + (sparesUsed > 0 ? ' ' + t('{n} máquina(s) pequena(s) entraram por causa do bônus.', { n: sparesUsed }) : ''),
             type: 'success'
         });
     };
@@ -4033,7 +4079,7 @@ export const RoomOrganizer: React.FC = () => {
 
             {/* MODAL DE OTIMIZAÇÃO COM TETO DE PODER REAL */}
             {showOptimizeModal && (
-                <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-start justify-center overflow-y-auto overscroll-contain p-4 animate-fade-in">
+                <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-start justify-center overflow-y-auto overscroll-contain p-4 pb-20 md:pb-28 animate-fade-in">
                     <div className="my-auto bg-white dark:bg-dark-800 rounded-3xl max-w-lg w-full p-6 space-y-5 border border-slate-200 dark:border-slate-700 shadow-2xl animate-scale-up">
                         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 pb-3">
                             <div className="flex items-center gap-3">
@@ -4283,7 +4329,7 @@ export const RoomOrganizer: React.FC = () => {
                                     <span className="text-xs font-bold text-slate-500 dark:text-slate-400">{t('PH/s')}</span>
                                 </div>
                                 <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
-                                    {t('Máquinas pequenas somam quase nada e geram muitos movimentos. Elas continuam no inventário. As que já estão na sala sempre podem ficar. Use 0 para considerar todas.')}
+                                    {t('Máquinas pequenas somam quase nada e geram muitos movimentos. Elas continuam no inventário e só entram se o bônus delas fizer falta. As que já estão na sala sempre podem ficar. Use 0 para considerar todas.')}
                                 </p>
                             </div>
                         </div>
