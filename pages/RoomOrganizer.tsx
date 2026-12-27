@@ -242,7 +242,8 @@ export const resolveLeagueCap = (leagueInput: any): { value: string; unit: 'GH' 
 //  - 'power'     : sem teto, maximiza o PODER BRUTO por células.
 //                  Com teto, maximiza o PODER BRUTO entre as salas que ENCOSTAM no teto (>= 99,99% dele).
 //                  Se a sala de maior bruto fica abaixo do teto, troca o mínimo de bruto por bônus até chegar lá.
-//                  Se nem assim dá para chegar, fica o mais perto possível do teto.
+//                  Se nem assim dá para chegar, fica o mais perto possível do teto SEM baixar o bruto da sala atual
+//                  (opts.current = quantos itens do começo do pool são a sala atual).
 //                  Quando o bruto é limitado pelo teto, devolve também a cota superior.
 //  - 'real_power': maximiza o PODER REAL (teto opcional)
 // Regras do jogo: o bônus de uma máquina só conta 1x (mesmo nome, poder, bônus e tamanho).
@@ -271,7 +272,7 @@ export async function optimizeRoomSelection<T extends OptimizerItem>(
     setBonus: number,
     kind: 'power' | 'real_power',
     ceiling?: number,
-    opts: { moves?: number; restarts?: number; maxMs?: number; seed?: number; t0?: number; t1?: number; onProgress?: (pct: number) => void } = {}
+    opts: { moves?: number; restarts?: number; maxMs?: number; seed?: number; t0?: number; t1?: number; current?: number; onProgress?: (pct: number) => void } = {}
 ): Promise<OptimizerResult> {
     // 1) Agrupa cópias iguais: o que importa é quantas cópias de cada tipo entram
     type Type = { size: 1 | 2; power: number; bonus: number; items: number[] };
@@ -294,9 +295,21 @@ export async function optimizeRoomSelection<T extends OptimizerItem>(
     // que qualquer ganho de bruto; do piso para cima, só o bruto conta.
     const floor = kind === 'power' && cap !== Infinity ? cap * 0.9999 : 0;
     let floorWeight = 0;
+    let currentP = 0;
+    const currentRoom = new Array(n).fill(0) as number[];
+    if (floor && opts.current) {
+        types.forEach((t, i) => t.items.forEach(idx => {
+            if (idx < opts.current!) { currentRoom[i]++; currentP += t.power; }
+        }));
+        const bonus = types.reduce((a, t, i) => a + (currentRoom[i] ? t.bonus : 0), setBonus);
+        if (currentP * (1 + bonus / 100) > cap) currentP = 0; // sala atual acima do teto não serve de referência
+    }
     const valueOf = (P: number, real: number) => {
         if (kind !== 'power') return real;
-        return floor ? P + floorWeight * Math.min(1, real / floor) : P;
+        if (!floor) return P;
+        // Longe do teto, perder bruto em relação à sala atual pesa mais que qualquer ganho (o +40 só mantém o valor positivo)
+        const lost = real < floor && P < currentP ? (currentP - P) / currentP : 0;
+        return P + floorWeight * (Math.min(1, real / floor) + 40 * (1 - lost));
     };
 
     // Progresso (0-100) e cessão de tempo à tela. Isto NÃO altera nenhuma conta nem o resultado.
@@ -365,7 +378,7 @@ export async function optimizeRoomSelection<T extends OptimizerItem>(
 
     if (floor) floorWeight = 20 * evalC(solveLambda(0)).P;
 
-    const starts: number[][] = [];
+    const starts: number[][] = currentP > 0 ? [currentRoom.slice()] : [];
     const byBonus = types.map((_, i) => i)
         .sort((a, b) => types[b].bonus / types[b].size - types[a].bonus / types[a].size);
     const steps = Math.min(n, 60);
@@ -1740,7 +1753,7 @@ export const RoomOrganizer: React.FC = () => {
                 manualBonus,
                 target,
                 maxRealPowerGhs,
-                { onProgress: (pct: number) => setOptimizeProgress(from + ((to - from) * pct) / 100) }
+                { current: salaMiners.length, onProgress: (pct: number) => setOptimizeProgress(from + ((to - from) * pct) / 100) }
             );
             result = await run(pool.slice(0, mainPoolSize), 0, usesSpares ? 50 : 100);
             if (usesSpares) {
@@ -1819,7 +1832,7 @@ export const RoomOrganizer: React.FC = () => {
         const pctOfCeiling = maxRealPowerGhs ? Math.floor((finalRoomReal / maxRealPowerGhs) * 10000) / 100 : 0;
         const upperMsg = maxRealPowerGhs
             ? ' ' + t('Chegou a {pct}% do teto.', { pct: pctOfCeiling.toFixed(2) })
-                + (pctOfCeiling < 99.87 ? ' ' + t('As máquinas consideradas não bastam para encostar no teto: esta é a sala mais perto dele.') : '')
+                + (pctOfCeiling < 99.87 ? ' ' + t('As máquinas consideradas não bastam para encostar no teto.') : '')
             : '';
 
         setStatusMessage({

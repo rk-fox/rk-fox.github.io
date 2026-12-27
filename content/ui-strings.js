@@ -235,7 +235,7 @@ export const UI = {
     "A planilha de miners ainda está carregando. Tente de novo em alguns segundos.": { en: "The miner spreadsheet is still loading. Try again in a few seconds.", es: "La hoja de cálculo de mineros todavía se está cargando. Inténtalo de nuevo en unos segundos." },
     "Tentar de novo": { en: "Try again", es: "Intentar de nuevo" },
     "Chegou a {pct}% do teto.": { en: "Reached {pct}% of the ceiling.", es: "Llegó al {pct}% del techo." },
-    "As máquinas consideradas não bastam para encostar no teto: esta é a sala mais perto dele.": { en: "The machines considered are not enough to reach the ceiling: this is the closest room to it.", es: "Las máquinas consideradas no alcanzan para llegar al techo: esta es la sala más cercana." },
+    "As máquinas consideradas não bastam para encostar no teto.": { en: "The machines considered are not enough to reach the ceiling.", es: "Las máquinas consideradas no alcanzan para llegar al techo." },
     "{n} máquina(s) do inventário abaixo de {min} PH/s foram ignoradas.": { en: "{n} inventory machine(s) below {min} PH/s were ignored.", es: "{n} máquina(s) del inventario por debajo de {min} PH/s fueron ignoradas." },
     "Insira o texto do inventário para processar.": { en: "Enter the inventory text to process.", es: "Introduce el texto del inventario para procesar." },
     "Não foi possível encontrar mineradores no texto. Verifique se o texto inclui Nome, Tamanho, Poder e Bônus.": { en: "Could not find miners in the text. Check that the text includes Name, Size, Power and Bonus.", es: "No se encontraron mineros en el texto. Verifica que el texto incluya Nombre, Tamaño, Poder y Bono." },
