@@ -3022,13 +3022,15 @@ export const RoomOrganizer: React.FC = () => {
                 {accountPower && initialRoomState && (() => {
                     const before = accountTotals(accountPower, initialRoomState.minersPower, initialRoomState.totalBonusPercent);
                     const after = accountTotals(accountPower, currentRoomStats.poderBruto, currentRoomStats.bonusBruto);
-                    const parts: { label: string; from: number; to: number; note?: string }[] = [
+                    const parts: { label: string; from: number; to: number; note?: string; estimated?: boolean }[] = [
                         { label: t('Miners'), from: initialRoomState.minersPower, to: currentRoomStats.poderBruto },
                         { label: t('Bônus de miners'), from: before.roomBonus, to: after.roomBonus, note: `${currentRoomStats.bonusBruto.toFixed(2)}%` },
                         { label: t('Freon'), from: before.freon, to: after.freon, note: `${accountPower.freonPct.toFixed(2)}%` },
                         { label: t('Bônus de hamster'), from: before.hamster, to: after.hamster, note: `${accountPower.hamsterPct.toFixed(2)}%` },
                         ...(accountPower.setExchangePct > 0 ? [{ label: t('Set/Exchange'), from: before.setExchange, to: after.setExchange, note: `${accountPower.setExchangePct.toFixed(2)}%` }] : []),
-                        { label: t('Poder temporário'), from: before.remote + accountPower.otherTemp, to: after.remote + accountPower.otherTemp, note: accountPower.remote > 0 ? `${(accountPower.remote * 100).toFixed(2)}%` : undefined },
+                        ...(accountPower.remote > 0 ? [{ label: t('Poder remoto de hamster'), from: before.remote, to: after.remote, note: `x${accountPower.remote}`, estimated: true }] : []),
+                        // Sem hamster somando poder, o temporário é o número do próprio jogo, não uma estimativa
+                        { label: t('Poder temporário'), from: accountPower.otherTemp, to: accountPower.otherTemp, estimated: accountPower.remote > 0 },
                         { label: t('Jogos'), from: accountPower.games, to: accountPower.games },
                         { label: t('Racks'), from: accountPower.racks, to: accountPower.racks }
                     ];
@@ -3044,7 +3046,7 @@ export const RoomOrganizer: React.FC = () => {
                                     </p>
                                 </div>
                             </div>
-                            <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-7 gap-2">
+                            <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-8 gap-2">
                                 {parts.map(part => (
                                     <div key={part.label} className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700">
                                         <p className="text-xs font-bold text-slate-500 dark:text-slate-400">{part.label}{part.note ? ` (${part.note.replace('.', decSep())})` : ''}</p>
@@ -3052,12 +3054,13 @@ export const RoomOrganizer: React.FC = () => {
                                         {Math.abs(part.to - part.from) > 0.5 && (
                                             <p className="font-mono text-xs text-slate-500 dark:text-slate-400">Δ {formatPower(part.to - part.from, true)}</p>
                                         )}
+                                        {part.estimated && <p className="text-xs italic text-slate-500 dark:text-slate-400">{t('estimado')}</p>}
                                     </div>
                                 ))}
                             </div>
                             <p className="text-xs text-slate-500 dark:text-slate-400">
                                 {t('Só as miners e o bônus delas entram na otimização. O resto é exibido aqui, e a projeção supõe que continue igual.')}
-                                {accountPower.remote > 0 && <> {t('A porcentagem do poder temporário é a parte dos hamsters em expedição, estimada pelo site: ela cresce junto com o poder das miners.')}</>}
+                                {accountPower.remote > 0 && <> {t('O jogo informa o poder temporário e o remoto dos hamsters somados. O site separa os dois por estimativa. O remoto cresce junto com o poder das miners.')}</>}
                             </p>
                         </div>
                     );

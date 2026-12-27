@@ -173,7 +173,7 @@ export const buildRoomWorkbook = <T extends PlanMiner>(input: RoomWorkbookInput<
                 { v: step.room }, { v: step.row }, { v: step.rack }, { v: cells(m) },
                 num(raw * (1 + bonus), REAL, `K${r}*(1+L${r})`), num(raw, RAW), num(bonus, PCT),
                 num(active, PCT),
-                ...(account ? [num(total(raw, bonus), REAL, `(K${r}+${cell('$B$26')})*(1+L${r}+${cell('$B$23')}+${cell('$B$24')}+${cell('$B$25')})+K${r}*${cell('$B$27')}+${cell('$B$28')}+${cell('$B$29')}`)] : []),
+                ...(account ? [num(total(raw, bonus), REAL, `(K${r}+${cell('$B$27')})*(1+L${r}+${cell('$B$24')}+${cell('$B$25')}+${cell('$B$26')})+K${r}*${cell('$B$28')}+${cell('$B$29')}+${cell('$B$30')}`)] : []),
                 note ? { v: note } : null
             ]);
         });
@@ -260,14 +260,15 @@ export const buildRoomWorkbook = <T extends PlanMiner>(input: RoomWorkbookInput<
     if (account) {
         push(columns(t('Poder total na conta (projeção)')));
         stats(t('Miners ({u})', { u: unit }), map3(p => p), RAW, each(c => `${c}5`));
-        stats(t('Jogos ({u})', { u: unit }), map3(() => games), RAW, each(() => '$B$26'));
+        stats(t('Jogos ({u})', { u: unit }), map3(() => games), RAW, each(() => '$B$27'));
         stats(t('Bônus de miners ({u})', { u: unit }), map3((p, b) => (p + games) * b), REAL, each(c => `(${c}12+${c}13)*${c}6`));
-        stats(t('Freon ({u})', { u: unit }), map3(p => (p + games) * freon), REAL, each(c => `(${c}12+${c}13)*$B$23`));
-        stats(t('Bônus de hamster ({u})', { u: unit }), map3(p => (p + games) * hamster), REAL, each(c => `(${c}12+${c}13)*$B$24`));
-        stats(t('Bônus de set/exchange ({u})', { u: unit }), map3(p => (p + games) * setExchange), REAL, each(c => `(${c}12+${c}13)*$B$25`));
-        stats(t('Poder temporário ({u})', { u: unit }), map3(p => p * account.remote + other), REAL, each(c => `${c}12*$B$27+$B$28`));
-        stats(t('Racks ({u})', { u: unit }), map3(() => racksPower), REAL, each(() => '$B$29'));
-        stats(t('Total na conta ({u})', { u: unit }), map3(total), REAL, each(c => `SUM(${c}12:${c}19)`));
+        stats(t('Freon ({u})', { u: unit }), map3(p => (p + games) * freon), REAL, each(c => `(${c}12+${c}13)*$B$24`));
+        stats(t('Bônus de hamster ({u})', { u: unit }), map3(p => (p + games) * hamster), REAL, each(c => `(${c}12+${c}13)*$B$25`));
+        stats(t('Bônus de set/exchange ({u})', { u: unit }), map3(p => (p + games) * setExchange), REAL, each(c => `(${c}12+${c}13)*$B$26`));
+        stats(account.remote > 0 ? t('Poder remoto de hamster, estimado ({u})', { u: unit }) : t('Poder remoto de hamster ({u})', { u: unit }), map3(p => p * account.remote), REAL, each(c => `${c}12*$B$28`));
+        stats(account.remote > 0 ? t('Poder temporário, estimado ({u})', { u: unit }) : t('Poder temporário ({u})', { u: unit }), map3(() => other), REAL, each(() => '$B$29'));
+        stats(t('Racks ({u})', { u: unit }), map3(() => racksPower), REAL, each(() => '$B$30'));
+        stats(t('Total na conta ({u})', { u: unit }), map3(total), REAL, each(c => `SUM(${c}12:${c}20)`));
         push([]);
         push(header([t('Dados da conta (pode corrigir)'), t('Valor')]));
         push([{ v: t('Freon ativo') }, num(freon, PCT)]);
