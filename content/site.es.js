@@ -86,7 +86,7 @@ export const tools = [
                     'Revisa el campo "Bono de Set (%)" en la parte superior. Empieza con el valor calculado para tu sala y se puede ajustar a mano.',
                     'Mueve mineros entre la sala, el inventario y el área de descarte. Los indicadores de poder, bono y poder real cambian con cada movimiento.',
                     'Si quieres, usa la optimización automática con un techo de poder, para montar la mejor sala posible sin pasar de un límite.',
-                    'Al terminar, exporta el informe en texto u hoja de cálculo: arriba lo que sale de la sala, abajo lo que entra.',
+                    'Al terminar, exporta la hoja de cálculo: muestra qué quitar, qué colocar, en qué rack, y el poder que debe tener la sala después de cada cambio. El informe en texto sigue disponible.',
                 ],
             },
             { type: 'h2', text: 'Filtros y ordenación' },

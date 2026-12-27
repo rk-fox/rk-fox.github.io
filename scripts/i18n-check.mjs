@@ -5,7 +5,7 @@ import path from 'node:path';
 import { UI } from '../content/ui-strings.js';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-const dirs = ['pages', 'components'];
+const dirs = ['pages', 'components', 'utils'];
 const extra = ['scripts/prerender.mjs'];
 const files = [path.join(root, 'App.tsx'), ...extra.map((f) => path.join(root, f))];
 for (const d of dirs) {

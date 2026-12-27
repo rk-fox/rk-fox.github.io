@@ -9,6 +9,7 @@ import {
     isSellableStatus
 } from '../utils/sheetDatabase';
 import { SheetStatusNotice } from '../components/SheetStatusNotice';
+import { buildRoomWorkbook, PlanRack } from '../utils/roomWorkbook';
 
 export type { SheetMinerTier, SheetMinerData };
 import {
@@ -69,6 +70,8 @@ export interface OrganizerMiner {
     room_level?: number;
     rack_x?: number;
     rack_y?: number;
+    rack_id?: string;
+    shelf?: number; // prateleira dentro do rack
     location_label?: string;
 }
 
@@ -908,6 +911,7 @@ export const RoomOrganizer: React.FC = () => {
         totalRealPower: number;
         initialTotalCells: number;
         maxCellsCapacity: number;
+        racks: PlanRack[];
     } | null>(null);
 
     // Dados do perfil
@@ -1953,6 +1957,8 @@ export const RoomOrganizer: React.FC = () => {
                     room_level,
                     rack_x,
                     rack_y,
+                    rack_id: rack?._id,
+                    shelf: m.placement?.y,
                     location_label,
                     rack_info: location_label
                 };
@@ -1992,7 +1998,17 @@ export const RoomOrganizer: React.FC = () => {
                 initialSetBonus: autoDetectedSetBonus,
                 totalRealPower: totalOrig,
                 initialTotalCells: initialCellsCount,
-                maxCellsCapacity: totalRoomCapacity
+                maxCellsCapacity: totalRoomCapacity,
+                racks: rawRacks
+                    .filter((r: any) => r.placement?.room_level !== undefined)
+                    .map((r: any): PlanRack => ({
+                        id: r._id,
+                        room_level: r.placement.room_level,
+                        x: r.placement.x,
+                        y: r.placement.y,
+                        width: r.rack_info?.width || 2,
+                        height: r.rack_info?.height || 4
+                    }))
             });
 
             const freeSlots = Math.max(0, totalRoomCapacity - initialCellsCount);
@@ -2459,7 +2475,7 @@ export const RoomOrganizer: React.FC = () => {
         return rawBonus;
     };
 
-    const downloadFile = (content: string, filename: string, mimeType: string) => {
+    const downloadFile = (content: BlobPart, filename: string, mimeType: string) => {
         const blob = new Blob([content], { type: mimeType });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -2471,140 +2487,23 @@ export const RoomOrganizer: React.FC = () => {
         URL.revokeObjectURL(url);
     };
 
-    const generateModificationsCSV = (): string => {
+    const generateModificationsXLSX = (): Uint8Array => {
         const { removed, added, intermediate } = getModificationsData();
-        const userName = profileData?.name || t('Jogador');
-        const userLeague = profileData?.league?.title?.en || profileData?.league?.title?.pt || 'N/A';
-        const dateStr = new Date().toLocaleString(locale());
-
-        // Métricas Intermediárias (após as remoções e antes das inserções)
-        let interMinersPower = 0;
-        let interCells = 0;
-        const interSeenKeys = new Set<string>();
-        let interBaseBonus = 0;
-
-        intermediate.forEach(m => {
-            interMinersPower += m.power;
-            interCells += (m.size === 1 ? 1 : 2);
-            const key = getMinerKey(m);
-            if (!interSeenKeys.has(key)) {
-                interSeenKeys.add(key);
-                interBaseBonus += m.bonus_percent;
-            }
+        const initial = initialRoomState?.miners || [];
+        const ceiling = ceilingInput.trim() ? parseCeilingValueToGhs(ceilingInput, ceilingUnit) : null;
+        return buildRoomWorkbook<OrganizerMiner>({
+            initial,
+            kept: intermediate,
+            removed,
+            added,
+            racks: initialRoomState?.racks || [],
+            keyOf: getMinerKey,
+            extraBonus: Number(customSetBonus) || 0,
+            capacity: currentRoomStats.maxCellsCapacity,
+            ceilingGhs: ceiling,
+            player: profileData?.name,
+            league: profileData?.league?.title?.[getLang()] || profileData?.league?.title?.en
         });
-
-        const interSetBonus = Number(customSetBonus) || (initialRoomState?.initialSetBonus || 0);
-        const interTotalBonus = interBaseBonus + interSetBonus;
-        const interTotalRealPower = interMinersPower * (1 + interTotalBonus / 100);
-
-        const lines: string[] = [];
-        lines.push(t('RELATÓRIO DE MODIFICAÇÕES DA SALA - ROLLERCOIN'));
-        lines.push(t('Jogador:;{a};Data:;{b}', { a: userName, b: dateStr }));
-        lines.push(t('Liga Atual:;{a}', { a: userLeague }));
-        lines.push('');
-        lines.push(t('RESUMO DO PODER DO USUÁRIO'));
-        lines.push(t('Métrica;Inicial;Intermediário (Pós-Remoção);Final;Variação (Delta);Variação (%)'));
-
-        const initPoder = initialRoomState ? formatPower(initialRoomState.minersPower) : '0 GH/s';
-        const finalPoder = formatPower(currentRoomStats.poderBruto);
-        const deltaPoderStr = formatPower(liveDeltas.deltaPoder, true);
-        const deltaPoderPctStr = formatPctChange(liveDeltas.deltaPoderPct);
-        lines.push(t('Poder Bruto (Miners);{a};{b};{c};{d};{e}', { a: initPoder, b: formatPower(interMinersPower), c: finalPoder, d: deltaPoderStr, e: deltaPoderPctStr }));
-
-        const initBonus = initialRoomState ? initialRoomState.totalBonusPercent.toFixed(2) + '%' : '0.00%';
-        const finalBonus = (currentRoomStats.bonusBruto || 0).toFixed(2) + '%';
-        const deltaBonusStr = formatBonusDelta(liveDeltas.deltaBonus);
-        const deltaBonusPctStr = formatPctChange(liveDeltas.deltaBonusPct);
-        lines.push(t('Bônus Bruto Total;{a};{b}%;{c};{d};{e}', { a: initBonus, b: interTotalBonus.toFixed(2), c: finalBonus, d: deltaBonusStr, e: deltaBonusPctStr }));
-
-        const initSetBonus = initialRoomState ? ((initialRoomState.initialSetBonus ?? 0).toFixed(2) + '%') : '0.00%';
-        const finalSetBonus = (Number(customSetBonus) || 0).toFixed(2) + '%';
-        const deltaSetBonus = ((Number(customSetBonus) || 0) - (initialRoomState?.initialSetBonus || 0));
-        const deltaSetBonusStr = (deltaSetBonus > 0 ? '+' : '') + deltaSetBonus.toFixed(2) + '%';
-        lines.push(t('Bônus de Máquinas Únicas;{a}%;{b}%;{c}%;{d}%;-', { a: (initialRoomState?.initialBaseBonus || 0).toFixed(2), b: interBaseBonus.toFixed(2), c: (currentRoomStats.baseBonusBruto || 0).toFixed(2), d: ((currentRoomStats.baseBonusBruto || 0) - (initialRoomState?.initialBaseBonus || 0) > 0 ? '+' : '') + ((currentRoomStats.baseBonusBruto || 0) - (initialRoomState?.initialBaseBonus || 0)).toFixed(2) }));
-        lines.push(t('Bônus de Sets;{a};{b}%;{c};{d};-', { a: initSetBonus, b: interSetBonus.toFixed(2), c: finalSetBonus, d: deltaSetBonusStr }));
-
-        const initReal = initialRoomState ? formatPower(initialRoomState.totalRealPower) : '0 GH/s';
-        const finalReal = formatPower(currentRoomStats.poderReal);
-        const deltaRealStr = formatPower(liveDeltas.deltaRealPower, true);
-        const deltaRealPctStr = formatPctChange(liveDeltas.deltaRealPowerPct);
-        lines.push(t('Poder Real Efetivo;{a};{b};{c};{d};{e}', { a: initReal, b: formatPower(interTotalRealPower), c: finalReal, d: deltaRealStr, e: deltaRealPctStr }));
-
-        const initCells = initialRoomState ? t('{a} cél.', { a: initialRoomState.initialTotalCells }) : t('0 cél.');
-        const finalCells = t('{a} / {b} cél. ({c} livres)', { a: currentRoomStats.totalCells, b: currentRoomStats.maxCellsCapacity, c: currentRoomStats.availableCells });
-        const deltaCellsStr = (liveDeltas.deltaCells > 0 ? '+' : '') + liveDeltas.deltaCells + t(' cél.');
-        lines.push(t('Células da Sala;{a};{b} cél.;{c};{d};{e}% ocup.', { a: initCells, b: interCells, c: finalCells, d: deltaCellsStr, e: currentRoomStats.occupationPct.toFixed(1) }));
-
-        lines.push('');
-        lines.push(t('MODIFICAÇÕES DETALHADAS ({a} removidas; {b} inseridas)', { a: removed.length, b: added.length }));
-        lines.push(t('MINERADORES REMOVIDOS DA SALA (SAÍRAM);;;;;;;;MINERADORES INSERIDOS NA SALA (ENTRARAM);;;;;;'));
-        lines.push(t('Nome;Nível;Tamanho;Poder;Bônus;Localização Original;Status;;Nome;Nível;Tamanho;Poder;Bônus;Origem;Status'));
-
-        // Mapeamentos para identificar duplicatas com precisão
-        const interKeysCount = new Map<string, number>();
-        intermediate.forEach(m => {
-            const k = getMinerKey(m);
-            interKeysCount.set(k, (interKeysCount.get(k) || 0) + 1);
-        });
-        const remBonusProvidedKeys = new Set<string>();
-
-        const enrichedMap = new Map<string, OrganizerMiner>();
-        currentRoomStats.enrichedMiners.forEach(m => {
-            enrichedMap.set(m.id, m);
-        });
-
-        const maxRows = Math.max(removed.length, added.length);
-        const romanNumerals = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
-
-        for (let i = 0; i < maxRows; i++) {
-            const rem = removed[i];
-            const add = added[i];
-
-            let leftCol = ';;;;;;';
-            if (rem) {
-                const lvl = romanNumerals[rem.level] || `${rem.level + 1}`;
-                const sizeStr = rem.size === 1 ? t('1 Célula') : t('2 Células');
-                const pwrStr = formatPower(rem.power);
-
-                const key = getMinerKey(rem);
-                const hasInIntermediate = (interKeysCount.get(key) || 0) > 0;
-                let isRemDuplicate = false;
-                if (hasInIntermediate) {
-                    isRemDuplicate = true;
-                } else {
-                    if (remBonusProvidedKeys.has(key)) {
-                        isRemDuplicate = true;
-                    } else {
-                        remBonusProvidedKeys.add(key);
-                        isRemDuplicate = false;
-                    }
-                }
-
-                const bnsStr = formatExportBonus(rem.bonus_percent, isRemDuplicate);
-                const locStr = getMinerLocationLabel(rem);
-                const statusStr = rem.canBeSold ? t('Vendível') : t('Inegociável');
-                leftCol = `"${rem.name.replace(/"/g, '""')}";${lvl};${sizeStr};"${pwrStr}";"${bnsStr}";"${locStr}";${statusStr}`;
-            }
-
-            let rightCol = ';;;;;;';
-            if (add) {
-                const lvl = romanNumerals[add.level] || `${add.level + 1}`;
-                const sizeStr = add.size === 1 ? t('1 Célula') : t('2 Células');
-                const pwrStr = formatPower(add.power);
-
-                const enrichedAdd = enrichedMap.get(add.id);
-                const isAddDuplicate = enrichedAdd ? !enrichedAdd.isFirstInRoom : false;
-                const bnsStr = formatExportBonus(add.bonus_percent, isAddDuplicate);
-
-                const origStr = add.location_label || t('Inventário');
-                const statusStr = add.canBeSold ? t('Vendível') : t('Inegociável');
-                rightCol = `"${add.name.replace(/"/g, '""')}";${lvl};${sizeStr};"${pwrStr}";"${bnsStr}";"${origStr}";${statusStr}`;
-            }
-
-            lines.push(`${leftCol};;${rightCol}`);
-        }
-
-        return lines.join('\r\n');
     };
 
     const generateModificationsTXT = (): string => {
@@ -3919,11 +3818,11 @@ export const RoomOrganizer: React.FC = () => {
                         <div className="space-y-2.5">
                             <button
                                 onClick={() => {
-                                    const csv = generateModificationsCSV();
-                                    const filename = `modificacoes_sala_${profileData?.name || 'rollercoin'}.csv`;
-                                    downloadFile('\uFEFF' + csv, filename, 'text/csv;charset=utf-8;');
+                                    const xlsx = generateModificationsXLSX();
+                                    const filename = `modificacoes_sala_${profileData?.name || 'rollercoin'}.xlsx`;
+                                    downloadFile(xlsx as BlobPart, filename, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
                                     setShowExportModal(false);
-                                    setStatusMessage({ text: t("Arquivo Excel (.csv) baixado com sucesso!"), type: 'success' });
+                                    setStatusMessage({ text: t("Arquivo Excel (.xlsx) baixado com sucesso!"), type: 'success' });
                                 }}
                                 className="w-full p-3.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl font-black text-xs uppercase tracking-wider flex items-center justify-between shadow-lg shadow-emerald-600/20 transition-all active:scale-98"
                             >
@@ -3932,8 +3831,8 @@ export const RoomOrganizer: React.FC = () => {
                                         <FileSpreadsheet size={18} />
                                     </div>
                                     <div>
-                                        <p className="font-black">{t('Baixar Excel (.csv)')}</p>
-                                        <p className="text-[10px] font-medium opacity-90 lowercase font-sans">{t('Colunas lado a lado: removidas à esquerda, inseridas à direita')}</p>
+                                        <p className="font-black">{t('Baixar Excel (.xlsx)')}</p>
+                                        <p className="text-[10px] font-medium opacity-90 lowercase font-sans">{t('Passo a passo: o que tirar, o que colocar, em qual rack, e o poder da sala após cada troca')}</p>
                                     </div>
                                 </div>
                                 <Download size={18} />
