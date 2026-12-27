@@ -83,7 +83,7 @@ export const tools = [
                 items: [
                     'Escribe el nombre de tu perfil en RollerCoin (o el enlace completo) y carga los datos. La herramienta busca la sala y el poder de la cuenta.',
                     'En RollerCoin, abre Storage > Inventory > Miners, selecciona todo el texto de la página (Ctrl + A), cópialo y pégalo en el campo de inventario. La herramienta reconoce cada minero, el nivel de merge y el bono.',
-                    'Revisa el campo "Bono de Set (%)" en la parte superior. Empieza con el valor calculado para tu sala y se puede ajustar a mano.',
+                    'Revisa en la parte superior los campos "Bono de Set/Exchange (%)" y "Poder de Racks". No entran en los cálculos. Si aparecen en rojo, pasa el ratón por encima para ver qué hacer.',
                     'Mueve mineros entre la sala, el inventario y el área de descarte. Los indicadores de poder, bono y poder real cambian con cada movimiento.',
                     'Si quieres, usa la optimización automática con un techo de poder, para montar la mejor sala posible sin pasar de un límite.',
                     'Al terminar, exporta la hoja de cálculo: muestra qué quitar, qué colocar, en qué rack, y el poder que debe tener la sala después de cada cambio. El informe en texto sigue disponible.',
@@ -104,9 +104,9 @@ export const tools = [
                 type: 'ul',
                 items: [
                     'La herramienta está en fase experimental. Verifica siempre los números finales en RollerCoin.',
-                    'El bono individual de los estantes (racks) no entra en el cálculo. Ten en cuenta dónde va a quedar cada minero.',
-                    'Si quitas de la sala un minero que forma parte de un set activo, reduce a mano el valor del campo "Bono de Set (%)".',
-                    'Freón, hámster, juegos y poder temporal se separan automáticamente: aparecen en "Poder total en la cuenta", con la proyección para la sala nueva, pero no entran en la optimización. El bono de exchange todavía hay que restarlo a mano del campo de set.',
+                    'El bono de los estantes (racks) no entra en el cálculo, pero cuenta para la liga. Quita los racks con bono antes de optimizar.',
+                    'El bono de set tampoco entra en el cálculo y cuenta para la liga: asegúrate de que no haya un set activo. El bono de exchange no cuenta para la liga.',
+                    'Freón, hámster, juegos y poder temporal se separan automáticamente: aparecen en "Poder total en la cuenta", con la proyección para la sala nueva, pero no entran en la optimización.',
                 ],
             },
             {

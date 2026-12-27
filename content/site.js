@@ -100,7 +100,7 @@ export const tools = [
                 items: [
                     'Digite o nome do seu perfil no RollerCoin (ou o link completo) e carregue os dados. A ferramenta busca a sala e o poder da conta.',
                     'No RollerCoin, abra Storage > Inventory > Miners, selecione todo o texto da página (Ctrl + A), copie e cole no campo de inventário. A ferramenta reconhece cada minerador, o nível de merge e o bônus.',
-                    'Confira o campo "Bônus de Set (%)" no topo. Ele começa com o valor calculado para a sua sala e pode ser ajustado à mão.',
+                    'Confira no topo os campos "Bônus de Set/Exchange (%)" e "Poder de Racks". Eles não entram nas contas. Se aparecerem em vermelho, passe o mouse por cima para ver o que fazer.',
                     'Mova mineradores entre a sala, o inventário e a área de descarte. Os indicadores de poder, bônus e poder real mudam a cada movimento.',
                     'Se quiser, use a otimização automática com um teto de poder, para montar a melhor sala possível sem passar de um limite.',
                     'Ao terminar, exporte a planilha: ela mostra o que tirar, o que colocar, em qual rack, e o poder que a sala deve ter depois de cada troca. O relatório em texto continua disponível.',
@@ -121,9 +121,9 @@ export const tools = [
                 type: 'ul',
                 items: [
                     'A ferramenta está em fase experimental. Confira sempre os números finais no RollerCoin.',
-                    'O bônus individual das estantes (racks) não entra no cálculo. Leve em conta onde cada minerador vai ficar.',
-                    'Se você tirar da sala um minerador que faz parte de um set ativo, reduza à mão o valor do campo "Bônus de Set (%)".',
-                    'Freon, hamster, jogos e poder temporário são separados automaticamente: aparecem em "Poder total na conta", com a projeção para a sala nova, mas não entram na otimização. Bônus de exchange ainda precisa ser subtraído à mão do campo de set.',
+                    'O bônus das estantes (racks) não entra no cálculo, mas conta para a liga. Remova os racks com bônus antes de otimizar.',
+                    'O bônus de set também não entra no cálculo e conta para a liga: garanta que não há set ativo. O bônus de exchange não conta para a liga.',
+                    'Freon, hamster, jogos e poder temporário são separados automaticamente: aparecem em "Poder total na conta", com a projeção para a sala nova, mas não entram na otimização.',
                 ],
             },
             {
