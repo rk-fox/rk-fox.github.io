@@ -1,6 +1,7 @@
 import React from 'react';
 import { useParams } from 'react-router-dom';
 import { ContentBlocks, GuideSection, Block } from '../components/ContentBlocks';
+import { MobileAdSlot, meioDoTexto } from '../components/MobileAdSlot';
 // @ts-ignore - arquivo JS compartilhado com o script de pré-renderização
 import { contentFor, localizeNews } from '../content/content.js';
 import news from '../content/novidades.json';
@@ -25,12 +26,26 @@ const Article: React.FC<{ heading: string; children: React.ReactNode }> = ({ hea
     </article>
 );
 
+// Texto em duas partes, com o espaço de anúncio do celular no meio (num subtítulo).
+const BlocksWithAd: React.FC<{ blocks: Block[] }> = ({ blocks }) => {
+    const i = meioDoTexto(blocks);
+    if (i < 0) return <ContentBlocks blocks={blocks} />;
+    return (
+        <>
+            <ContentBlocks blocks={blocks.slice(0, i)} />
+            <MobileAdSlot />
+            <ContentBlocks blocks={blocks.slice(i)} />
+        </>
+    );
+};
+
 // Ferramenta + texto explicativo abaixo dela.
 export const ToolPage: React.FC<{ path: string; children: React.ReactNode }> = ({ path, children }) => {
     const tool = (c().tools as (Page & { guideHeading: string })[]).find((t) => t.path === path);
     return (
         <>
             {children}
+            <MobileAdSlot />
             {tool && <GuideSection heading={tool.guideHeading} blocks={tool.blocks} />}
         </>
     );
@@ -87,7 +102,7 @@ export const GuidePage: React.FC = () => {
     if (!guide) return <NotFound />;
     return (
         <Article heading={guide.heading}>
-            <ContentBlocks blocks={guide.blocks} />
+            <BlocksWithAd blocks={guide.blocks} />
             <p className="mt-10">
                 <Link to="/guias" className="text-blue-600 dark:text-blue-400 font-semibold hover:underline">{t('Ver todos os guias')}</Link>
             </p>
@@ -133,7 +148,7 @@ export const NewsPostPage: React.FC = () => {
         <Article heading={post.title}>
             <p className="text-sm text-slate-500 mb-6">{t('Publicado em {data}', { data: formatDate(post.date) })}</p>
             {post.aiTranslated && <AiTranslationNote />}
-            <ContentBlocks blocks={post.blocks} />
+            <BlocksWithAd blocks={post.blocks} />
             <p className="mt-8 text-sm text-slate-500">
                 {t('Texto do RK FOX baseado na publicação original do')}{' '}
                 <a href={post.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline">{t('blog do RollerCoin')}</a>.
