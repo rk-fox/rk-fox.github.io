@@ -83,7 +83,7 @@ export const tools = [
                 items: [
                     'Type your RollerCoin profile name (or the full link) and load the data. The tool fetches the room and the power of the account.',
                     'In RollerCoin, open Storage > Inventory > Miners, select all the text on the page (Ctrl + A), copy it and paste it into the inventory field. The tool recognizes each miner, the merge level and the bonus.',
-                    'Check the "Set Bonus (%)" field at the top. It starts with the value calculated for your room and can be adjusted by hand.',
+                    'Check the "Set/Exchange Bonus (%)" and "Racks Power" fields at the top. They are not used in the calculations. If they turn red, hover over them to see what to do.',
                     'Move miners between the room, the inventory and the discard area. The power, bonus and real power indicators change with each move.',
                     'If you want, use the automatic optimization with a power cap, to build the best possible room without going over a limit.',
                     'When you are done, export the spreadsheet: it shows what to remove, what to place, in which rack, and the power the room should have after each swap. The text report is still available.',
@@ -104,9 +104,9 @@ export const tools = [
                 type: 'ul',
                 items: [
                     'The tool is in an experimental phase. Always check the final numbers in RollerCoin.',
-                    'The individual bonus of the racks is not included in the calculation. Take into account where each miner will be placed.',
-                    'If you remove from the room a miner that is part of an active set, reduce the value of the "Set Bonus (%)" field by hand.',
-                    'If there is a temporary bonus active on the account, the initial set bonus may appear a little above the real one. Adjust the field by hand.',
+                    'The racks bonus is not included in the calculation, but it counts towards the league. Remove the racks with a bonus before optimizing.',
+                    'The set bonus is not included either and counts towards the league: make sure there is no active set. The exchange bonus does not count towards the league.',
+                    'Freon, hamster, games and temporary power are separated automatically: they appear in "Total account power", with the projection for the new room, but are not used in the optimization.',
                 ],
             },
             {
