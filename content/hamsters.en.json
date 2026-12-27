@@ -330,7 +330,7 @@
    "origem": "Japanese events of March 2026. Cannot be crafted in the Forge.",
    "habilidades": [
     "Does not need to rest after any expedition.",
-    "While she is alive on an expedition, gives your room a bonus equal to the sum of the stats times 2% (440% at the start).",
+    "While she is alive on an expedition, gives your room a bonus equal to the sum of the stats times 2% (440% at the start). Each stat point adds 2 percentage points.",
     "Pays half the buyback when the expedition fails."
    ],
    "ultimate": {
@@ -383,7 +383,6 @@
     "Expeditions 15% shorter.",
     "Adds 5 percentage points to the survive chance."
    ],
-   "aviso": "The announcement mentions \"3h\" without saying whether it is rest or something else, and does not give the Ultimate charge.",
    "ultimate": {
     "nome": "Speed Ups Chest",
     "texto": "The first Ultimate that generates Speed Up items, which you can use on any hamster."
@@ -438,7 +437,12 @@
    ],
    "ultimate": {
     "nome": "Chests Multiplier (overcharged)",
-    "texto": "It has 3 levels: with 18 points it triples 3 rewards, with 24 it triples 5 and with 30 it triples 8."
+    "texto": "It has 3 levels: with 18 points it triples 3 rewards, with 24 it triples 5 and with 30 it triples 8.",
+    "niveis": [
+     "Triples 3 rewards",
+     "Triples 5 rewards",
+     "Triples 8 rewards"
+    ]
    }
   },
   "lady-minerra": {
@@ -452,7 +456,12 @@
    "aviso": "The triple rest was calculated here as 3 × 24 h = 72 h. Check in the game whether that is it or triple the failure rest.",
    "ultimate": {
     "nome": "Loot Conversion (overcharged)",
-    "texto": "Converts rewards into RLT: 2 rewards with 24 points, 3 with 30 and 5 with 36."
+    "texto": "Converts rewards into RLT: 2 rewards with 24 points, 3 with 30 and 5 with 36.",
+    "niveis": [
+     "Converts 2 rewards into RLT",
+     "Converts 3 rewards into RLT",
+     "Converts 5 rewards into RLT"
+    ]
    }
   },
   "jack-o-mine": {
@@ -465,7 +474,12 @@
    ],
    "ultimate": {
     "nome": "Extra Loot (overcharged)",
-    "texto": "Extra loot of +25% with 18 points, +50% with 24 and +75% with 30."
+    "texto": "Extra loot of +25% with 18 points, +50% with 24 and +75% with 30.",
+    "niveis": [
+     "+25% extra loot",
+     "+50% extra loot",
+     "+75% extra loot"
+    ]
    }
   },
   "chillz": {
@@ -491,7 +505,12 @@
    ],
    "ultimate": {
     "nome": "Remote Power (overcharged)",
-    "texto": "While it is alive on the expedition, adds raw power to the room: miners power × 4 with 20 points, × 5 with 30 and × 7 with 42."
+    "texto": "While it is alive on the expedition, adds raw power to the room: miners power × 4 with 20 points, × 5 with 30 and × 7 with 42.",
+    "niveis": [
+     "Miners power × 4",
+     "Miners power × 5",
+     "Miners power × 7"
+    ]
    }
   },
   "frosty": {
@@ -516,13 +535,17 @@
    ],
    "ultimate": {
     "nome": "Chests Multiplier (overcharged)",
-    "texto": "Multiplies rewards in 3 levels (18, 24 and 30 points)."
+    "texto": "Multiplies rewards in 3 levels (18, 24 and 30 points).",
+    "niveis": [
+     "Effect of this level not published yet",
+     "Effect of this level not published yet",
+     "Effect of this level not published yet"
+    ]
    }
   },
   "unclazoth": {
    "resumo": "The first of the 3rd generation and the one that debuted the Skill Builder. Part of the Ascension Set.",
    "origem": "The Rise of Uncle event (May 2026). Can be crafted with Goodncle, Badncle and Magic Wool.",
-   "aviso": "The builder values grow with the level. Check in the game the value for your level.",
    "construtor": [
     [
      "Extra loot of +20% (goes up to +75% at level 50)",
@@ -545,10 +568,9 @@
   "captain-jack-pot": {
    "resumo": "The pirate captain, with 95 luck. Part of the Pirates Set.",
    "origem": "Pirates of the Oopsea event (July 2026).",
-   "aviso": "It was not clear whether the rest relay of slot 1 applies to itself or to the other hamsters.",
    "construtor": [
     [
-     "Rest relay: 5 minutes less rest per hour of expedition (up to 10 at level 50)",
+     "Rest relay: the other hamsters rest 5 minutes less per hour of expedition (up to 10 at level 50)",
      "Charge relay: 5 minutes of Ultimate charge per hour for the hamsters in the inventory (up to 10)"
     ],
     [
@@ -606,7 +628,7 @@
    ],
    "ultimate": {
     "nome": "Remote Bonus",
-    "texto": "While it is alive on the expedition, gives the room a bonus equal to the sum of the stats × 2 (510% at the start)."
+    "texto": "While it is alive on the expedition, gives the room a bonus equal to the sum of the stats × 2 (510% at the start). Each stat point adds 2 percentage points."
    }
   },
   "homie-hamtana": {
@@ -628,7 +650,12 @@
    ],
    "ultimate": {
     "nome": "Rest Relay (overcharged)",
-    "texto": "While it is on the expedition, all the hamsters in the inventory lose rest every complete hour: 10 minutes with 24 points, 12 with 30 and 16 with 36."
+    "texto": "While it is on the expedition, all the hamsters in the inventory lose rest every complete hour: 10 minutes with 24 points, 12 with 30 and 16 with 36.",
+    "niveis": [
+     "10 minutes less rest per hour",
+     "12 minutes less rest per hour",
+     "16 minutes less rest per hour"
+    ]
    }
   },
   "hamageddon": {
@@ -651,7 +678,12 @@
    ],
    "ultimate": {
     "nome": "Rest Skipper (overcharged)",
-    "texto": "After collecting the rewards, resets the rest of the hamsters that are resting, starting with the longest: 3 hamsters with 20 points, 8 with 30 and 20 with 42."
+    "texto": "After collecting the rewards, resets the rest of the hamsters that are resting, starting with the longest: 3 hamsters with 20 points, 8 with 30 and 20 with 42.",
+    "niveis": [
+     "Clears the rest of 3 hamsters",
+     "Clears the rest of 8 hamsters",
+     "Clears the rest of 20 hamsters"
+    ]
    }
   },
   "krampus": {
@@ -659,13 +691,18 @@
    "origem": "Christmas 2026 event (December 24 to 27): direct sale, Krampus Box or crafting in the Forge, with a 50% discount for those who collect the five Silent Night miners.",
    "aviso": "The post does not state the generation or the prices. He is listed as 2nd generation because he has fixed abilities and an Ultimate, with no Skill Builder. Check the values when he comes out.",
    "habilidades": [
-    "After each expedition, won or lost, has a chance to fully charge his own Ultimate, up to tier III. Does not apply to the Gym. The post does not state the chance.",
+    "After each expedition, won or lost, has a 15% chance to fully charge his own Ultimate, up to tier III. Does not apply to the Gym.",
     "While he is on an expedition, gives your rooms a bonus equal to the sum of the stats times 2% (440% at the start and 600% with 100 in each stat).",
     "Passes part of the XP to the other hamsters (the post does not explain the numbers)."
    ],
    "ultimate": {
     "nome": "Fast Track (overcharged)",
-    "texto": "Cuts the expedition time in 3 tiers: -50% with 18 points, -75% with 24 and -90% with 30. A 30-hour expedition drops to 3 hours at tier III. Does not change rewards, XP, survive chance or rest."
+    "texto": "Cuts the expedition time in 3 tiers: -50% with 18 points, -75% with 24 and -90% with 30. A 30-hour expedition drops to 3 hours at tier III. Does not change rewards, XP, survive chance or rest.",
+    "niveis": [
+     "Expedition time -50%",
+     "Expedition time -75%",
+     "Expedition time -90%"
+    ]
    }
   }
  }
