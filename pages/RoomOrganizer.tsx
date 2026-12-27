@@ -953,6 +953,11 @@ export const RoomOrganizer: React.FC = () => {
     // Poder mínimo (em PH/s) para uma máquina do inventário entrar na otimização
     const [minInsertPowerPh, setMinInsertPowerPh] = useState('10');
     const [showDiscardPrompt, setShowDiscardPrompt] = useState(false);
+    // Set conta para a liga e exchange não, mas o jogo informa os dois somados: só o jogador sabe qual é.
+    // A confirmação vale para a sala carregada e é pedida de novo a cada carregamento.
+    const [showExchangePrompt, setShowExchangePrompt] = useState(false);
+    const [exchangeChecked, setExchangeChecked] = useState(false);
+    const [exchangeConfirmed, setExchangeConfirmed] = useState(false);
     const [optimizeProgress, setOptimizeProgress] = useState<number | null>(null);
     const [ceilingUnit, setCeilingUnit] = useState<'GH' | 'TH' | 'PH' | 'EH' | 'ZH'>('EH');
 
@@ -1626,6 +1631,22 @@ export const RoomOrganizer: React.FC = () => {
     const openOptimizeModal = (target: AutoOptimizationTarget) => {
         if (sheetNotReady()) return;
         setPendingOptimizeTarget(target);
+        if (accountPower && accountPower.setExchangePct > 0 && !exchangeConfirmed) {
+            setExchangeChecked(false);
+            setShowExchangePrompt(true);
+            return;
+        }
+        continueOptimizeFlow();
+    };
+
+    const handleExchangeConfirm = () => {
+        if (!exchangeChecked) return;
+        setExchangeConfirmed(true);
+        setShowExchangePrompt(false);
+        continueOptimizeFlow();
+    };
+
+    const continueOptimizeFlow = () => {
         // Se houver máquinas no descarte, pergunta antes se devem ser consideradas
         if (discardMiners.length > 0) {
             setShowDiscardPrompt(true);
@@ -1971,6 +1992,7 @@ export const RoomOrganizer: React.FC = () => {
             });
 
             // O bônus total do jogo inclui freon, hamster, set e exchange. Na sala só entra o das miners; o resto é exibido à parte
+            setExchangeConfirmed(false);
             setAccountPower(powerData?.data ? splitAccountPower(powerData.data, initialBaseBonus) : null);
             setBonusRacks(rawRacks.filter((r: any) => Number(r.bonus) > 0 && r.placement?.room_level !== undefined)
                 .map((r: any) => t('Sala {room} • Linha {row} • Rack {rack}', { room: r.placement.room_level + 1, row: r.placement.y + 1, rack: r.placement.x + 1 })));
@@ -3006,7 +3028,7 @@ export const RoomOrganizer: React.FC = () => {
                         { label: t('Freon'), from: before.freon, to: after.freon, note: `${accountPower.freonPct.toFixed(2)}%` },
                         { label: t('Bônus de hamster'), from: before.hamster, to: after.hamster, note: `${accountPower.hamsterPct.toFixed(2)}%` },
                         ...(accountPower.setExchangePct > 0 ? [{ label: t('Set/Exchange'), from: before.setExchange, to: after.setExchange, note: `${accountPower.setExchangePct.toFixed(2)}%` }] : []),
-                        { label: t('Poder temporário'), from: before.remote + accountPower.otherTemp, to: after.remote + accountPower.otherTemp, note: accountPower.remote > 0 ? `x${accountPower.remote}` : undefined },
+                        { label: t('Poder temporário'), from: before.remote + accountPower.otherTemp, to: after.remote + accountPower.otherTemp, note: accountPower.remote > 0 ? `${(accountPower.remote * 100).toFixed(2)}%` : undefined },
                         { label: t('Jogos'), from: accountPower.games, to: accountPower.games },
                         { label: t('Racks'), from: accountPower.racks, to: accountPower.racks }
                     ];
@@ -3021,28 +3043,6 @@ export const RoomOrganizer: React.FC = () => {
                                         {t('Hoje: {a}', { a: formatPower(before.total) })} • Δ {formatPower(delta, true)}
                                     </p>
                                 </div>
-                                <label className="text-xs text-slate-500 dark:text-slate-400 max-w-xs">
-                                    <span className="font-bold text-slate-700 dark:text-slate-200">{t('Poder remoto dos hamsters (x)')}</span>
-                                    <input
-                                        type="number"
-                                        step="0.5"
-                                        min="0"
-                                        value={accountPower.remote === 0 ? '' : accountPower.remote}
-                                        onChange={(e) => {
-                                            const remote = Math.max(0, parseFloat(e.target.value) || 0);
-                                            setAccountPower(prev => {
-                                                if (!prev) return prev;
-                                                const temp = prev.remote * initialRoomState.minersPower + prev.otherTemp;
-                                                const max = initialRoomState.minersPower > 0 ? temp / initialRoomState.minersPower : 0;
-                                                const next = Math.min(remote, max);
-                                                return { ...prev, remote: next, otherTemp: Math.max(0, temp - next * initialRoomState.minersPower) };
-                                            });
-                                        }}
-                                        placeholder="0"
-                                        className="mt-1 w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-mono font-bold outline-none focus:ring-2 focus:ring-blue-500"
-                                    />
-                                    <span className="block mt-1">{t('Estimado pelo seu poder temporário. Corrija se a soma dos seus hamsters em expedição for outra.')}</span>
-                                </label>
                             </div>
                             <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-7 gap-2">
                                 {parts.map(part => (
@@ -3057,6 +3057,7 @@ export const RoomOrganizer: React.FC = () => {
                             </div>
                             <p className="text-xs text-slate-500 dark:text-slate-400">
                                 {t('Só as miners e o bônus delas entram na otimização. O resto é exibido aqui, e a projeção supõe que continue igual.')}
+                                {accountPower.remote > 0 && <> {t('A porcentagem do poder temporário é a parte dos hamsters em expedição, estimada pelo site: ela cresce junto com o poder das miners.')}</>}
                             </p>
                         </div>
                     );
@@ -4004,6 +4005,58 @@ export const RoomOrganizer: React.FC = () => {
             )}
 
             {/* MODAL: AVISO DE MÁQUINAS NO DESCARTE ANTES DE OTIMIZAR */}
+            {showExchangePrompt && accountPower && (
+                <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-start justify-center overflow-y-auto overscroll-contain p-4 animate-fade-in">
+                    <div role="dialog" aria-modal="true" aria-labelledby="titulo-exchange" className="my-auto bg-white dark:bg-dark-800 rounded-3xl max-w-md w-full p-6 space-y-5 border border-red-500/50 shadow-2xl animate-scale-up">
+                        <div className="flex items-center gap-3">
+                            <div className="p-2.5 rounded-2xl bg-red-500/10 text-red-500">
+                                <AlertTriangle size={24} />
+                            </div>
+                            <h3 id="titulo-exchange" className="font-display font-black text-slate-900 dark:text-white uppercase tracking-tight text-base sm:text-lg">
+                                {t('Confirme o bônus de Exchange')}
+                            </h3>
+                        </div>
+
+                        <div className="p-3 rounded-2xl bg-red-50 dark:bg-red-950/40 border border-red-500">
+                            <p className="text-xs font-bold text-red-600 dark:text-red-400">{t('Bônus de Set/Exchange (%)')}</p>
+                            <p className="font-mono font-black text-2xl text-red-600 dark:text-red-400">{accountPower.setExchangePct.toFixed(2).replace('.', decSep())}%</p>
+                        </div>
+
+                        <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+                            {t('Este bônus não entra na otimização. Se alguma parte dele for de set, ela conta para a liga e pode fazer você passar do teto. A subida de liga não tem volta.')}
+                        </p>
+
+                        <label className="flex items-start gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 cursor-pointer">
+                            <input
+                                type="checkbox"
+                                checked={exchangeChecked}
+                                onChange={(e) => setExchangeChecked(e.target.checked)}
+                                className="mt-0.5 w-5 h-5 flex-shrink-0 accent-emerald-600"
+                            />
+                            <span className="text-sm font-semibold text-slate-800 dark:text-slate-100 leading-relaxed">
+                                {t('Eu confirmo que o bônus destacado nessa informação é referente apenas a Exchange e não vai ocasionar minha troca de liga.')}
+                            </span>
+                        </label>
+
+                        <div className="grid grid-cols-2 gap-2">
+                            <button
+                                onClick={() => setShowExchangePrompt(false)}
+                                className="px-4 py-3 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 rounded-2xl font-black text-xs uppercase tracking-wider transition-all active:scale-98"
+                            >
+                                {t('Cancelar')}
+                            </button>
+                            <button
+                                onClick={handleExchangeConfirm}
+                                disabled={!exchangeChecked}
+                                className="px-4 py-3 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-2xl font-black text-xs uppercase tracking-wider transition-all active:scale-98"
+                            >
+                                {t('Seguir')}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             {showDiscardPrompt && (
                 <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-start justify-center overflow-y-auto overscroll-contain p-4 animate-fade-in">
                     <div className="my-auto bg-white dark:bg-dark-800 rounded-3xl max-w-md w-full p-6 space-y-5 border border-slate-200 dark:border-slate-700 shadow-2xl animate-scale-up">
