@@ -4,6 +4,7 @@ import { Link, LanguageSwitcher, t, lp, stripLang } from './i18n';
 import { Moon, Sun, Mail, Globe, MessageCircle, ChevronLeft, Youtube } from 'lucide-react';
 import { Banner } from './Banner';
 import { AAdsSticky, AADS_ALTURA } from './AAdsSticky';
+import { SideRails } from './SideRails';
 
 interface LayoutProps {
     children: React.ReactNode;
@@ -135,6 +136,8 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
             {/* Espaço reservado para o anúncio fixo não cobrir o fim da página. */}
             {aadsAberto && <div aria-hidden="true" className={`${AADS_ALTURA} shrink-0`} />}
             {aadsAberto && <AAdsSticky onClose={() => setAadsAberto(false)} />}
+            {/* Laterais só em telas de 1536 px ou mais; vazias até ter um anúncio configurado. */}
+            <SideRails />
         </div>
     );
 };
