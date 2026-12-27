@@ -262,7 +262,6 @@
     "Adds 15 percentage points to the survive chance (it was +20% before the April 2026 adjustment).",
     "Rests 40% less: about 14h24 instead of 24 hours."
    ],
-   "aviso": "The charge cost of the Ultimate was not published.",
    "ultimate": {
     "nome": "Loot Alchemy (Chest Multiplier)",
     "texto": "Activate it before the expedition. At the end, you choose up to 5 chests and each one yields triple. It works even if the expedition fails."
@@ -535,11 +534,11 @@
    ],
    "ultimate": {
     "nome": "Chests Multiplier (overcharged)",
-    "texto": "Multiplies rewards in 3 levels (18, 24 and 30 points).",
+    "texto": "It has 3 levels: with 18 points it triples 3 rewards, with 24 it triples 5 and with 30 it triples 8.",
     "niveis": [
-     "Effect of this level not published yet",
-     "Effect of this level not published yet",
-     "Effect of this level not published yet"
+     "Triples 3 rewards",
+     "Triples 5 rewards",
+     "Triples 8 rewards"
     ]
    }
   },

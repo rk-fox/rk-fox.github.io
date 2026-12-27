@@ -143,6 +143,7 @@ export const UI = {
     "Nível do hamster": { en: "Hamster level", es: "Nivel del hámster" },
     "carga em {h} h": { en: "charges in {h} h", es: "carga en {h} h" },
     "ou": { en: "or", es: "o" },
+    "Os valores param de subir no nível 50.": { en: "The values stop increasing at level 50.", es: "Los valores dejan de subir en el nivel 50." },
     "Construtor de Habilidades": { en: "Skill Builder", es: "Constructor de Habilidades" },
     "com 3 espaços": { en: "with 3 slots", es: "con 3 espacios" },
     "Suprema:": { en: "Ultimate:", es: "Habilidad Suprema:" },

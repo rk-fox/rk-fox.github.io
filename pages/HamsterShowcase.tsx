@@ -328,7 +328,7 @@ export const HamsterDetail: React.FC = () => {
                     <h2 className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
                         <Wrench size={18} /> {t('Construtor de Habilidades')}
                     </h2>
-                    <p className="text-sm text-slate-600 dark:text-slate-300">{t('Em cada espaço você escolhe uma das duas opções. A troca só pode ser feita com o hamster parado.')}</p>
+                    <p className="text-sm text-slate-600 dark:text-slate-300">{t('Em cada espaço você escolhe uma das duas opções. A troca só pode ser feita com o hamster parado.')}{h.construtor.some((s) => s.opcoes.some((o) => o.niveis)) && <> {t('Os valores param de subir no nível 50.')}</>}</p>
                     {h.construtor.map((s) => (
                         <div key={s.espaco}>
                             <p className="font-semibold text-slate-800 dark:text-slate-100">{t('Espaço {n}', { n: s.espaco })}</p>

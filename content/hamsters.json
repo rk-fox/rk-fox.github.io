@@ -275,11 +275,10 @@
         { "tipo": "sobrevivencia", "valor": "+15%", "texto": "Soma 15 pontos percentuais à chance de sobreviver (era +20% antes do ajuste de abril de 2026)." },
         { "tipo": "descanso", "valor": "-40%", "texto": "Descansa 40% menos: cerca de 14h24 em vez de 24 horas." }
       ],
-      "ultimate": { "nome": "Loot Alchemy (Multiplicador de Baús)", "carga": null, "texto": "Ative antes da expedição. No fim, você escolhe até 5 baús e cada um rende o triplo. Funciona até se a expedição falhar." },
+      "ultimate": { "nome": "Loot Alchemy (Multiplicador de Baús)", "carga": 30, "texto": "Ative antes da expedição. No fim, você escolhe até 5 baús e cada um rende o triplo. Funciona até se a expedição falhar." },
       "mods": { "relax": -40 },
       "resumo": "O primeiro hamster da 2ª geração e o primeiro com Habilidade Suprema.",
-      "origem": "Halloween de 2025 (Pumpkin Origin).",
-      "aviso": "O custo de carga da Suprema não foi publicado."
+      "origem": "Halloween de 2025 (Pumpkin Origin)."
     },
     {
       "slug": "anomaly",
@@ -573,7 +572,7 @@
         { "tipo": "bauXPTemporada", "valor": "baú", "texto": "Traz um baú extra de XP de temporada nas vitórias." },
         { "tipo": "tempo", "valor": "-25%", "texto": "Expedições 25% mais curtas." }
       ],
-      "ultimate": { "nome": "Chests Multiplier (sobrecarregada)", "carga": 30, "texto": "Multiplica recompensas em 3 níveis (18, 24 e 30 pontos).", "niveis": [{ "pontos": 18, "efeito": "Efeito deste nível ainda não publicado" }, { "pontos": 24, "efeito": "Efeito deste nível ainda não publicado" }, { "pontos": 30, "efeito": "Efeito deste nível ainda não publicado" }] },
+      "ultimate": { "nome": "Chests Multiplier (sobrecarregada)", "carga": 30, "texto": "Tem 3 níveis: com 18 pontos triplica 3 recompensas, com 24 triplica 5 e com 30 triplica 8.", "niveis": [{ "pontos": 18, "efeito": "Triplica 3 recompensas" }, { "pontos": 24, "efeito": "Triplica 5 recompensas" }, { "pontos": 30, "efeito": "Triplica 8 recompensas" }] },
       "mods": { "tempo": -25 },
       "resumo": "Feito para mapas difíceis: a chance de sobreviver dele quase não cai nos mapas de 30 horas.",
       "origem": "Passe pago da temporada Slope to the Top (dezembro de 2026, nível 60)."

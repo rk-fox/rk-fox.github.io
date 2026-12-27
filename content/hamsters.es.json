@@ -262,7 +262,6 @@
     "Suma 15 puntos porcentuales a la probabilidad de sobrevivir (era +20% antes del ajuste de abril de 2026).",
     "Descansa un 40% menos: cerca de 14h24 en lugar de 24 horas."
    ],
-   "aviso": "El costo de carga de la Suprema no se publicó.",
    "ultimate": {
     "nome": "Loot Alchemy (Multiplicador de Cofres)",
     "texto": "Actívala antes de la expedición. Al final, eliges hasta 5 cofres y cada uno rinde el triple. Funciona incluso si la expedición falla."
@@ -535,11 +534,11 @@
    ],
    "ultimate": {
     "nome": "Chests Multiplier (sobrecargada)",
-    "texto": "Multiplica recompensas en 3 niveles (18, 24 y 30 puntos).",
+    "texto": "Tiene 3 niveles: con 18 puntos triplica 3 recompensas, con 24 triplica 5 y con 30 triplica 8.",
     "niveis": [
-     "Efecto de este nivel aún no publicado",
-     "Efecto de este nivel aún no publicado",
-     "Efecto de este nivel aún no publicado"
+     "Triplica 3 recompensas",
+     "Triplica 5 recompensas",
+     "Triplica 8 recompensas"
     ]
    }
   },
