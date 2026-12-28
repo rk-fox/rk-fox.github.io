@@ -7,11 +7,12 @@ import hamsterEn from '../content/hamsters.en.json';
 import hamsterEs from '../content/hamsters.es.json';
 import expData from '../content/expedicoes.json';
 // @ts-ignore - arquivo JS compartilhado com o script de pré-renderização
-import { localizeHamsters } from '../content/content.js';
+import { localizeHamsters, NIVEIS_CONSTRUTOR } from '../content/content.js';
 import { getLang, Lang, t, locale, decSep } from '../components/i18n';
 
 export type Mods = { relax?: number; tempo?: number; restRelay?: number; especial?: string };
-export type BuildOption = { texto: string; mod?: Mods; modMax?: Mods };
+// niveis: valor inicial e nos níveis 10, 20, 30, 40 e 50, mostrado no formato de modelo (ex.: "+{v}%")
+export type BuildOption = { texto: string; modelo?: string; niveis?: number[]; mod?: Mods; modMax?: Mods };
 export type HamsterInfo = {
     slug: string;
     nome: string;
@@ -23,7 +24,7 @@ export type HamsterInfo = {
     max?: { vida: number; forca: number; sorte: number } | null;
     habilidades: { tipo: string; valor: string; texto: string }[];
     construtor?: { espaco: number; opcoes: BuildOption[] }[];
-    ultimate?: { nome: string; carga: number | null; texto: string } | null;
+    ultimate?: { nome: string; carga: number | null; texto: string; niveis?: { pontos: number; efeito: string }[] } | null;
     mods: Mods;
     resumo: string;
     origem: string;
@@ -251,16 +252,17 @@ export const nivelDoSet = (set: HamsterSet, slugsQueTenho: Set<string>) => {
     return { qtd, nivel };
 };
 
-// Valor de uma opção do construtor no nível informado (estimativa linear entre o nível 1 e o 50).
+// Valor de uma opção do construtor no nível informado. A tabela "niveis" traz os valores nos
+// níveis 1, 10, 20, 30, 40 e 50; entre um e outro, vale o do último nível alcançado.
 const modNoNivel = (op: BuildOption, nivel?: number | null): Mods => {
     if (!op.mod) return {};
-    if (!op.modMax || !nivel) return op.mod;
-    const f = Math.min(Math.max((nivel - 1) / 49, 0), 1);
+    if (!op.niveis || !nivel) return op.mod;
+    const faixa = Math.max((NIVEIS_CONSTRUTOR as number[]).filter((n) => nivel >= n).length - 1, 0);
+    const fator = op.niveis[faixa] / op.niveis[0];
     const r: Mods = {};
     for (const k of ['relax', 'tempo'] as const) {
-        const a = op.mod[k];
-        const b = op.modMax[k];
-        if (a !== undefined) r[k] = Math.round((a + ((b ?? a) - a) * f) * 10) / 10;
+        const v = op.mod[k];
+        if (v !== undefined) r[k] = Math.round(v * fator * 100) / 100;
     }
     return r;
 };

@@ -1,5 +1,5 @@
 {
-  "atualizadoEm": "2026-12-21",
+  "atualizadoEm": "2026-12-27",
   "imagens": { "credito": "Imagens: RollerCoin", "fonte": "https://rollercoin.com/blog/hamster-bestiary" },
   "geracoes": {
     "1": "1ª geração: cada hamster tem uma habilidade fixa (o \"extra\") que vale sempre.",
@@ -276,11 +276,10 @@
         { "tipo": "sobrevivencia", "valor": "+15%", "texto": "Soma 15 pontos percentuais à chance de sobreviver (era +20% antes do ajuste de abril de 2026)." },
         { "tipo": "descanso", "valor": "-40%", "texto": "Descansa 40% menos: cerca de 14h24 em vez de 24 horas." }
       ],
-      "ultimate": { "nome": "Loot Alchemy (Multiplicador de Baús)", "carga": null, "texto": "Ative antes da expedição. No fim, você escolhe até 5 baús e cada um rende o triplo. Funciona até se a expedição falhar." },
+      "ultimate": { "nome": "Loot Alchemy (Multiplicador de Baús)", "carga": 30, "texto": "Ative antes da expedição. No fim, você escolhe até 5 baús e cada um rende o triplo. Funciona até se a expedição falhar." },
       "mods": { "relax": -40 },
       "resumo": "O primeiro hamster da 2ª geração e o primeiro com Habilidade Suprema.",
-      "origem": "Halloween de 2025 (Pumpkin Origin).",
-      "aviso": "O custo de carga da Suprema não foi publicado."
+      "origem": "Halloween de 2025 (Pumpkin Origin)."
     },
     {
       "slug": "anomaly",
@@ -363,7 +362,7 @@
       "max": { "vida": 100, "forca": 100, "sorte": 100 },
       "habilidades": [
         { "tipo": "semDescanso", "valor": "0h", "texto": "Não precisa descansar depois de nenhuma expedição." },
-        { "tipo": "remoteBonus", "valor": "atributos × 2%", "texto": "Enquanto está viva numa expedição, dá à sua sala um bônus igual à soma dos atributos vezes 2% (440% no início)." },
+        { "tipo": "remoteBonus", "valor": "atributos × 2%", "texto": "Enquanto está viva numa expedição, dá à sua sala um bônus igual à soma dos atributos vezes 2% (440% no início). Cada ponto de atributo soma 2 pontos percentuais." },
         { "tipo": "recompra", "valor": "-50%", "texto": "Paga metade do resgate quando a expedição falha." }
       ],
       "ultimate": { "nome": "Smart Study", "carga": 24, "texto": "Se a expedição der certo, ganha 1 ponto de atributo extra, além dos pontos normais de nível." },
@@ -424,11 +423,10 @@
         { "tipo": "tempo", "valor": "-15%", "texto": "Expedições 15% mais curtas." },
         { "tipo": "sobrevivencia", "valor": "+5%", "texto": "Soma 5 pontos percentuais à chance de sobreviver." }
       ],
-      "ultimate": { "nome": "Speed Ups Chest", "carga": null, "texto": "A primeira Suprema que gera itens de Speed Up, que você pode usar em qualquer hamster." },
+      "ultimate": { "nome": "Speed Ups Chest", "carga": 3, "texto": "A primeira Suprema que gera itens de Speed Up, que você pode usar em qualquer hamster." },
       "mods": { "tempo": -15 },
       "resumo": "Hamster da Copa do Mundo de 2026, barato e versátil.",
-      "origem": "Hamster Cup (junho de 2026).",
-      "aviso": "O anúncio cita \"3h\" sem dizer se é descanso ou outra coisa, e não informa a carga da Suprema."
+      "origem": "Hamster Cup (junho de 2026)."
     },
     {
       "slug": "eliza-bit",
@@ -485,7 +483,7 @@
         { "tipo": "sobrevivencia", "valor": "+5%", "texto": "Soma 5 pontos percentuais à chance de sobreviver." },
         { "tipo": "bauXPTemporada", "valor": "baú", "texto": "Traz um baú extra de XP de temporada nas expedições bem-sucedidas." }
       ],
-      "ultimate": { "nome": "Chests Multiplier (sobrecarregada)", "carga": 30, "texto": "Tem 3 níveis: com 18 pontos triplica 3 recompensas, com 24 triplica 5 e com 30 triplica 8." },
+      "ultimate": { "nome": "Chests Multiplier (sobrecarregada)", "carga": 30, "texto": "Tem 3 níveis: com 18 pontos triplica 3 recompensas, com 24 triplica 5 e com 30 triplica 8.", "niveis": [{ "pontos": 18, "efeito": "Triplica 3 recompensas" }, { "pontos": 24, "efeito": "Triplica 5 recompensas" }, { "pontos": 30, "efeito": "Triplica 8 recompensas" }] },
       "mods": { "relax": -25 },
       "resumo": "Hamster do passe de temporada de Halloween. Faz parte do Set Turno da Noite.",
       "origem": "Temporada RollerHouse of Horrors (setembro de 2026)."
@@ -500,7 +498,7 @@
         { "tipo": "recompra", "valor": "-50%", "texto": "Paga metade do resgate quando falha." },
         { "tipo": "sobrevivencia", "valor": "-5%", "texto": "Tira 5 pontos percentuais da chance de sobreviver." }
       ],
-      "ultimate": { "nome": "Loot Conversion (sobrecarregada)", "carga": 36, "texto": "Converte recompensas em RLT: 2 recompensas com 24 pontos, 3 com 30 e 5 com 36." },
+      "ultimate": { "nome": "Loot Conversion (sobrecarregada)", "carga": 36, "texto": "Converte recompensas em RLT: 2 recompensas com 24 pontos, 3 com 30 e 5 com 36.", "niveis": [{ "pontos": 24, "efeito": "Converte 2 recompensas em RLT" }, { "pontos": 30, "efeito": "Converte 3 recompensas em RLT" }, { "pontos": 36, "efeito": "Converte 5 recompensas em RLT" }] },
       "mods": { "especial": "keepItGoing" },
       "resumo": "Pode emendar expedições sem parar enquanto não falha. Faz parte do Set Turno da Noite.",
       "origem": "Halloween de 2026."
@@ -515,7 +513,7 @@
         { "tipo": "overtime", "valor": "25%", "texto": "Tem 25% de chance de pular o descanso." },
         { "tipo": "bauEnergetico", "valor": "baú", "texto": "Traz um baú com Energético (item que pula 1 hora de descanso). Hoje é a única fonte desse item." }
       ],
-      "ultimate": { "nome": "Extra Loot (sobrecarregada)", "carga": 30, "texto": "Loot extra de +25% com 18 pontos, +50% com 24 e +75% com 30." },
+      "ultimate": { "nome": "Extra Loot (sobrecarregada)", "carga": 30, "texto": "Loot extra de +25% com 18 pontos, +50% com 24 e +75% com 30.", "niveis": [{ "pontos": 18, "efeito": "Loot extra de +25%" }, { "pontos": 24, "efeito": "Loot extra de +50%" }, { "pontos": 30, "efeito": "Loot extra de +75%" }] },
       "mods": {},
       "resumo": "Fecha o Set Turno da Noite e é a fonte dos itens que encurtam o descanso.",
       "origem": "Evento Heads Will Roll (outubro de 2026)."
@@ -545,7 +543,7 @@
         { "tipo": "loot", "valor": "+25%", "texto": "Traz 25% a mais de recompensa." },
         { "tipo": "overtime", "valor": "20%", "texto": "Tem 20% de chance de pular o descanso." }
       ],
-      "ultimate": { "nome": "Remote Power (sobrecarregada)", "carga": 42, "texto": "Enquanto está vivo na expedição, soma poder bruto à sala: poder dos mineradores × 4 com 20 pontos, × 5 com 30 e × 7 com 42." },
+      "ultimate": { "nome": "Remote Power (sobrecarregada)", "carga": 42, "texto": "Enquanto está vivo na expedição, soma poder bruto à sala: poder dos mineradores × 4 com 20 pontos, × 5 com 30 e × 7 com 42.", "niveis": [{ "pontos": 20, "efeito": "Poder dos mineradores × 4" }, { "pontos": 30, "efeito": "Poder dos mineradores × 5" }, { "pontos": 42, "efeito": "Poder dos mineradores × 7" }] },
       "mods": {},
       "resumo": "Fábrica de Speed Ups. Faz parte do Set da Comunidade.",
       "origem": "Evento BB Smoke Takes Over (novembro de 2026)."
@@ -574,7 +572,7 @@
         { "tipo": "bauXPTemporada", "valor": "baú", "texto": "Traz um baú extra de XP de temporada nas vitórias." },
         { "tipo": "tempo", "valor": "-25%", "texto": "Expedições 25% mais curtas." }
       ],
-      "ultimate": { "nome": "Chests Multiplier (sobrecarregada)", "carga": 30, "texto": "Multiplica recompensas em 3 níveis (18, 24 e 30 pontos)." },
+      "ultimate": { "nome": "Chests Multiplier (sobrecarregada)", "carga": 30, "texto": "Tem 3 níveis: com 18 pontos triplica 3 recompensas, com 24 triplica 5 e com 30 triplica 8.", "niveis": [{ "pontos": 18, "efeito": "Triplica 3 recompensas" }, { "pontos": 24, "efeito": "Triplica 5 recompensas" }, { "pontos": 30, "efeito": "Triplica 8 recompensas" }] },
       "mods": { "tempo": -25 },
       "resumo": "Feito para mapas difíceis: a chance de sobreviver dele quase não cai nos mapas de 30 horas.",
       "origem": "Passe pago da temporada Slope to the Top (dezembro de 2026, nível 60)."
@@ -587,23 +585,22 @@
       "habilidades": [],
       "construtor": [
         { "espaco": 1, "opcoes": [
-          { "texto": "Loot extra de +20% (sobe até +75% no nível 50)" },
-          { "texto": "Desconto no resgate de -20% (até -75% no nível 50)" }
+          { "texto": "Loot extra de +20% (sobe até +75% no nível 50)", "modelo": "+{v}%", "niveis": [20, 25, 35, 45, 65, 75] },
+          { "texto": "Desconto no resgate de -20% (até -75% no nível 50)", "modelo": "-{v}%", "niveis": [20, 25, 35, 45, 65, 75] }
         ] },
         { "espaco": 2, "opcoes": [
-          { "texto": "Tempo de expedição -10% (até -60% no nível 50)", "mod": { "tempo": -10 }, "modMax": { "tempo": -60 } },
-          { "texto": "Tempo de descanso -7,5% (até -45% no nível 50)", "mod": { "relax": -7.5 }, "modMax": { "relax": -45 } }
+          { "texto": "Tempo de expedição -10% (até -60% no nível 50)", "modelo": "-{v}%", "niveis": [10, 20, 30, 40, 50, 60], "mod": { "tempo": -10 }, "modMax": { "tempo": -60 } },
+          { "texto": "Tempo de descanso -7,5% (até -45% no nível 50)", "modelo": "-{v}%", "niveis": [7.5, 15, 22.5, 30, 37.5, 45], "mod": { "relax": -7.5 }, "modMax": { "relax": -45 } }
         ] },
         { "espaco": 3, "opcoes": [
-          { "texto": "Bônus remoto: soma dos atributos × 1% (até × 2,5%)" },
-          { "texto": "Poder remoto: poder dos mineradores × 3 (até × 6)" }
+          { "texto": "Bônus remoto: soma dos atributos × 1% (até × 2,5%)", "modelo": "× {v}%", "niveis": [1, 1.5, 1.75, 2, 2.25, 2.5] },
+          { "texto": "Poder remoto: poder dos mineradores × 3 (até × 6)", "modelo": "× {v}", "niveis": [3, 4, 4.5, 5, 5.5, 6] }
         ] }
       ],
       "ultimate": { "nome": "Loot Conversion", "carga": 24, "texto": "Converte as recompensas que você escolher em RLT, mesmo depois de uma falha." },
       "mods": {},
       "resumo": "O primeiro da 3ª geração e o que estreou o Construtor de Habilidades. Faz parte do Set da Ascensão.",
-      "origem": "Evento A Ascensão do Uncle (maio de 2026). Pode ser fabricado com Goodncle, Badncle e Lã Mágica.",
-      "aviso": "Os valores do construtor crescem com o nível. O gerenciador faz uma estimativa; confira no jogo o valor do seu nível."
+      "origem": "Evento A Ascensão do Uncle (maio de 2026). Pode ser fabricado com Goodncle, Badncle e Lã Mágica."
     },
     {
       "slug": "captain-jack-pot",
@@ -613,16 +610,16 @@
       "habilidades": [],
       "construtor": [
         { "espaco": 1, "opcoes": [
-          { "texto": "Revezamento de descanso: enquanto ele está fora, os outros hamsters descansam 5 minutos a menos por hora de expedição (até 10 no nível 50)", "mod": { "restRelay": 5 }, "modMax": { "restRelay": 10 } },
-          { "texto": "Revezamento de carga: 5 minutos de carga da Suprema por hora para os hamsters do inventário (até 10)" }
+          { "texto": "Revezamento de descanso: os outros hamsters descansam 5 minutos a menos por hora de expedição (até 10 no nível 50)", "modelo": "{v} min/h", "niveis": [5, 6, 7, 8, 9, 10], "mod": { "restRelay": 5 }, "modMax": { "restRelay": 10 } },
+          { "texto": "Revezamento de carga: 5 minutos de carga da Suprema por hora para os hamsters do inventário (até 10)", "modelo": "{v} min/h", "niveis": [5, 6, 7, 8, 9, 10] }
         ] },
         { "espaco": 2, "opcoes": [
-          { "texto": "Chance de sobreviver +5% (até +10%)" },
-          { "texto": "Desconto no resgate de -20% (até -50%)" }
+          { "texto": "Chance de sobreviver +5% (até +10%)", "modelo": "+{v}%", "niveis": [5, 6, 7, 8, 9, 10] },
+          { "texto": "Desconto no resgate de -20% (até -50%)", "modelo": "-{v}%", "niveis": [20, 25, 30, 35, 40, 50] }
         ] },
         { "espaco": 3, "opcoes": [
-          { "texto": "Poder remoto: poder dos mineradores × 3 (até × 6)" },
-          { "texto": "Bônus remoto: soma dos atributos × 1% (até × 2,5%)" }
+          { "texto": "Poder remoto: poder dos mineradores × 3 (até × 6)", "modelo": "× {v}", "niveis": [3, 4, 4.5, 5, 5.5, 6] },
+          { "texto": "Bônus remoto: soma dos atributos × 1% (até × 2,5%)", "modelo": "× {v}%", "niveis": [1, 1.5, 1.75, 2, 2.25, 2.5] }
         ] }
       ],
       "ultimate": { "nome": "Smart Study", "carga": 24, "texto": "Depois de ativar, pode sair em outra expedição na hora, sem descanso, e cada vitória dá 1 ponto de atributo extra." },
@@ -675,7 +672,7 @@
           { "texto": "Desconto no resgate de -50%, mas bônus nos jogos -60%" }
         ] }
       ],
-      "ultimate": { "nome": "Remote Bonus", "carga": 24, "texto": "Enquanto está vivo na expedição, dá à sala um bônus igual à soma dos atributos × 2 (510% no início)." },
+      "ultimate": { "nome": "Remote Bonus", "carga": 24, "texto": "Enquanto está vivo na expedição, dá à sala um bônus igual à soma dos atributos × 2 (510% no início). Cada ponto de atributo soma 2 pontos percentuais." },
       "mods": {},
       "resumo": "Hamster herói que chega no nível 50. Faz parte do Set da Comunidade.",
       "origem": "Evento Do Not Ping Cuscuz (outubro de 2026)."
@@ -688,19 +685,19 @@
       "habilidades": [],
       "construtor": [
         { "espaco": 1, "opcoes": [
-          { "texto": "Caminhada de RLT: 0,15 RLT por hora completa de expedição (até 0,5 no nível 50)" },
-          { "texto": "Caminhada de Speed Up: 0,5 Speed Up por hora (até 1 no nível 50)" }
+          { "texto": "Caminhada de RLT: 0,15 RLT por hora completa de expedição (até 0,5 no nível 50)", "modelo": "{v} RLT/h", "niveis": [0.15, 0.2, 0.25, 0.3, 0.35, 0.5] },
+          { "texto": "Caminhada de Speed Up: 0,5 Speed Up por hora (até 1 no nível 50)", "modelo": "{v}/h", "niveis": [0.5, 0.6, 0.7, 0.8, 0.9, 1] }
         ] },
         { "espaco": 2, "opcoes": [
-          { "texto": "Chance de sobreviver +3% (até +8%)" },
-          { "texto": "Desconto no resgate de -25% (até -60%)" }
+          { "texto": "Chance de sobreviver +3% (até +8%)", "modelo": "+{v}%", "niveis": [3, 4, 5, 6, 7, 8] },
+          { "texto": "Desconto no resgate de -25% (até -60%)", "modelo": "-{v}%", "niveis": [25, 30, 35, 40, 50, 60] }
         ] },
         { "espaco": 3, "opcoes": [
-          { "texto": "Tempo de expedição -10% (até -60% no nível 50)", "mod": { "tempo": -10 }, "modMax": { "tempo": -60 } },
-          { "texto": "Tempo de descanso -7,5% (até -45% no nível 50)", "mod": { "relax": -7.5 }, "modMax": { "relax": -45 } }
+          { "texto": "Tempo de expedição -10% (até -60% no nível 50)", "modelo": "-{v}%", "niveis": [10, 20, 30, 40, 50, 60], "mod": { "tempo": -10 }, "modMax": { "tempo": -60 } },
+          { "texto": "Tempo de descanso -7,5% (até -45% no nível 50)", "modelo": "-{v}%", "niveis": [7.5, 15, 22.5, 30, 37.5, 45], "mod": { "relax": -7.5 }, "modMax": { "relax": -45 } }
         ] }
       ],
-      "ultimate": { "nome": "Rest Relay (sobrecarregada)", "carga": 24, "texto": "Enquanto ele está na expedição, todos os hamsters do inventário perdem descanso a cada hora completa: 10 minutos com 24 pontos, 12 com 30 e 16 com 36." },
+      "ultimate": { "nome": "Rest Relay (sobrecarregada)", "carga": 36, "texto": "Enquanto ele está na expedição, todos os hamsters do inventário perdem descanso a cada hora completa: 10 minutos com 24 pontos, 12 com 30 e 16 com 36.", "niveis": [{ "pontos": 24, "efeito": "10 minutos de descanso a menos por hora" }, { "pontos": 30, "efeito": "12 minutos de descanso a menos por hora" }, { "pontos": 36, "efeito": "16 minutos de descanso a menos por hora" }] },
       "mods": {},
       "resumo": "Rende RLT ou Speed Ups só de caminhar e ajuda os outros hamsters a descansar menos.",
       "origem": "Black Friday de 2026 (temporada Roller Vice)."
@@ -725,7 +722,7 @@
           { "texto": "Chance de sobreviver +8%, mas tempo de expedição +30%", "mod": { "tempo": 30 } }
         ] }
       ],
-      "ultimate": { "nome": "Rest Skipper (sobrecarregada)", "carga": 20, "texto": "Depois de recolher as recompensas, zera o descanso dos hamsters que estão descansando, começando pelo mais longo: 3 hamsters com 20 pontos, 8 com 30 e 20 com 42." },
+      "ultimate": { "nome": "Rest Skipper (sobrecarregada)", "carga": 42, "texto": "Depois de recolher as recompensas, zera o descanso dos hamsters que estão descansando, começando pelo mais longo: 3 hamsters com 20 pontos, 8 com 30 e 20 com 42.", "niveis": [{ "pontos": 20, "efeito": "Zera o descanso de 3 hamsters" }, { "pontos": 30, "efeito": "Zera o descanso de 8 hamsters" }, { "pontos": 42, "efeito": "Zera o descanso de 20 hamsters" }] },
       "mods": {},
       "resumo": "O mais forte da lista (força 100). Chega no nível 50.",
       "origem": "Evento Dunesday (venda de 18 a 21 de dezembro de 2026).",
@@ -737,11 +734,11 @@
       "geracao": 2,
       "vida": 75, "forca": 55, "sorte": 90,
       "habilidades": [
-        { "tipo": "luckyCharge", "valor": "chance", "texto": "Depois de cada expedição, com vitória ou derrota, tem chance de carregar por completo a própria Suprema, até o nível III. Não vale para a Academia (Gym). A publicação não diz qual é a chance." },
+        { "tipo": "luckyCharge", "valor": "15%", "texto": "Depois de cada expedição, com vitória ou derrota, tem 15% de chance de carregar por completo a própria Suprema, até o nível III. Não vale para a Academia (Gym)." },
         { "tipo": "remoteBonus", "valor": "atributos × 2%", "texto": "Enquanto está numa expedição, dá às suas salas um bônus igual à soma dos atributos vezes 2% (440% no início e 600% com 100 em cada atributo)." },
         { "tipo": "influencer", "valor": "25%", "texto": "Repassa parte do XP para os outros hamsters (a publicação não explica os números)." }
       ],
-      "ultimate": { "nome": "Fast Track (sobrecarregada)", "carga": 30, "texto": "Corta o tempo da expedição em 3 níveis: -50% com 18 pontos, -75% com 24 e -90% com 30. Uma expedição de 30 horas cai para 3 horas no nível III. Não muda recompensas, XP, chance de sobreviver nem descanso." },
+      "ultimate": { "nome": "Fast Track (sobrecarregada)", "carga": 30, "texto": "Corta o tempo da expedição em 3 níveis: -50% com 18 pontos, -75% com 24 e -90% com 30. Uma expedição de 30 horas cai para 3 horas no nível III. Não muda recompensas, XP, chance de sobreviver nem descanso.", "niveis": [{ "pontos": 18, "efeito": "Tempo de expedição -50%" }, { "pontos": 24, "efeito": "Tempo de expedição -75%" }, { "pontos": 30, "efeito": "Tempo de expedição -90%" }] },
       "mods": {},
       "resumo": "Sorte de 90 e uma Suprema que corta até 90% do tempo da expedição, que ele mesmo pode recarregar ao voltar.",
       "origem": "Evento de Natal de 2026 (24 a 27 de dezembro): venda direta, Krampus Box ou craft na Forja, com 50% de desconto para quem juntar os cinco mineradores Silent Night.",

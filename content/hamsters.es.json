@@ -264,7 +264,6 @@
     "Suma 15 puntos porcentuales a la probabilidad de sobrevivir (era +20% antes del ajuste de abril de 2026).",
     "Descansa un 40% menos: cerca de 14h24 en lugar de 24 horas."
    ],
-   "aviso": "El costo de carga de la Suprema no se publicó.",
    "ultimate": {
     "nome": "Loot Alchemy (Multiplicador de Cofres)",
     "texto": "Actívala antes de la expedición. Al final, eliges hasta 5 cofres y cada uno rinde el triple. Funciona incluso si la expedición falla."
@@ -332,7 +331,7 @@
    "origem": "Eventos japoneses de marzo de 2026. No se puede fabricar en la Forja.",
    "habilidades": [
     "No necesita descansar después de ninguna expedición.",
-    "Mientras está viva en una expedición, da a tu sala un bono igual a la suma de los atributos por 2% (440% al inicio).",
+    "Mientras está viva en una expedición, da a tu sala un bono igual a la suma de los atributos por 2% (440% al inicio). Cada punto de atributo suma 2 puntos porcentuales.",
     "Paga la mitad del rescate cuando la expedición falla."
    ],
    "ultimate": {
@@ -385,7 +384,6 @@
     "Expediciones un 15% más cortas.",
     "Suma 5 puntos porcentuales a la probabilidad de sobrevivir."
    ],
-   "aviso": "El anuncio menciona \"3h\" sin decir si es descanso u otra cosa, y no informa la carga de la Suprema.",
    "ultimate": {
     "nome": "Speed Ups Chest",
     "texto": "La primera Suprema que genera objetos de Speed Up, que puedes usar en cualquier hámster."
@@ -440,7 +438,12 @@
    ],
    "ultimate": {
     "nome": "Chests Multiplier (sobrecargada)",
-    "texto": "Tiene 3 niveles: con 18 puntos triplica 3 recompensas, con 24 triplica 5 y con 30 triplica 8."
+    "texto": "Tiene 3 niveles: con 18 puntos triplica 3 recompensas, con 24 triplica 5 y con 30 triplica 8.",
+    "niveis": [
+     "Triplica 3 recompensas",
+     "Triplica 5 recompensas",
+     "Triplica 8 recompensas"
+    ]
    }
   },
   "lady-minerra": {
@@ -453,7 +456,12 @@
    ],
    "ultimate": {
     "nome": "Loot Conversion (sobrecargada)",
-    "texto": "Convierte recompensas en RLT: 2 recompensas con 24 puntos, 3 con 30 y 5 con 36."
+    "texto": "Convierte recompensas en RLT: 2 recompensas con 24 puntos, 3 con 30 y 5 con 36.",
+    "niveis": [
+     "Convierte 2 recompensas en RLT",
+     "Convierte 3 recompensas en RLT",
+     "Convierte 5 recompensas en RLT"
+    ]
    }
   },
   "jack-o-mine": {
@@ -466,7 +474,12 @@
    ],
    "ultimate": {
     "nome": "Extra Loot (sobrecargada)",
-    "texto": "Botín extra de +25% con 18 puntos, +50% con 24 y +75% con 30."
+    "texto": "Botín extra de +25% con 18 puntos, +50% con 24 y +75% con 30.",
+    "niveis": [
+     "Botín extra de +25%",
+     "Botín extra de +50%",
+     "Botín extra de +75%"
+    ]
    }
   },
   "chillz": {
@@ -492,7 +505,12 @@
    ],
    "ultimate": {
     "nome": "Remote Power (sobrecargada)",
-    "texto": "Mientras está vivo en la expedición, suma poder bruto a la sala: poder de los mineros × 4 con 20 puntos, × 5 con 30 y × 7 con 42."
+    "texto": "Mientras está vivo en la expedición, suma poder bruto a la sala: poder de los mineros × 4 con 20 puntos, × 5 con 30 y × 7 con 42.",
+    "niveis": [
+     "Poder de los mineros × 4",
+     "Poder de los mineros × 5",
+     "Poder de los mineros × 7"
+    ]
    }
   },
   "frosty": {
@@ -517,13 +535,17 @@
    ],
    "ultimate": {
     "nome": "Chests Multiplier (sobrecargada)",
-    "texto": "Multiplica recompensas en 3 niveles (18, 24 y 30 puntos)."
+    "texto": "Tiene 3 niveles: con 18 puntos triplica 3 recompensas, con 24 triplica 5 y con 30 triplica 8.",
+    "niveis": [
+     "Triplica 3 recompensas",
+     "Triplica 5 recompensas",
+     "Triplica 8 recompensas"
+    ]
    }
   },
   "unclazoth": {
    "resumo": "El primero de la 3.ª generación y el que estrenó el Constructor de Habilidades. Forma parte del Set de la Ascensión.",
    "origem": "Evento El Ascenso de Uncle (mayo de 2026). Se puede fabricar con Goodncle, Badncle y Lana Mágica.",
-   "aviso": "Los valores del constructor crecen con el nivel. El gestor hace una estimación; comprueba en el juego el valor de tu nivel.",
    "construtor": [
     [
      "Botín extra de +20% (sube hasta +75% en el nivel 50)",
@@ -548,7 +570,7 @@
    "origem": "Evento Pirates of the Oopsea (julio de 2026).",
    "construtor": [
     [
-     "Relevo de descanso: mientras está fuera, tus otros hámsteres descansan 5 minutos menos por hora de expedición (hasta 10 en el nivel 50)",
+     "Relevo de descanso: los otros hámsteres descansan 5 minutos menos por hora de expedición (hasta 10 en el nivel 50)",
      "Relevo de carga: 5 minutos de carga de la Suprema por hora para los hámsteres del inventario (hasta 10)"
     ],
     [
@@ -606,7 +628,7 @@
    ],
    "ultimate": {
     "nome": "Remote Bonus",
-    "texto": "Mientras está vivo en la expedición, da a la sala un bono igual a la suma de los atributos × 2 (510% al inicio)."
+    "texto": "Mientras está vivo en la expedición, da a la sala un bono igual a la suma de los atributos × 2 (510% al inicio). Cada punto de atributo suma 2 puntos porcentuales."
    }
   },
   "homie-hamtana": {
@@ -628,7 +650,12 @@
    ],
    "ultimate": {
     "nome": "Rest Relay (sobrecargada)",
-    "texto": "Mientras él está en la expedición, todos los hámsteres del inventario pierden descanso cada hora completa: 10 minutos con 24 puntos, 12 con 30 y 16 con 36."
+    "texto": "Mientras él está en la expedición, todos los hámsteres del inventario pierden descanso cada hora completa: 10 minutos con 24 puntos, 12 con 30 y 16 con 36.",
+    "niveis": [
+     "10 minutos menos de descanso por hora",
+     "12 minutos menos de descanso por hora",
+     "16 minutos menos de descanso por hora"
+    ]
    }
   },
   "hamageddon": {
@@ -651,7 +678,12 @@
    ],
    "ultimate": {
     "nome": "Rest Skipper (sobrecargada)",
-    "texto": "Después de recoger las recompensas, pone a cero el descanso de los hámsteres que están descansando, empezando por el más largo: 3 hámsteres con 20 puntos, 8 con 30 y 20 con 42."
+    "texto": "Después de recoger las recompensas, pone a cero el descanso de los hámsteres que están descansando, empezando por el más largo: 3 hámsteres con 20 puntos, 8 con 30 y 20 con 42.",
+    "niveis": [
+     "Pone a cero el descanso de 3 hámsteres",
+     "Pone a cero el descanso de 8 hámsteres",
+     "Pone a cero el descanso de 20 hámsteres"
+    ]
    }
   },
   "krampus": {
@@ -659,13 +691,18 @@
    "origem": "Evento de Navidad de 2026 (24 al 27 de diciembre): venta directa, Krampus Box o fabricación en la Forja, con 50% de descuento para quien junte los cinco mineros Silent Night.",
    "aviso": "La publicación no indica la generación ni los precios. Aparece como 2ª generación porque tiene habilidades fijas y Suprema, sin Constructor. Revisa los valores cuando salga.",
    "habilidades": [
-    "Después de cada expedición, con victoria o derrota, tiene probabilidad de cargar por completo su propia Suprema, hasta el nivel III. No vale para la Academia (Gym). La publicación no indica la probabilidad.",
+    "Después de cada expedición, con victoria o derrota, tiene un 15% de probabilidad de cargar por completo su propia Suprema, hasta el nivel III. No vale para la Academia (Gym).",
     "Mientras está en una expedición, da a tus salas un bono igual a la suma de los atributos por 2% (440% al inicio y 600% con 100 en cada atributo).",
     "Pasa parte de la XP a los otros hámsteres (la publicación no explica los números)."
    ],
    "ultimate": {
     "nome": "Fast Track (sobrecargada)",
-    "texto": "Corta el tiempo de la expedición en 3 niveles: -50% con 18 puntos, -75% con 24 y -90% con 30. Una expedición de 30 horas baja a 3 horas en el nivel III. No cambia recompensas, XP, probabilidad de sobrevivir ni descanso."
+    "texto": "Corta el tiempo de la expedición en 3 niveles: -50% con 18 puntos, -75% con 24 y -90% con 30. Una expedición de 30 horas baja a 3 horas en el nivel III. No cambia recompensas, XP, probabilidad de sobrevivir ni descanso.",
+    "niveis": [
+     "Tiempo de expedición -50%",
+     "Tiempo de expedición -75%",
+     "Tiempo de expedición -90%"
+    ]
    }
   }
  }

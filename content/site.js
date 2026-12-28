@@ -101,10 +101,10 @@ export const tools = [
                 items: [
                     'Digite o nome do seu perfil no RollerCoin (ou o link completo) e carregue os dados. A ferramenta busca a sala e o poder da conta.',
                     'No RollerCoin, abra Storage > Inventory > Miners, selecione todo o texto da página (Ctrl + A), copie e cole no campo de inventário. A ferramenta reconhece cada minerador, o nível de merge e o bônus.',
-                    'Confira o campo "Bônus de Set (%)" no topo. Ele começa com o valor calculado para a sua sala e pode ser ajustado à mão.',
+                    'Confira no topo os campos "Bônus de Set/Exchange (%)" e "Poder de Racks". Eles não entram nas contas. Se aparecerem em vermelho, passe o mouse por cima para ver o que fazer.',
                     'Mova mineradores entre a sala, o inventário e a área de descarte. Os indicadores de poder, bônus e poder real mudam a cada movimento.',
                     'Se quiser, use a otimização automática com um teto de poder, para montar a melhor sala possível sem passar de um limite.',
-                    'Ao terminar, exporte o relatório em texto ou planilha: em cima o que sai da sala, embaixo o que entra.',
+                    'Ao terminar, exporte a planilha: ela mostra o que tirar, o que colocar, em qual rack, e o poder que a sala deve ter depois de cada troca. O relatório em texto continua disponível.',
                 ],
             },
             { type: 'h2', text: 'Filtros e ordenação' },
@@ -122,9 +122,9 @@ export const tools = [
                 type: 'ul',
                 items: [
                     'A ferramenta está em fase experimental. Confira sempre os números finais no RollerCoin.',
-                    'O bônus individual das estantes (racks) não entra no cálculo. Leve em conta onde cada minerador vai ficar.',
-                    'Se você tirar da sala um minerador que faz parte de um set ativo, reduza à mão o valor do campo "Bônus de Set (%)".',
-                    'Se houver bônus temporário ativo na conta, o bônus de set inicial pode aparecer um pouco acima do real. Ajuste o campo à mão.',
+                    'O bônus das estantes (racks) não entra no cálculo, mas conta para a liga. Remova os racks com bônus antes de otimizar.',
+                    'O bônus de set também não entra no cálculo e conta para a liga: garanta que não há set ativo. O bônus de exchange não conta para a liga.',
+                    'Freon, hamster, jogos e poder temporário são separados automaticamente: aparecem em "Poder total na conta", com a projeção para a sala nova, mas não entram na otimização.',
                 ],
             },
             {
@@ -478,7 +478,7 @@ export const tools = [
             {
                 type: 'faq',
                 items: [
-                    { q: 'Os números batem sempre com o jogo?', a: 'As regras vêm do blog e do FAQ do RollerCoin e de quem joga todo dia, mas o jogo muda com frequência. Nos hamsters de 3ª geração, o bônus de cada nível é uma estimativa. Na dúvida, vale o que o jogo mostra, e você pode ajustar a duração e o descanso à mão.' },
+                    { q: 'Os números batem sempre com o jogo?', a: 'As regras vêm do blog e do FAQ do RollerCoin e de quem joga todo dia, mas o jogo muda com frequência. Na dúvida, vale o que o jogo mostra, e você pode ajustar a duração e o descanso à mão.' },
                     { q: 'Meus dados vão para algum lugar?', a: 'Não. Ficam só no seu aparelho. A única exceção é se você ligar o ntfy: aí o nome do hamster, o destino e o horário do aviso vão para o servidor do ntfy, para ele poder mandar a notificação.' },
                     { q: 'Limpei o navegador e perdi tudo. Tem como recuperar?', a: 'Só com um backup. Baixe um de vez em quando, principalmente antes de limpar o navegador ou trocar de celular.' },
                 ],

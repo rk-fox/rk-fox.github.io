@@ -9,6 +9,8 @@ import {
     isSellableStatus
 } from '../utils/sheetDatabase';
 import { SheetStatusNotice } from '../components/SheetStatusNotice';
+import { buildRoomWorkbook, PlanRack } from '../utils/roomWorkbook';
+import { AccountPower, accountTotals, splitAccountPower } from '../utils/accountPower';
 
 export type { SheetMinerTier, SheetMinerData };
 import {
@@ -69,6 +71,8 @@ export interface OrganizerMiner {
     room_level?: number;
     rack_x?: number;
     rack_y?: number;
+    rack_id?: string;
+    shelf?: number; // prateleira dentro do rack
     location_label?: string;
 }
 
@@ -239,8 +243,12 @@ export const resolveLeagueCap = (leagueInput: any): { value: string; unit: 'GH' 
 
 // ============================================================================
 // OTIMIZADOR DE SALA (Força e Auto Real) com teto rígido de poder real
-//  - 'power'     : maximiza o PODER BRUTO com poderReal <= teto (sem teto: máximo bruto por células)
-//                  Com teto, devolve também a cota superior, que prova o quanto falta para o máximo.
+//  - 'power'     : sem teto, maximiza o PODER BRUTO por células.
+//                  Com teto, maximiza o PODER BRUTO entre as salas que ENCOSTAM no teto (>= 99,99% dele).
+//                  Se a sala de maior bruto fica abaixo do teto, troca o mínimo de bruto por bônus até chegar lá.
+//                  Se nem assim dá para chegar, fica o mais perto possível do teto SEM baixar o bruto da sala atual
+//                  (opts.current = quantos itens do começo do pool são a sala atual).
+//                  Quando o bruto é limitado pelo teto, devolve também a cota superior.
 //  - 'real_power': maximiza o PODER REAL (teto opcional)
 // Regras do jogo: o bônus de uma máquina só conta 1x (mesmo nome, poder, bônus e tamanho).
 // Cópias repetidas e máquinas com 0% de bônus só somam poder bruto.
@@ -268,7 +276,7 @@ export async function optimizeRoomSelection<T extends OptimizerItem>(
     setBonus: number,
     kind: 'power' | 'real_power',
     ceiling?: number,
-    opts: { moves?: number; restarts?: number; maxMs?: number; seed?: number; t0?: number; t1?: number; onProgress?: (pct: number) => void } = {}
+    opts: { moves?: number; restarts?: number; maxMs?: number; seed?: number; t0?: number; t1?: number; current?: number; onProgress?: (pct: number) => void } = {}
 ): Promise<OptimizerResult> {
     // 1) Agrupa cópias iguais: o que importa é quantas cópias de cada tipo entram
     type Type = { size: 1 | 2; power: number; bonus: number; items: number[] };
@@ -286,6 +294,27 @@ export async function optimizeRoomSelection<T extends OptimizerItem>(
     const n = types.length;
     // Teto estritamente rígido (com uma margem ínfima contra erro de ponto flutuante)
     const cap = ceiling && ceiling > 0 ? ceiling * (1 - 1e-12) : Infinity;
+
+    // Força com teto: a sala precisa encostar no teto. Abaixo do piso, cada fração que falta pesa muito mais
+    // que qualquer ganho de bruto; do piso para cima, só o bruto conta.
+    const floor = kind === 'power' && cap !== Infinity ? cap * 0.9999 : 0;
+    let floorWeight = 0;
+    let currentP = 0;
+    const currentRoom = new Array(n).fill(0) as number[];
+    if (floor && opts.current) {
+        types.forEach((t, i) => t.items.forEach(idx => {
+            if (idx < opts.current!) { currentRoom[i]++; currentP += t.power; }
+        }));
+        const bonus = types.reduce((a, t, i) => a + (currentRoom[i] ? t.bonus : 0), setBonus);
+        if (currentP * (1 + bonus / 100) > cap) currentP = 0; // sala atual acima do teto não serve de referência
+    }
+    const valueOf = (P: number, real: number) => {
+        if (kind !== 'power') return real;
+        if (!floor) return P;
+        // Longe do teto, perder bruto em relação à sala atual pesa mais que qualquer ganho (o +40 só mantém o valor positivo)
+        const lost = real < floor && P < currentP ? (currentP - P) / currentP : 0;
+        return P + floorWeight * (Math.min(1, real / floor) + 40 * (1 - lost));
+    };
 
     // Progresso (0-100) e cessão de tempo à tela. Isto NÃO altera nenhuma conta nem o resultado.
     let progress = 0;
@@ -309,7 +338,7 @@ export async function optimizeRoomSelection<T extends OptimizerItem>(
         }
         const real = P * (1 + B / 100);
         const ok = cells <= capacity && real <= cap;
-        return { P, B, cells, real, ok, value: kind === 'power' ? P : real };
+        return { P, B, cells, real, ok, value: valueOf(P, real) };
     };
 
     // 2) Montagens de partida
@@ -351,7 +380,9 @@ export async function optimizeRoomSelection<T extends OptimizerItem>(
         return c;
     };
 
-    const starts: number[][] = [];
+    if (floor) floorWeight = 20 * evalC(solveLambda(0)).P;
+
+    const starts: number[][] = currentP > 0 ? [currentRoom.slice()] : [];
     const byBonus = types.map((_, i) => i)
         .sort((a, b) => types[b].bonus / types[b].size - types[a].bonus / types[a].size);
     const steps = Math.min(n, 60);
@@ -367,6 +398,15 @@ export async function optimizeRoomSelection<T extends OptimizerItem>(
     const totalP = types.reduce((a, t) => a + t.power * t.items.length, 0);
     starts.push(solveLambda(0));
     for (let s = 0; s <= 120; s++) starts.push(solveLambda(totalP * Math.pow(10, -6 + (6 * s) / 120)));
+    if (floor) {
+        // Menor peso de bônus que alcança o piso: é a troca mais barata de bruto por bônus
+        let lo = 0, hi = totalP;
+        for (let s = 0; s < 60; s++) {
+            const mid = (lo + hi) / 2, c = solveLambda(mid);
+            starts.push(c);
+            if (evalC(c).real >= floor) hi = mid; else lo = mid;
+        }
+    }
 
     // 3) Refino por trocas: adicionar, remover, 1x1, 1 por 2, 2 por 1, 2 por 2 (avaliação incremental)
     const improve = async (c: number[], stage?: [number, number]) => {
@@ -394,7 +434,7 @@ export async function optimizeRoomSelection<T extends OptimizerItem>(
                 if (!valid || cells > capacity) return;
                 const real = P * (1 + B / 100);
                 if (real > cap) return;
-                const v = kind === 'power' ? P : real;
+                const v = valueOf(P, real);
                 if (v > best * (1 + 1e-12)) { best = v; move = [out, inn]; }
             };
 
@@ -640,7 +680,8 @@ export async function optimizeRoomSelection<T extends OptimizerItem>(
     // superior. Se o resultado já encosta na cota, não há o que melhorar e o recozimento é dispensado.
     const capped = kind === 'power' && cap !== Infinity && n > 40 ? await solveCapped(top) : null;
     const cappedP = capped ? evalC(capped.c).P : 0;
-    const nearUpper = capped !== null && cappedP >= capped.upper * (1 - 5e-4);
+    const cappedFits = capped !== null && evalC(capped.c).real >= floor;
+    const nearUpper = cappedFits && cappedP >= capped!.upper * (1 - 5e-4);
     const improved: number[][] = [];
     if (nearUpper) improved.push(capped!.c);
     else for (let t = 0; t < top.length; t++) {
@@ -702,7 +743,7 @@ export async function optimizeRoomSelection<T extends OptimizerItem>(
         const c = start.slice();
         const e0 = evalC(c);
         let P = e0.P, B = e0.B, cells = e0.cells;
-        let val = kind === 'power' ? P : P * (1 + B / 100);
+        let val = e0.value;
         let best = c.slice(), bestVal = val;
         // lista dos tipos presentes (c > 0) com remoção O(1)
         const present: number[] = [], pos: number[] = new Array(n).fill(-1);
@@ -746,7 +787,7 @@ export async function optimizeRoomSelection<T extends OptimizerItem>(
             if (ok && nCells <= capacity) {
                 const real = nP * (1 + nB / 100);
                 if (real <= cap) {
-                    nVal = kind === 'power' ? nP : real;
+                    nVal = valueOf(nP, real);
                     const d = nVal - val;
                     accept = d >= 0 || rand() < Math.exp(d / T);
                 }
@@ -777,7 +818,7 @@ export async function optimizeRoomSelection<T extends OptimizerItem>(
     }
     if (polishedVal > win.e.value) { win.c = polished; win.e = evalC(polished); }
     // Longe da cota as duas buscas rodam e vale a melhor
-    if (capped && cappedP > win.e.value) { win.c = capped.c; win.e = evalC(capped.c); }
+    if (capped && evalC(capped.c).value > win.e.value) { win.c = capped.c; win.e = evalC(capped.c); }
 
     }
 
@@ -787,7 +828,7 @@ export async function optimizeRoomSelection<T extends OptimizerItem>(
     // Cópias que já estão na sala têm prioridade para ficar (pool vem com a sala primeiro)
     const inRoom: number[] = [], leftover: number[] = [];
     types.forEach((t, i) => t.items.forEach((idx, k) => (k < win.c[i] ? inRoom : leftover).push(idx)));
-    return { inRoom, leftover, cells: win.e.cells, bruto: win.e.P, bonus: win.e.B, real: win.e.real, upper: capped?.upper };
+    return { inRoom, leftover, cells: win.e.cells, bruto: win.e.P, bonus: win.e.B, real: win.e.real, upper: nearUpper ? capped!.upper : undefined };
 }
 
 // ============================================================================
@@ -822,7 +863,6 @@ export const RoomOrganizer: React.FC = () => {
 
     // Estados de API e inputs
     const [userLink, setUserLink] = useState('');
-    const [customSetBonus, setCustomSetBonus] = useState<number>(0);
     const [inventoryRawText, setInventoryRawText] = useState('');
     const [loading, setLoading] = useState(false);
     const [statusMessage, setStatusMessage] = useState<{ text: string; type: 'success' | 'error' | 'info' } | null>(null);
@@ -866,12 +906,16 @@ export const RoomOrganizer: React.FC = () => {
         miners: OrganizerMiner[];
         minersPower: number;
         totalBonusPercent: number;
-        initialBaseBonus?: number;
-        initialSetBonus?: number;
         totalRealPower: number;
         initialTotalCells: number;
         maxCellsCapacity: number;
+        racks: PlanRack[];
     } | null>(null);
+
+    // Partes do poder da conta que não vêm da sala (freon, hamster, jogos, temporário).
+    // Só são exibidas: não entram na otimização nem no poder que conta para a liga.
+    const [accountPower, setAccountPower] = useState<AccountPower | null>(null);
+    const [bonusRacks, setBonusRacks] = useState<string[]>([]); // onde estão os racks com bônus
 
     // Dados do perfil
     const [profileData, setProfileData] = useState<any>(null);
@@ -909,6 +953,11 @@ export const RoomOrganizer: React.FC = () => {
     // Poder mínimo (em PH/s) para uma máquina do inventário entrar na otimização
     const [minInsertPowerPh, setMinInsertPowerPh] = useState('10');
     const [showDiscardPrompt, setShowDiscardPrompt] = useState(false);
+    // Set conta para a liga e exchange não, mas o jogo informa os dois somados: só o jogador sabe qual é.
+    // A confirmação vale para a sala carregada e é pedida de novo a cada carregamento.
+    const [showExchangePrompt, setShowExchangePrompt] = useState(false);
+    const [exchangeChecked, setExchangeChecked] = useState(false);
+    const [exchangeConfirmed, setExchangeConfirmed] = useState(false);
     const [optimizeProgress, setOptimizeProgress] = useState<number | null>(null);
     const [ceilingUnit, setCeilingUnit] = useState<'GH' | 'TH' | 'PH' | 'EH' | 'ZH'>('EH');
 
@@ -1137,15 +1186,12 @@ export const RoomOrganizer: React.FC = () => {
 
     // Métricas em tempo real da sala
     const currentRoomStats = useMemo(() => {
-        const manualBonus = Number(customSetBonus) || 0;
         if (salaMiners.length === 0) {
             const maxCap = initialRoomState?.maxCellsCapacity || 528;
             return {
                 poderBruto: 0,
                 baseBonusBruto: 0,
-                autoSetBonus: 0,
-                customSetBonus: manualBonus,
-                bonusBruto: manualBonus,
+                bonusBruto: 0,
                 poderReal: 0,
                 minersCount: 0,
                 totalCells: 0,
@@ -1233,7 +1279,7 @@ export const RoomOrganizer: React.FC = () => {
         const maxCellsCapacity = initialRoomState?.maxCellsCapacity || 528;
         const availableCells = maxCellsCapacity - totalCells;
         const occupationPct = maxCellsCapacity > 0 ? (totalCells / maxCellsCapacity) * 100 : 0;
-        const totalBonusBruto = baseBonusBruto + manualBonus;
+        const totalBonusBruto = baseBonusBruto;
         const totalPoderReal = totalPoderBruto * (1 + totalBonusBruto / 100);
 
         enrichedMiners.forEach(m => {
@@ -1249,7 +1295,6 @@ export const RoomOrganizer: React.FC = () => {
         return {
             poderBruto: totalPoderBruto,
             baseBonusBruto,
-            customSetBonus: manualBonus,
             bonusBruto: totalBonusBruto,
             poderReal: totalPoderReal,
             minersCount: salaMiners.length,
@@ -1270,7 +1315,7 @@ export const RoomOrganizer: React.FC = () => {
             enrichedMiners,
             keyCounts
         };
-    }, [salaMiners, initialRoomState, customSetBonus]);
+    }, [salaMiners, initialRoomState]);
 
     // Deltas em relação ao snapshot inicial
     const liveDeltas = useMemo(() => {
@@ -1586,6 +1631,22 @@ export const RoomOrganizer: React.FC = () => {
     const openOptimizeModal = (target: AutoOptimizationTarget) => {
         if (sheetNotReady()) return;
         setPendingOptimizeTarget(target);
+        if (accountPower && accountPower.setExchangePct > 0 && !exchangeConfirmed) {
+            setExchangeChecked(false);
+            setShowExchangePrompt(true);
+            return;
+        }
+        continueOptimizeFlow();
+    };
+
+    const handleExchangeConfirm = () => {
+        if (!exchangeChecked) return;
+        setExchangeConfirmed(true);
+        setShowExchangePrompt(false);
+        continueOptimizeFlow();
+    };
+
+    const continueOptimizeFlow = () => {
         // Se houver máquinas no descarte, pergunta antes se devem ser consideradas
         if (discardMiners.length > 0) {
             setShowDiscardPrompt(true);
@@ -1642,7 +1703,6 @@ export const RoomOrganizer: React.FC = () => {
         if (optimizeProgress !== null) return; // já existe uma otimização em andamento
         if (sheetNotReady()) return;
         const maxCapacity = initialRoomState?.maxCellsCapacity || 528;
-        const manualBonus = Number(customSetBonus) || 0;
 
         // 1. Unificar todas as máquinas disponíveis (Sala + Inventário)
         const pool: OrganizerMiner[] = [];
@@ -1655,7 +1715,7 @@ export const RoomOrganizer: React.FC = () => {
         // Evita dezenas de movimentos para ganhar uma fração insignificante de poder.
         const minInsertPowerParsed = parseFloat((minInsertPowerPh || '').replace(',', '.'));
         const minInsertPowerGhs = isNaN(minInsertPowerParsed) || minInsertPowerParsed <= 0 ? 0 : minInsertPowerParsed * 1e6;
-        const ignoredInventoryUnits: OrganizerMiner[] = [];
+        let ignoredInventoryUnits: OrganizerMiner[] = [];
 
         inventoryMiners.forEach(m => {
             const qty = m.quantity || 1;
@@ -1678,6 +1738,19 @@ export const RoomOrganizer: React.FC = () => {
             return;
         }
 
+        // As ignoradas quase não têm poder, mas algumas têm bônus alto. Uma cópia de cada (só a primeira conta
+        // bônus) fica de reserva no fim do pool, para o caso de a sala não encostar no teto sem elas.
+        const mainPoolSize = pool.length;
+        const poolKeys = new Set(pool.map(getMinerKey));
+        const spareSlots: number[] = [];
+        ignoredInventoryUnits.forEach((m, slot) => {
+            const k = getMinerKey(m);
+            if ((m.bonus_percent || 0) <= 0 || poolKeys.has(k)) return;
+            poolKeys.add(k);
+            spareSlots.push(slot);
+            pool.push({ ...m, id: `opt_${m.filename}_lvl${m.level}_${Date.now()}_r${slot}_${Math.random().toString(36).substr(2, 5)}` });
+        });
+
         projectUncatalogedMinerTiers(pool);
 
         // Mesma máquina na sala (valor exato) e no inventário (valor arredondado): usa o poder da sala,
@@ -1695,15 +1768,30 @@ export const RoomOrganizer: React.FC = () => {
         await new Promise<void>(resolve => setTimeout(resolve, 30));
         let result: OptimizerResult;
         try {
-            result = await optimizeRoomSelection(
-                pool,
+            const usesSpares = spareSlots.length > 0 && !(target === 'power' && !maxRealPowerGhs);
+            const run = (items: OrganizerMiner[], from: number, to: number) => optimizeRoomSelection(
+                items,
                 getMinerKey,
                 maxCapacity,
-                manualBonus,
+                0, // só o bônus das miners: set, exchange, freon e hamster ficam de fora
                 target,
                 maxRealPowerGhs,
-                { onProgress: (pct: number) => setOptimizeProgress(pct) }
+                { current: salaMiners.length, onProgress: (pct: number) => setOptimizeProgress(from + ((to - from) * pct) / 100) }
             );
+            result = await run(pool.slice(0, mainPoolSize), 0, usesSpares ? 50 : 100);
+            if (usesSpares) {
+                // Só usa as pequenas quando elas resolvem: chegam mais perto do teto ou rendem pelo menos 0,1%
+                const withSpares = await run(pool, 50, 100);
+                const goal = (x: OptimizerResult) => (target === 'power' ? x.bruto : x.real);
+                const short = Boolean(maxRealPowerGhs) && result.real < maxRealPowerGhs! * 0.9999;
+                const closer = short && withSpares.real > result.real * (1 + 1e-6);
+                if (closer || (!short && goal(withSpares) >= goal(result) * 1.001)) {
+                    result = withSpares;
+                    // As que entraram, ou voltaram ao inventário pelo pool, deixam de contar como ignoradas
+                    const inPool = new Set(spareSlots);
+                    ignoredInventoryUnits = ignoredInventoryUnits.filter((_, slot) => !inPool.has(slot));
+                }
+            }
         } catch (err) {
             console.error('Erro ao otimizar a sala:', err);
             setOptimizeProgress(null);
@@ -1713,6 +1801,7 @@ export const RoomOrganizer: React.FC = () => {
         setOptimizeProgress(null);
 
         const finalRoom: OrganizerMiner[] = result.inRoom.map(i => pool[i]);
+        const sparesUsed = result.inRoom.filter(i => i >= mainPoolSize).length;
         const remainingPool: OrganizerMiner[] = [...result.leftover.map(i => pool[i]), ...ignoredInventoryUnits];
 
         // 2. Consolidar os mineradores excedentes de volta para o Inventário com quantidade
@@ -1754,20 +1843,24 @@ export const RoomOrganizer: React.FC = () => {
                     bb += m.bonus_percent;
                 }
             });
-            return pb * (1 + (bb + manualBonus) / 100);
+            return pb * (1 + bb / 100);
         })();
 
         const ceilingMsg = maxRealPowerGhs
             ? t(' (Teto máx: {max} | Atingido: {hit})', { max: formatPower(maxRealPowerGhs), hit: formatPower(finalRoomReal) })
             : '';
 
-        // Quanto do máximo teórico foi atingido (arredonda para baixo: nunca mostra 100% sem ser)
-        const upperMsg = result.upper
-            ? ' ' + t('Poder bruto: {hit}, {pct}% do máximo teórico.', { hit: formatPower(result.bruto), pct: (Math.floor(Math.min(1, result.bruto / result.upper) * 10000) / 100).toFixed(2) })
+        // Quanto do TETO foi atingido (arredonda para baixo: nunca mostra 100% sem ser). É a porcentagem que
+        // denuncia uma sala fraca; a do poder bruto podia mostrar 99,99% com a sala longe do teto.
+        const pctOfCeiling = maxRealPowerGhs ? Math.floor((finalRoomReal / maxRealPowerGhs) * 10000) / 100 : 0;
+        const upperMsg = maxRealPowerGhs
+            ? ' ' + t('Chegou a {pct}% do teto.', { pct: pctOfCeiling.toFixed(2) })
+                + (pctOfCeiling < 99.87 ? ' ' + t('As máquinas consideradas não bastam para encostar no teto.') : '')
             : '';
 
         setStatusMessage({
-            text: t('Otimização concluída! Modo: {mode}{ceiling}. {n} máquinas instaladas na sala.', { mode: targetLabels[target], ceiling: ceilingMsg, n: finalRoom.length }) + upperMsg + (ignoredInventoryUnits.length > 0 ? ' ' + t('{n} máquina(s) do inventário abaixo de {min} PH/s foram ignoradas.', { n: ignoredInventoryUnits.length, min: minInsertPowerParsed }) : ''),
+            text: t('Otimização concluída! Modo: {mode}{ceiling}. {n} máquinas instaladas na sala.', { mode: targetLabels[target], ceiling: ceilingMsg, n: finalRoom.length }) + upperMsg + (ignoredInventoryUnits.length > 0 ? ' ' + t('{n} máquina(s) do inventário abaixo de {min} PH/s foram ignoradas.', { n: ignoredInventoryUnits.length, min: minInsertPowerParsed }) : '')
+                + (sparesUsed > 0 ? ' ' + t('{n} máquina(s) pequena(s) entraram por causa do bônus.', { n: sparesUsed }) : ''),
             type: 'success'
         });
     };
@@ -1839,8 +1932,6 @@ export const RoomOrganizer: React.FC = () => {
             const powerRes = await fetch(`${proxy}https://rollercoin.com/api/profile/user-power-data/${avatarId}`);
             const powerData = await powerRes.json();
             const minersPower = powerData?.data?.miners || 0;
-            const totalBonusPercent = parseFloat(((powerData?.data?.bonus_percent || 0) / 100).toFixed(2));
-            const totalOrig = minersPower * (1 + totalBonusPercent / 100);
 
             const roomRes = await fetch(`${proxy}https://rollercoin.com/api/game/room-config/${avatarId}`);
             const roomData = await roomRes.json();
@@ -1883,6 +1974,8 @@ export const RoomOrganizer: React.FC = () => {
                     room_level,
                     rack_x,
                     rack_y,
+                    rack_id: rack?._id,
+                    shelf: m.placement?.y,
                     location_label,
                     rack_info: location_label
                 };
@@ -1898,8 +1991,13 @@ export const RoomOrganizer: React.FC = () => {
                 }
             });
 
-            const autoDetectedSetBonus = Math.max(0, parseFloat((totalBonusPercent - initialBaseBonus).toFixed(2)));
-            setCustomSetBonus(autoDetectedSetBonus);
+            // O bônus total do jogo inclui freon, hamster, set e exchange. Na sala só entra o das miners; o resto é exibido à parte
+            setExchangeConfirmed(false);
+            setAccountPower(powerData?.data ? splitAccountPower(powerData.data, initialBaseBonus) : null);
+            setBonusRacks(rawRacks.filter((r: any) => Number(r.bonus) > 0 && r.placement?.room_level !== undefined)
+                .map((r: any) => t('Sala {room} • Linha {row} • Rack {rack}', { room: r.placement.room_level + 1, row: r.placement.y + 1, rack: r.placement.x + 1 })));
+            const totalBonusPercent = parseFloat(initialBaseBonus.toFixed(2));
+            const totalOrig = minersPower * (1 + totalBonusPercent / 100);
 
             let totalRackCellsCapacity = 0;
             if (Array.isArray(rawRacks) && rawRacks.length > 0) {
@@ -1918,11 +2016,19 @@ export const RoomOrganizer: React.FC = () => {
                 miners: JSON.parse(JSON.stringify(processed)),
                 minersPower,
                 totalBonusPercent,
-                initialBaseBonus,
-                initialSetBonus: autoDetectedSetBonus,
                 totalRealPower: totalOrig,
                 initialTotalCells: initialCellsCount,
-                maxCellsCapacity: totalRoomCapacity
+                maxCellsCapacity: totalRoomCapacity,
+                racks: rawRacks
+                    .filter((r: any) => r.placement?.room_level !== undefined)
+                    .map((r: any): PlanRack => ({
+                        id: r._id,
+                        room_level: r.placement.room_level,
+                        x: r.placement.x,
+                        y: r.placement.y,
+                        width: r.rack_info?.width || 2,
+                        height: r.rack_info?.height || 4
+                    }))
             });
 
             const freeSlots = Math.max(0, totalRoomCapacity - initialCellsCount);
@@ -2122,18 +2228,6 @@ export const RoomOrganizer: React.FC = () => {
         if (!initialRoomState) return;
         setSalaMiners(JSON.parse(JSON.stringify(initialRoomState.miners)));
         setSelectedSalaIds(new Set());
-
-        const seenKeys = new Set<string>();
-        let initialBaseBonus = 0;
-        initialRoomState.miners.forEach(m => {
-            const key = getMinerKey(m);
-            if (!seenKeys.has(key)) {
-                seenKeys.add(key);
-                initialBaseBonus += m.bonus_percent;
-            }
-        });
-        const autoDetectedSetBonus = Math.max(0, parseFloat((initialRoomState.totalBonusPercent - initialBaseBonus).toFixed(2)));
-        setCustomSetBonus(autoDetectedSetBonus);
 
         setStatusMessage({ text: t("Sala restaurada para o estado original!"), type: 'info' });
     };
@@ -2389,7 +2483,7 @@ export const RoomOrganizer: React.FC = () => {
         return rawBonus;
     };
 
-    const downloadFile = (content: string, filename: string, mimeType: string) => {
+    const downloadFile = (content: BlobPart, filename: string, mimeType: string) => {
         const blob = new Blob([content], { type: mimeType });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -2401,140 +2495,23 @@ export const RoomOrganizer: React.FC = () => {
         URL.revokeObjectURL(url);
     };
 
-    const generateModificationsCSV = (): string => {
+    const generateModificationsXLSX = (): Uint8Array => {
         const { removed, added, intermediate } = getModificationsData();
-        const userName = profileData?.name || t('Jogador');
-        const userLeague = profileData?.league?.title?.en || profileData?.league?.title?.pt || 'N/A';
-        const dateStr = new Date().toLocaleString(locale());
-
-        // Métricas Intermediárias (após as remoções e antes das inserções)
-        let interMinersPower = 0;
-        let interCells = 0;
-        const interSeenKeys = new Set<string>();
-        let interBaseBonus = 0;
-
-        intermediate.forEach(m => {
-            interMinersPower += m.power;
-            interCells += (m.size === 1 ? 1 : 2);
-            const key = getMinerKey(m);
-            if (!interSeenKeys.has(key)) {
-                interSeenKeys.add(key);
-                interBaseBonus += m.bonus_percent;
-            }
+        const initial = initialRoomState?.miners || [];
+        const ceiling = ceilingInput.trim() ? parseCeilingValueToGhs(ceilingInput, ceilingUnit) : null;
+        return buildRoomWorkbook<OrganizerMiner>({
+            initial,
+            kept: intermediate,
+            removed,
+            added,
+            racks: initialRoomState?.racks || [],
+            keyOf: getMinerKey,
+            account: accountPower,
+            capacity: currentRoomStats.maxCellsCapacity,
+            ceilingGhs: ceiling,
+            player: profileData?.name,
+            league: profileData?.league?.title?.[getLang()] || profileData?.league?.title?.en
         });
-
-        const interSetBonus = Number(customSetBonus) || (initialRoomState?.initialSetBonus || 0);
-        const interTotalBonus = interBaseBonus + interSetBonus;
-        const interTotalRealPower = interMinersPower * (1 + interTotalBonus / 100);
-
-        const lines: string[] = [];
-        lines.push(t('RELATÓRIO DE MODIFICAÇÕES DA SALA - ROLLERCOIN'));
-        lines.push(t('Jogador:;{a};Data:;{b}', { a: userName, b: dateStr }));
-        lines.push(t('Liga Atual:;{a}', { a: userLeague }));
-        lines.push('');
-        lines.push(t('RESUMO DO PODER DO USUÁRIO'));
-        lines.push(t('Métrica;Inicial;Intermediário (Pós-Remoção);Final;Variação (Delta);Variação (%)'));
-
-        const initPoder = initialRoomState ? formatPower(initialRoomState.minersPower) : '0 GH/s';
-        const finalPoder = formatPower(currentRoomStats.poderBruto);
-        const deltaPoderStr = formatPower(liveDeltas.deltaPoder, true);
-        const deltaPoderPctStr = formatPctChange(liveDeltas.deltaPoderPct);
-        lines.push(t('Poder Bruto (Miners);{a};{b};{c};{d};{e}', { a: initPoder, b: formatPower(interMinersPower), c: finalPoder, d: deltaPoderStr, e: deltaPoderPctStr }));
-
-        const initBonus = initialRoomState ? initialRoomState.totalBonusPercent.toFixed(2) + '%' : '0.00%';
-        const finalBonus = (currentRoomStats.bonusBruto || 0).toFixed(2) + '%';
-        const deltaBonusStr = formatBonusDelta(liveDeltas.deltaBonus);
-        const deltaBonusPctStr = formatPctChange(liveDeltas.deltaBonusPct);
-        lines.push(t('Bônus Bruto Total;{a};{b}%;{c};{d};{e}', { a: initBonus, b: interTotalBonus.toFixed(2), c: finalBonus, d: deltaBonusStr, e: deltaBonusPctStr }));
-
-        const initSetBonus = initialRoomState ? ((initialRoomState.initialSetBonus ?? 0).toFixed(2) + '%') : '0.00%';
-        const finalSetBonus = (Number(customSetBonus) || 0).toFixed(2) + '%';
-        const deltaSetBonus = ((Number(customSetBonus) || 0) - (initialRoomState?.initialSetBonus || 0));
-        const deltaSetBonusStr = (deltaSetBonus > 0 ? '+' : '') + deltaSetBonus.toFixed(2) + '%';
-        lines.push(t('Bônus de Máquinas Únicas;{a}%;{b}%;{c}%;{d}%;-', { a: (initialRoomState?.initialBaseBonus || 0).toFixed(2), b: interBaseBonus.toFixed(2), c: (currentRoomStats.baseBonusBruto || 0).toFixed(2), d: ((currentRoomStats.baseBonusBruto || 0) - (initialRoomState?.initialBaseBonus || 0) > 0 ? '+' : '') + ((currentRoomStats.baseBonusBruto || 0) - (initialRoomState?.initialBaseBonus || 0)).toFixed(2) }));
-        lines.push(t('Bônus de Sets;{a};{b}%;{c};{d};-', { a: initSetBonus, b: interSetBonus.toFixed(2), c: finalSetBonus, d: deltaSetBonusStr }));
-
-        const initReal = initialRoomState ? formatPower(initialRoomState.totalRealPower) : '0 GH/s';
-        const finalReal = formatPower(currentRoomStats.poderReal);
-        const deltaRealStr = formatPower(liveDeltas.deltaRealPower, true);
-        const deltaRealPctStr = formatPctChange(liveDeltas.deltaRealPowerPct);
-        lines.push(t('Poder Real Efetivo;{a};{b};{c};{d};{e}', { a: initReal, b: formatPower(interTotalRealPower), c: finalReal, d: deltaRealStr, e: deltaRealPctStr }));
-
-        const initCells = initialRoomState ? t('{a} cél.', { a: initialRoomState.initialTotalCells }) : t('0 cél.');
-        const finalCells = t('{a} / {b} cél. ({c} livres)', { a: currentRoomStats.totalCells, b: currentRoomStats.maxCellsCapacity, c: currentRoomStats.availableCells });
-        const deltaCellsStr = (liveDeltas.deltaCells > 0 ? '+' : '') + liveDeltas.deltaCells + t(' cél.');
-        lines.push(t('Células da Sala;{a};{b} cél.;{c};{d};{e}% ocup.', { a: initCells, b: interCells, c: finalCells, d: deltaCellsStr, e: currentRoomStats.occupationPct.toFixed(1) }));
-
-        lines.push('');
-        lines.push(t('MODIFICAÇÕES DETALHADAS ({a} removidas; {b} inseridas)', { a: removed.length, b: added.length }));
-        lines.push(t('MINERADORES REMOVIDOS DA SALA (SAÍRAM);;;;;;;;MINERADORES INSERIDOS NA SALA (ENTRARAM);;;;;;'));
-        lines.push(t('Nome;Nível;Tamanho;Poder;Bônus;Localização Original;Status;;Nome;Nível;Tamanho;Poder;Bônus;Origem;Status'));
-
-        // Mapeamentos para identificar duplicatas com precisão
-        const interKeysCount = new Map<string, number>();
-        intermediate.forEach(m => {
-            const k = getMinerKey(m);
-            interKeysCount.set(k, (interKeysCount.get(k) || 0) + 1);
-        });
-        const remBonusProvidedKeys = new Set<string>();
-
-        const enrichedMap = new Map<string, OrganizerMiner>();
-        currentRoomStats.enrichedMiners.forEach(m => {
-            enrichedMap.set(m.id, m);
-        });
-
-        const maxRows = Math.max(removed.length, added.length);
-        const romanNumerals = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
-
-        for (let i = 0; i < maxRows; i++) {
-            const rem = removed[i];
-            const add = added[i];
-
-            let leftCol = ';;;;;;';
-            if (rem) {
-                const lvl = romanNumerals[rem.level] || `${rem.level + 1}`;
-                const sizeStr = rem.size === 1 ? t('1 Célula') : t('2 Células');
-                const pwrStr = formatPower(rem.power);
-
-                const key = getMinerKey(rem);
-                const hasInIntermediate = (interKeysCount.get(key) || 0) > 0;
-                let isRemDuplicate = false;
-                if (hasInIntermediate) {
-                    isRemDuplicate = true;
-                } else {
-                    if (remBonusProvidedKeys.has(key)) {
-                        isRemDuplicate = true;
-                    } else {
-                        remBonusProvidedKeys.add(key);
-                        isRemDuplicate = false;
-                    }
-                }
-
-                const bnsStr = formatExportBonus(rem.bonus_percent, isRemDuplicate);
-                const locStr = getMinerLocationLabel(rem);
-                const statusStr = rem.canBeSold ? t('Vendível') : t('Inegociável');
-                leftCol = `"${rem.name.replace(/"/g, '""')}";${lvl};${sizeStr};"${pwrStr}";"${bnsStr}";"${locStr}";${statusStr}`;
-            }
-
-            let rightCol = ';;;;;;';
-            if (add) {
-                const lvl = romanNumerals[add.level] || `${add.level + 1}`;
-                const sizeStr = add.size === 1 ? t('1 Célula') : t('2 Células');
-                const pwrStr = formatPower(add.power);
-
-                const enrichedAdd = enrichedMap.get(add.id);
-                const isAddDuplicate = enrichedAdd ? !enrichedAdd.isFirstInRoom : false;
-                const bnsStr = formatExportBonus(add.bonus_percent, isAddDuplicate);
-
-                const origStr = add.location_label || t('Inventário');
-                const statusStr = add.canBeSold ? t('Vendível') : t('Inegociável');
-                rightCol = `"${add.name.replace(/"/g, '""')}";${lvl};${sizeStr};"${pwrStr}";"${bnsStr}";"${origStr}";${statusStr}`;
-            }
-
-            lines.push(`${leftCol};;${rightCol}`);
-        }
-
-        return lines.join('\r\n');
     };
 
     const generateModificationsTXT = (): string => {
@@ -2560,9 +2537,7 @@ export const RoomOrganizer: React.FC = () => {
             }
         });
 
-        const interSetBonus = Number(customSetBonus) || (initialRoomState?.initialSetBonus || 0);
-        const interTotalBonus = interBaseBonus + interSetBonus;
-        const interTotalRealPower = interMinersPower * (1 + interTotalBonus / 100);
+        const interTotalRealPower = interMinersPower * (1 + interBaseBonus / 100);
 
         const lines: string[] = [];
         lines.push('========================================================================================');
@@ -2582,20 +2557,23 @@ export const RoomOrganizer: React.FC = () => {
         const finalBonus = (currentRoomStats.bonusBruto || 0).toFixed(2) + '%';
         const deltaBonusStr = formatBonusDelta(liveDeltas.deltaBonus);
         const deltaBonusPctStr = formatPctChange(liveDeltas.deltaBonusPct);
-        lines.push(t('• Bônus Bruto Total:           Inicial: {a} -> Interm. (Pós-Remoção): {b}% -> Final: {c} (Δ {d} / {e})', { a: initBonus, b: interTotalBonus.toFixed(2), c: finalBonus, d: deltaBonusStr, e: deltaBonusPctStr }));
+        lines.push(t('• Bônus das Miners:            Inicial: {a} -> Interm. (Pós-Remoção): {b}% -> Final: {c} (Δ {d} / {e})', { a: initBonus, b: interBaseBonus.toFixed(2), c: finalBonus, d: deltaBonusStr, e: deltaBonusPctStr }));
 
-        const initSetBonus = initialRoomState ? ((initialRoomState.initialSetBonus ?? 0).toFixed(2) + '%') : '0.00%';
-        const finalSetBonus = (Number(customSetBonus) || 0).toFixed(2) + '%';
-        const deltaSetBonus = ((Number(customSetBonus) || 0) - (initialRoomState?.initialSetBonus || 0));
-        const deltaSetBonusStr = (deltaSetBonus > 0 ? '+' : '') + deltaSetBonus.toFixed(2) + '%';
-        lines.push(t('   - Bônus de Únicas:          Inicial: {a}% -> Interm.: {b}% -> Final: {c}%', { a: (initialRoomState?.initialBaseBonus || 0).toFixed(2), b: interBaseBonus.toFixed(2), c: (currentRoomStats.baseBonusBruto || 0).toFixed(2) }));
-        lines.push(t('   - Bônus de Sets:            Inicial: {a} -> Interm.: {b}% -> Final: {c} (Δ {d})', { a: initSetBonus, b: interSetBonus.toFixed(2), c: finalSetBonus, d: deltaSetBonusStr }));
+        if (accountPower) {
+            lines.push(t('   - Fora da conta:            Set/Exchange: {a}% | Racks: {b}', { a: accountPower.setExchangePct.toFixed(2), b: formatPower(accountPower.racks) }));
+        }
 
         const initReal = initialRoomState ? formatPower(initialRoomState.totalRealPower) : '0 GH/s';
         const finalReal = formatPower(currentRoomStats.poderReal);
         const deltaRealStr = formatPower(liveDeltas.deltaRealPower, true);
         const deltaRealPctStr = formatPctChange(liveDeltas.deltaRealPowerPct);
         lines.push(t('• Poder Real Efetivo:          Inicial: {a} -> Interm. (Pós-Remoção): {b} -> Final: {c} (Δ {d} / {e})', { a: initReal, b: formatPower(interTotalRealPower), c: finalReal, d: deltaRealStr, e: deltaRealPctStr }));
+
+        if (accountPower && initialRoomState) {
+            const before = accountTotals(accountPower, initialRoomState.minersPower, initialRoomState.totalBonusPercent).total;
+            const after = accountTotals(accountPower, currentRoomStats.poderBruto, currentRoomStats.bonusBruto).total;
+            lines.push(t('• Poder Total na Conta (projeção, com freon, hamster e temporário): Inicial: {a} -> Final: {b} (Δ {c})', { a: formatPower(before), b: formatPower(after), c: formatPower(after - before, true) }));
+        }
 
         const initCells = initialRoomState ? t('{a} cél.', { a: initialRoomState.initialTotalCells }) : t('0 cél.');
         const finalCells = t('{a} / {b} cél. ({c} livres)', { a: currentRoomStats.totalCells, b: currentRoomStats.maxCellsCapacity, c: currentRoomStats.availableCells });
@@ -2740,23 +2718,48 @@ export const RoomOrganizer: React.FC = () => {
                         </button>
                     </div>
 
-                    <div className="md:col-span-3 flex items-center gap-2 bg-slate-50 dark:bg-slate-900/80 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 shadow-inner">
-                        <Award size={18} className="text-cyan-500 flex-shrink-0" />
-                        <div className="flex-grow min-w-0">
-                            <label className="block text-[9px] font-black uppercase text-slate-400 tracking-wider">
-                                {t('Bônus de Set (%)')}
-                            </label>
-                            <input
-                                type="number"
-                                step="0.01"
-                                min="0"
-                                value={customSetBonus === 0 ? '' : customSetBonus}
-                                onChange={(e) => setCustomSetBonus(parseFloat(e.target.value) || 0)}
-                                placeholder="0.00 %"
-                                className="w-full bg-transparent text-cyan-600 dark:text-cyan-400 font-mono font-black text-sm outline-none placeholder:text-slate-400"
-                                title={t('Insira seu bônus de Sets/Freon/Ratos/Exchange para somar diretamente ao Bônus Bruto. Subtraia os bônus de rato/freon/exchange para poder organizar a sala com precisão.')}
-                            />
-                        </div>
+                    <div className="md:col-span-3 grid grid-cols-2 md:grid-cols-1 gap-2">
+                        {[
+                            {
+                                key: 'set',
+                                label: t('Bônus de Set/Exchange (%)'),
+                                value: accountPower ? `${accountPower.setExchangePct.toFixed(2).replace('.', decSep())}%` : '-',
+                                alert: Boolean(accountPower && accountPower.setExchangePct > 0),
+                                tip: accountPower && accountPower.setExchangePct > 0
+                                    ? t('Garanta que você não tem bônus de set ativo. O de set conta para a liga e não está nesta conta, então pode fazer você passar do teto. O de exchange não conta para subir de liga.')
+                                    : t('O jogo informa set e exchange juntos. Este valor não entra nas contas.')
+                            },
+                            {
+                                key: 'racks',
+                                label: t('Poder de Racks'),
+                                value: accountPower ? formatPower(accountPower.racks) : '-',
+                                alert: Boolean(accountPower && (accountPower.racks > 0 || bonusRacks.length > 0)),
+                                tip: accountPower && (accountPower.racks > 0 || bonusRacks.length > 0)
+                                    ? t('Remova os racks com bônus. Eles contam para a liga e não estão nesta conta, então podem fazer você passar do teto.') + (bonusRacks.length ? ` ${t('Onde estão: {a}', { a: bonusRacks.join('; ') })}` : '')
+                                    : t('Poder que os racks com bônus somam na conta. Deve ficar em zero.')
+                            }
+                        ].map(f => (
+                            <div
+                                key={f.key}
+                                tabIndex={0}
+                                aria-describedby={`dica-${f.key}`}
+                                className={`group relative px-3 py-2 rounded-xl border shadow-inner cursor-help outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${f.alert
+                                    ? 'bg-red-50 dark:bg-red-950/40 border-red-500'
+                                    : 'bg-slate-50 dark:bg-slate-900/80 border-slate-200 dark:border-slate-700'}`}
+                            >
+                                <span className={`flex items-center gap-1 text-[10px] font-black uppercase tracking-wider ${f.alert ? 'text-red-600 dark:text-red-400' : 'text-slate-500 dark:text-slate-400'}`}>
+                                    {f.alert && <AlertTriangle size={12} className="flex-shrink-0" />} {f.label}
+                                </span>
+                                <span className={`block font-mono font-black text-sm ${f.alert ? 'text-red-600 dark:text-red-400' : 'text-slate-700 dark:text-slate-200'}`}>{f.value}</span>
+                                <span
+                                    id={`dica-${f.key}`}
+                                    role="tooltip"
+                                    className="hidden group-hover:block group-focus:block absolute z-30 left-0 top-full mt-1 w-72 max-w-[80vw] p-3 rounded-xl bg-slate-900 text-white text-xs font-medium leading-relaxed shadow-xl border border-slate-700"
+                                >
+                                    {f.tip}
+                                </span>
+                            </div>
+                        ))}
                     </div>
 
                     <div className="md:col-span-4 flex flex-wrap items-center justify-end gap-2">
@@ -2907,7 +2910,7 @@ export const RoomOrganizer: React.FC = () => {
                     <div className="bg-white dark:bg-dark-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm relative overflow-hidden flex flex-col justify-between">
                         <div>
                             <div className="flex items-center justify-between mb-2">
-                                <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">{t('Bônus Bruto (Miners + Sets)')}</span>
+                                <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">{t('Bônus das Miners')}</span>
                                 <div className="p-1.5 rounded-lg bg-cyan-50 dark:bg-cyan-900/30 text-cyan-500">
                                     <Award size={16} />
                                 </div>
@@ -2916,7 +2919,7 @@ export const RoomOrganizer: React.FC = () => {
                                 {(currentRoomStats.bonusBruto || 0).toFixed(2)}%
                             </div>
                             <div className="text-[10px] text-slate-500 dark:text-slate-400 font-bold mt-1">
-                                {t('Únicas:')} <span className="text-slate-700 dark:text-slate-200">{(currentRoomStats.baseBonusBruto || 0).toFixed(2)}%</span> {t('+ Sets:')} <span className="text-cyan-500 font-black">+{(Number(customSetBonus) || 0).toFixed(2)}%</span>
+                                {t('Só máquinas únicas. Set, exchange, freon e hamster não entram.')}
                             </div>
                         </div>
 
@@ -2932,7 +2935,7 @@ export const RoomOrganizer: React.FC = () => {
                                     Δ {formatBonusDelta(liveDeltas.deltaBonus)} ({formatPctChange(liveDeltas.deltaBonusPct)})
                                 </span>
                             ) : (
-                                <span className="text-[9px] text-slate-400">{t('Total somado c/ sets')}</span>
+                                <span className="text-[9px] text-slate-400">{t('Repetidas contam uma vez')}</span>
                             )}
                         </div>
                     </div>
@@ -3015,6 +3018,53 @@ export const RoomOrganizer: React.FC = () => {
                         </div>
                     </div>
                 </div>
+
+                {accountPower && initialRoomState && (() => {
+                    const before = accountTotals(accountPower, initialRoomState.minersPower, initialRoomState.totalBonusPercent);
+                    const after = accountTotals(accountPower, currentRoomStats.poderBruto, currentRoomStats.bonusBruto);
+                    const parts: { label: string; from: number; to: number; note?: string; estimated?: boolean }[] = [
+                        { label: t('Miners'), from: initialRoomState.minersPower, to: currentRoomStats.poderBruto },
+                        { label: t('Bônus de miners'), from: before.roomBonus, to: after.roomBonus, note: `${currentRoomStats.bonusBruto.toFixed(2)}%` },
+                        { label: t('Freon'), from: before.freon, to: after.freon, note: `${accountPower.freonPct.toFixed(2)}%` },
+                        { label: t('Bônus de hamster'), from: before.hamster, to: after.hamster, note: `${accountPower.hamsterPct.toFixed(2)}%` },
+                        ...(accountPower.setExchangePct > 0 ? [{ label: t('Set/Exchange'), from: before.setExchange, to: after.setExchange, note: `${accountPower.setExchangePct.toFixed(2)}%` }] : []),
+                        ...(accountPower.remote > 0 ? [{ label: t('Poder remoto de hamster'), from: before.remote, to: after.remote, note: `x${accountPower.remote}`, estimated: true }] : []),
+                        // Sem hamster somando poder, o temporário é o número do próprio jogo, não uma estimativa
+                        { label: t('Poder temporário'), from: accountPower.otherTemp, to: accountPower.otherTemp, estimated: accountPower.remote > 0 },
+                        { label: t('Jogos'), from: accountPower.games, to: accountPower.games },
+                        { label: t('Racks'), from: accountPower.racks, to: accountPower.racks }
+                    ];
+                    const delta = after.total - before.total;
+                    return (
+                        <div className="bg-white dark:bg-dark-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-4">
+                            <div className="flex flex-wrap items-start justify-between gap-4">
+                                <div>
+                                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">{t('Poder total na conta (projeção)')}</span>
+                                    <div className="text-xl md:text-2xl font-black text-slate-800 dark:text-white font-mono">{formatPower(after.total)}</div>
+                                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                                        {t('Hoje: {a}', { a: formatPower(before.total) })} • Δ {formatPower(delta, true)}
+                                    </p>
+                                </div>
+                            </div>
+                            <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-8 gap-2">
+                                {parts.map(part => (
+                                    <div key={part.label} className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700">
+                                        <p className="text-xs font-bold text-slate-500 dark:text-slate-400">{part.label}{part.note ? ` (${part.note.replace('.', decSep())})` : ''}</p>
+                                        <p className="font-mono font-black text-sm text-slate-800 dark:text-white">{formatPower(part.to)}</p>
+                                        {Math.abs(part.to - part.from) > 0.5 && (
+                                            <p className="font-mono text-xs text-slate-500 dark:text-slate-400">Δ {formatPower(part.to - part.from, true)}</p>
+                                        )}
+                                        {part.estimated && <p className="text-xs italic text-slate-500 dark:text-slate-400">{t('estimado')}</p>}
+                                    </div>
+                                ))}
+                            </div>
+                            <p className="text-xs text-slate-500 dark:text-slate-400">
+                                {t('Só as miners e o bônus delas entram na otimização. O resto é exibido aqui, e a projeção supõe que continue igual.')}
+                                {accountPower.remote > 0 && <> {t('O jogo informa o poder temporário e o remoto dos hamsters somados. O site separa os dois por estimativa. O remoto cresce junto com o poder das miners.')}</>}
+                            </p>
+                        </div>
+                    );
+                })()}
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -3701,7 +3751,7 @@ export const RoomOrganizer: React.FC = () => {
                                         </span>
                                     </h3>
                                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                                        {t('Leia atentamente antes de utilizar a ferramenta de organização.')}
+                                        {t('Cinco cuidados antes de mexer na sua sala.')}
                                     </p>
                                 </div>
                             </div>
@@ -3713,67 +3763,24 @@ export const RoomOrganizer: React.FC = () => {
                             </button>
                         </div>
 
-                        <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-1 custom-scrollbar text-xs">
-                            <div className="p-3.5 rounded-2xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-900/40 flex items-start gap-3">
-                                <div className="p-1.5 bg-amber-500 text-white rounded-lg flex-shrink-0 mt-0.5 shadow-xs">
-                                    <Sparkles size={14} />
+                        <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-1 custom-scrollbar text-sm">
+                            {[
+                                { icon: <AlertTriangle size={16} />, color: 'bg-red-500', title: t('Subir de liga não tem volta'), text: t('O teto já vem preenchido pela sua liga. Confira se ele está certo antes de otimizar e compare os números com o jogo antes e depois de mexer na sala.') },
+                                { icon: <Package size={16} />, color: 'bg-emerald-500', title: t('Use a sala e o inventário de agora'), text: t('Carregue a sala e cole o inventário completo de novo depois de cada troca, merge, forja ou venda. Com dados antigos, a ferramenta pode mandar colocar uma miner que você não tem mais.') },
+                                { icon: <Award size={16} />, color: 'bg-amber-500', title: t('Campo vermelho pede atenção'), text: t('Bônus de set e de racks contam para a liga, mas não entram nesta conta. Se "Bônus de Set/Exchange (%)" ou "Poder de Racks" aparecer em vermelho, desfaça o set e remova os racks com bônus. Só o bônus de exchange pode ficar, porque não conta para a liga.') },
+                                { icon: <ArrowUpDown size={16} />, color: 'bg-blue-500', title: t('Primeiro tire, depois coloque'), text: t('Retire todas as miners que saem antes de colocar as novas, para não passar do teto no caminho. O Excel em "Exportar" mostra a ordem, o rack e o poder que a sala deve ter após cada troca.') },
+                                { icon: <Zap size={16} />, color: 'bg-cyan-500', title: t('Freon e hamster: não precisa zerar nada'), text: t('Eles são separados sozinhos e não contam para a liga. Você vê o efeito deles em "Poder total na conta".') },
+                            ].map(a => (
+                                <div key={a.title} className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 flex items-start gap-3">
+                                    <div className={`p-1.5 ${a.color} text-white rounded-lg flex-shrink-0 mt-0.5 shadow-xs`}>
+                                        {a.icon}
+                                    </div>
+                                    <div className="space-y-0.5">
+                                        <h4 className="font-bold text-slate-900 dark:text-white">{a.title}</h4>
+                                        <p className="text-slate-600 dark:text-slate-300 leading-relaxed">{a.text}</p>
+                                    </div>
                                 </div>
-                                <div className="space-y-0.5">
-                                    <h4 className="font-bold text-amber-900 dark:text-amber-200">{t('1. Ferramenta em Fase Experimental')}</h4>
-                                    <p className="text-amber-800/90 dark:text-amber-300/80 leading-relaxed">
-                                        {t('Esta ferramenta é um modelo experimental de auxílio para simulação de posicionamento. Sempre confira os números finais no RollerCoin.')}
-                                    </p>
-                                </div>
-                            </div>
-
-                            <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 flex items-start gap-3">
-                                <div className="p-1.5 bg-emerald-500 text-white rounded-lg flex-shrink-0 mt-0.5 shadow-xs">
-                                    <Package size={14} />
-                                </div>
-                                <div className="space-y-0.5">
-                                    <h4 className="font-bold text-slate-900 dark:text-white">{t('2. Inventário & Detecção Automática de Nível')}</h4>
-                                    <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                                        {t('Ao colar o texto do inventário, o sistema identifica automaticamente o nível de merge a partir do formato oficial (Nível 0 quando vier sem número, ou Níveis 1 a 5 quando indicado), preservando o bônus de cada máquina.')}
-                                    </p>
-                                </div>
-                            </div>
-
-                            <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 flex items-start gap-3">
-                                <div className="p-1.5 bg-indigo-500 text-white rounded-lg flex-shrink-0 mt-0.5 shadow-xs">
-                                    <Grid3X3 size={14} />
-                                </div>
-                                <div className="space-y-0.5">
-                                    <h4 className="font-bold text-slate-900 dark:text-white">{t('3. Cuidado com o Bônus de Racks')}</h4>
-                                    <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                                        {t('Os bônus específicos concedidos individualmente pelas estantes (racks)')} <strong>{t('não são considerados no cálculo')}</strong> {t('desta ferramenta. Leve em conta onde cada miner será instalada. O ideal é')} <strong>{t('REMOVER')}</strong> {t('racks com bônus se estiver buscando a estratégia de topo de liga.')}
-                                    </p>
-                                </div>
-                            </div>
-
-                            <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 flex items-start gap-3">
-                                <div className="p-1.5 bg-cyan-500 text-white rounded-lg flex-shrink-0 mt-0.5 shadow-xs">
-                                    <Award size={14} />
-                                </div>
-                                <div className="space-y-0.5">
-                                    <h4 className="font-bold text-slate-900 dark:text-white">{t('4. Remoção de Miner Pertencente a Set')}</h4>
-                                    <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                                        {t('Se você remover da sala uma miner que faça parte de um Set ativo e for quebrar o conjunto, lembre-se de')} <strong>{t('reduzir manualmente o valor')}</strong> {t('no campo')} <em>{t('"Bônus de Set (%)"')}</em> {t('no topo da página.')}
-                                    </p>
-                                </div>
-                            </div>
-
-                            {/* Point 6: Bônus de Freon/Rato/Exchange Ativo */}
-                            <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 flex items-start gap-3">
-                                <div className="p-1.5 bg-blue-500 text-white rounded-lg flex-shrink-0 mt-0.5 shadow-xs">
-                                    <ArrowUpDown size={14} />
-                                </div>
-                                <div className="space-y-0.5">
-                                    <h4 className="font-bold text-slate-900 dark:text-white">{t('6. Bônus de Freon/Rato/Exchange Ativo')}</h4>
-                                    <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                                        {t('Caso você esteja com bônus de rato/freon/exchange ativo na sua conta, o valor inicial calculado no')} <em>{t('"Bônus de Set (%)"')}</em> {t('aparecerá um pouco superior ao real. Para corrigir, basta')} <strong>{t('reduzir manualmente o valor dos bônus')}</strong> {t('do campo de bônus de set no topo da página.')}
-                                    </p>
-                                </div>
-                            </div>
+                            ))}
                         </div>
 
                         <div className="pt-2">
@@ -3781,7 +3788,7 @@ export const RoomOrganizer: React.FC = () => {
                                 onClick={() => setShowWelcomeAlert(false)}
                                 className="w-full py-3 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-black text-xs uppercase tracking-wider rounded-2xl shadow-lg shadow-amber-500/25 transition-all active:scale-98 flex items-center justify-center gap-2"
                             >
-                                <Check size={16} /> {t('Entendi e Quero Continuar')}
+                                <Check size={16} /> {t('Entendi')}
                             </button>
                         </div>
                     </div>
@@ -3831,10 +3838,9 @@ export const RoomOrganizer: React.FC = () => {
                                     <span className="font-black text-cyan-600 dark:text-cyan-400">{formatBonusDelta(liveDeltas.deltaBonus)}</span>
                                 </div>
                                 <div className="p-2 bg-white dark:bg-dark-800 rounded-xl border border-slate-200 dark:border-slate-700">
-                                    <span className="text-slate-400 text-[9px] uppercase font-sans font-bold block">{t('Bônus de Sets')}</span>
+                                    <span className="text-slate-400 text-[9px] uppercase font-sans font-bold block">{t('Set/Exchange (fora da conta)')}</span>
                                     <span className="font-black text-cyan-600 dark:text-cyan-400">
-                                        {(Number(customSetBonus) - (initialRoomState?.initialSetBonus || 0)) > 0 ? '+' : ''}
-                                        {(Number(customSetBonus) - (initialRoomState?.initialSetBonus || 0)).toFixed(2)}%
+                                        {(accountPower?.setExchangePct || 0).toFixed(2)}%
                                     </span>
                                 </div>
                                 <div className="p-2 bg-white dark:bg-dark-800 rounded-xl border border-slate-200 dark:border-slate-700">
@@ -3849,11 +3855,11 @@ export const RoomOrganizer: React.FC = () => {
                         <div className="space-y-2.5">
                             <button
                                 onClick={() => {
-                                    const csv = generateModificationsCSV();
-                                    const filename = `modificacoes_sala_${profileData?.name || 'rollercoin'}.csv`;
-                                    downloadFile('\uFEFF' + csv, filename, 'text/csv;charset=utf-8;');
+                                    const xlsx = generateModificationsXLSX();
+                                    const filename = `modificacoes_sala_${profileData?.name || 'rollercoin'}.xlsx`;
+                                    downloadFile(xlsx as BlobPart, filename, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
                                     setShowExportModal(false);
-                                    setStatusMessage({ text: t("Arquivo Excel (.csv) baixado com sucesso!"), type: 'success' });
+                                    setStatusMessage({ text: t("Arquivo Excel (.xlsx) baixado com sucesso!"), type: 'success' });
                                 }}
                                 className="w-full p-3.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl font-black text-xs uppercase tracking-wider flex items-center justify-between shadow-lg shadow-emerald-600/20 transition-all active:scale-98"
                             >
@@ -3862,8 +3868,8 @@ export const RoomOrganizer: React.FC = () => {
                                         <FileSpreadsheet size={18} />
                                     </div>
                                     <div>
-                                        <p className="font-black">{t('Baixar Excel (.csv)')}</p>
-                                        <p className="text-[10px] font-medium opacity-90 lowercase font-sans">{t('Colunas lado a lado: removidas à esquerda, inseridas à direita')}</p>
+                                        <p className="font-black">{t('Baixar Excel (.xlsx)')}</p>
+                                        <p className="text-[10px] font-medium opacity-90 lowercase font-sans">{t('Passo a passo: o que tirar, o que colocar, em qual rack, e o poder da sala após cada troca')}</p>
                                     </div>
                                 </div>
                                 <Download size={18} />
@@ -3959,6 +3965,58 @@ export const RoomOrganizer: React.FC = () => {
             )}
 
             {/* MODAL: AVISO DE MÁQUINAS NO DESCARTE ANTES DE OTIMIZAR */}
+            {showExchangePrompt && accountPower && (
+                <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-start justify-center overflow-y-auto overscroll-contain p-4 animate-fade-in">
+                    <div role="dialog" aria-modal="true" aria-labelledby="titulo-exchange" className="my-auto bg-white dark:bg-dark-800 rounded-3xl max-w-md w-full p-6 space-y-5 border border-red-500/50 shadow-2xl animate-scale-up">
+                        <div className="flex items-center gap-3">
+                            <div className="p-2.5 rounded-2xl bg-red-500/10 text-red-500">
+                                <AlertTriangle size={24} />
+                            </div>
+                            <h3 id="titulo-exchange" className="font-display font-black text-slate-900 dark:text-white uppercase tracking-tight text-base sm:text-lg">
+                                {t('Confirme o bônus de Exchange')}
+                            </h3>
+                        </div>
+
+                        <div className="p-3 rounded-2xl bg-red-50 dark:bg-red-950/40 border border-red-500">
+                            <p className="text-xs font-bold text-red-600 dark:text-red-400">{t('Bônus de Set/Exchange (%)')}</p>
+                            <p className="font-mono font-black text-2xl text-red-600 dark:text-red-400">{accountPower.setExchangePct.toFixed(2).replace('.', decSep())}%</p>
+                        </div>
+
+                        <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+                            {t('Este bônus não entra na otimização. Se alguma parte dele for de set, ela conta para a liga e pode fazer você passar do teto. A subida de liga não tem volta.')}
+                        </p>
+
+                        <label className="flex items-start gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 cursor-pointer">
+                            <input
+                                type="checkbox"
+                                checked={exchangeChecked}
+                                onChange={(e) => setExchangeChecked(e.target.checked)}
+                                className="mt-0.5 w-5 h-5 flex-shrink-0 accent-emerald-600"
+                            />
+                            <span className="text-sm font-semibold text-slate-800 dark:text-slate-100 leading-relaxed">
+                                {t('Eu confirmo que o bônus destacado nessa informação é referente apenas a Exchange e não vai ocasionar minha troca de liga.')}
+                            </span>
+                        </label>
+
+                        <div className="grid grid-cols-2 gap-2">
+                            <button
+                                onClick={() => setShowExchangePrompt(false)}
+                                className="px-4 py-3 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 rounded-2xl font-black text-xs uppercase tracking-wider transition-all active:scale-98"
+                            >
+                                {t('Cancelar')}
+                            </button>
+                            <button
+                                onClick={handleExchangeConfirm}
+                                disabled={!exchangeChecked}
+                                className="px-4 py-3 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-2xl font-black text-xs uppercase tracking-wider transition-all active:scale-98"
+                            >
+                                {t('Seguir')}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             {showDiscardPrompt && (
                 <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-start justify-center overflow-y-auto overscroll-contain p-4 animate-fade-in">
                     <div className="my-auto bg-white dark:bg-dark-800 rounded-3xl max-w-md w-full p-6 space-y-5 border border-slate-200 dark:border-slate-700 shadow-2xl animate-scale-up">
@@ -4009,7 +4067,7 @@ export const RoomOrganizer: React.FC = () => {
 
             {/* MODAL DE OTIMIZAÇÃO COM TETO DE PODER REAL */}
             {showOptimizeModal && (
-                <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-start justify-center overflow-y-auto overscroll-contain p-4 animate-fade-in">
+                <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-start justify-center overflow-y-auto overscroll-contain p-4 pb-20 md:pb-28 animate-fade-in">
                     <div className="my-auto bg-white dark:bg-dark-800 rounded-3xl max-w-lg w-full p-6 space-y-5 border border-slate-200 dark:border-slate-700 shadow-2xl animate-scale-up">
                         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 pb-3">
                             <div className="flex items-center gap-3">
@@ -4034,7 +4092,7 @@ export const RoomOrganizer: React.FC = () => {
                                     </h3>
                                     <p className="text-xs text-slate-500 dark:text-slate-400">
                                         {pendingOptimizeTarget === 'real_power' && t('Maximiza o Poder Real equilibrando força e bônus.')}
-                                        {pendingOptimizeTarget === 'power' && t('Maximiza o Poder Bruto chegando o mais perto possível do teto.')}
+                                        {pendingOptimizeTarget === 'power' && t('Maximiza o Poder Bruto e completa com bônus até encostar no teto. Sem teto, ignora o bônus e o Poder Real pode cair.')}
                                     </p>
                                 </div>
                             </div>
@@ -4259,7 +4317,7 @@ export const RoomOrganizer: React.FC = () => {
                                     <span className="text-xs font-bold text-slate-500 dark:text-slate-400">{t('PH/s')}</span>
                                 </div>
                                 <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
-                                    {t('Máquinas pequenas somam quase nada e geram muitos movimentos. Elas continuam no inventário. As que já estão na sala sempre podem ficar. Use 0 para considerar todas.')}
+                                    {t('Máquinas pequenas somam quase nada e geram muitos movimentos. Elas continuam no inventário e só entram se o bônus delas fizer falta. As que já estão na sala sempre podem ficar. Use 0 para considerar todas.')}
                                 </p>
                             </div>
                         </div>

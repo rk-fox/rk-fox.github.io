@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SITE } from '../content/site.js';
-import { contentFor, localizeNews, localizeHamsters } from '../content/content.js';
+import { contentFor, localizeNews, localizeHamsters, NIVEIS_CONSTRUTOR, valorNoNivel, faixasDeCarga } from '../content/content.js';
 import { LANGS, LANG_INFO, stripLang, withLang, translate } from '../content/i18n.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -144,8 +144,8 @@ const buildPages = (lang) => {
         if (h.habilidades.length)
             partes.push(`<h2>${esc(tr('Habilidades'))}</h2><ul>${h.habilidades.map((x) => `<li><strong>${esc(glossario[x.tipo] || x.tipo)} ${esc(x.valor)}</strong>: ${esc(x.texto)}</li>`).join('')}</ul>`);
         if (h.construtor)
-            partes.push(`<h2>${esc(tr('Construtor de Habilidades'))}</h2>${h.construtor.map((s) => `<h3>${esc(tr('Espaço {n}', { n: s.espaco }))}</h3><ul>${s.opcoes.map((o) => `<li>${esc(o.texto)}</li>`).join('')}</ul>`).join('')}`);
-        if (h.ultimate) partes.push(`<h2>${esc(tr('Habilidade Suprema:'))} ${esc(h.ultimate.nome)}</h2><p>${esc(h.ultimate.texto)}</p>`);
+            partes.push(`<h2>${esc(tr('Construtor de Habilidades'))}</h2>${h.construtor.map((s) => `<h3>${esc(tr('Espaço {n}', { n: s.espaco }))}</h3><ul>${s.opcoes.map((o) => `<li>${esc(o.texto)}${o.niveis ? `: ${esc(NIVEIS_CONSTRUTOR.map((n, i) => `${n === 1 ? tr('Inicial') : `${tr('Nível')} ${n}`} ${valorNoNivel(o, i, lang === 'en' ? '.' : ',')}`).join('; '))}` : ''}</li>`).join('')}</ul>`).join('')}`);
+        if (h.ultimate) partes.push(`<h2>${esc(tr('Habilidade Suprema:'))} ${esc(h.ultimate.nome)}</h2><p>${esc(h.ultimate.texto)}</p>${faixasDeCarga(h.ultimate).length ? `<h3>${esc(tr('Tempo para carregar'))}</h3><ul>${faixasDeCarga(h.ultimate).map((f) => `<li>${esc(tr('{n} pontos ({n} h)', { n: f.pontos }))}${f.efeito ? `: ${esc(f.efeito)}` : ''}</li>`).join('')}</ul>` : ''}`);
         for (const s of setsDe(h.slug))
             partes.push(`<h2>${esc(s.nome)}</h2><p>${esc(tr('Membros:'))} ${s.membros.map((m) => `<a href="${L(`/hamsters/${m}`)}">${esc(nomeDe(m))}</a>`).join(', ')}</p><ul>${s.niveis.map((n, i) => `<li>${esc(nivel(n, i))} ${esc(n.texto)}</li>`).join('')}</ul>`);
         partes.push(`<h2>${esc(tr('Como conseguir'))}</h2><p>${esc(h.origem)}</p>`);

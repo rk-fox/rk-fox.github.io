@@ -84,10 +84,10 @@ export const tools = [
                 items: [
                     'Escribe el nombre de tu perfil en RollerCoin (o el enlace completo) y carga los datos. La herramienta busca la sala y el poder de la cuenta.',
                     'En RollerCoin, abre Storage > Inventory > Miners, selecciona todo el texto de la página (Ctrl + A), cópialo y pégalo en el campo de inventario. La herramienta reconoce cada minero, el nivel de merge y el bono.',
-                    'Revisa el campo "Bono de Set (%)" en la parte superior. Empieza con el valor calculado para tu sala y se puede ajustar a mano.',
+                    'Revisa en la parte superior los campos "Bono de Set/Exchange (%)" y "Poder de Racks". No entran en los cálculos. Si aparecen en rojo, pasa el ratón por encima para ver qué hacer.',
                     'Mueve mineros entre la sala, el inventario y el área de descarte. Los indicadores de poder, bono y poder real cambian con cada movimiento.',
                     'Si quieres, usa la optimización automática con un techo de poder, para montar la mejor sala posible sin pasar de un límite.',
-                    'Al terminar, exporta el informe en texto u hoja de cálculo: arriba lo que sale de la sala, abajo lo que entra.',
+                    'Al terminar, exporta la hoja de cálculo: muestra qué quitar, qué colocar, en qué rack, y el poder que debe tener la sala después de cada cambio. El informe en texto sigue disponible.',
                 ],
             },
             { type: 'h2', text: 'Filtros y ordenación' },
@@ -105,9 +105,9 @@ export const tools = [
                 type: 'ul',
                 items: [
                     'La herramienta está en fase experimental. Verifica siempre los números finales en RollerCoin.',
-                    'El bono individual de los estantes (racks) no entra en el cálculo. Ten en cuenta dónde va a quedar cada minero.',
-                    'Si quitas de la sala un minero que forma parte de un set activo, reduce a mano el valor del campo "Bono de Set (%)".',
-                    'Si hay un bono temporal activo en la cuenta, el bono de set inicial puede aparecer un poco por encima del real. Ajusta el campo a mano.',
+                    'El bono de los estantes (racks) no entra en el cálculo, pero cuenta para la liga. Quita los racks con bono antes de optimizar.',
+                    'El bono de set tampoco entra en el cálculo y cuenta para la liga: asegúrate de que no haya un set activo. El bono de exchange no cuenta para la liga.',
+                    'Freón, hámster, juegos y poder temporal se separan automáticamente: aparecen en "Poder total en la cuenta", con la proyección para la sala nueva, pero no entran en la optimización.',
                 ],
             },
             {
@@ -461,7 +461,7 @@ export const tools = [
             {
                 type: 'faq',
                 items: [
-                    { q: '¿Los números coinciden siempre con el juego?', a: 'Las reglas vienen del blog y del FAQ de RollerCoin y de quien juega todos los días, pero el juego cambia a menudo. En los hámsteres de 3.ª generación, el bono de cada nivel es una estimación. En caso de duda, vale lo que muestra el juego, y puedes ajustar la duración y el descanso a mano.' },
+                    { q: '¿Los números coinciden siempre con el juego?', a: 'Las reglas vienen del blog y del FAQ de RollerCoin y de quien juega todos los días, pero el juego cambia a menudo. En caso de duda, vale lo que muestra el juego, y puedes ajustar la duración y el descanso a mano.' },
                     { q: '¿Mis datos van a algún lugar?', a: 'No. Quedan solo en tu dispositivo. La única excepción es si activas ntfy: entonces el nombre del hámster, el destino y la hora del aviso van al servidor de ntfy, para que pueda enviar la notificación.' },
                     { q: 'Limpié el navegador y perdí todo. ¿Se puede recuperar?', a: 'Solo con una copia. Descarga una de vez en cuando, sobre todo antes de limpiar el navegador o cambiar de móvil.' },
                 ],
