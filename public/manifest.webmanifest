@@ -1,0 +1,68 @@
+{
+  "name": "RK FOX: ferramentas para RollerCoin",
+  "short_name": "RK FOX",
+  "description": "Gerenciador de hamsters, calculadoras e guias em português para quem joga RollerCoin.",
+  "lang": "pt-BR",
+  "start_url": "/hamsters/gerenciador/",
+  "id": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Gerenciador de Hamsters",
+      "short_name": "Hamsters",
+      "url": "/hamsters/gerenciador/",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Vitrine de Hamsters",
+      "short_name": "Vitrine",
+      "url": "/hamsters/",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Organizador de Sala",
+      "short_name": "Organizador",
+      "url": "/organizer/",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ]
+}

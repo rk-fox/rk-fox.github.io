@@ -11,6 +11,7 @@ import { EventPass } from './pages/EventPass';
 import { Ranking } from './pages/Ranking';
 import { RoomOrganizer } from './pages/RoomOrganizer';
 import { HamsterShowcase, HamsterDetail } from './pages/HamsterShowcase';
+import { HamsterManager } from './pages/HamsterManager';
 import {
   ToolPage,
   HomeIntro,
@@ -35,6 +36,7 @@ const ROUTES: { path: string; element: React.ReactNode }[] = [
   { path: '/organizer', element: <ToolPage path="/organizer"><RoomOrganizer /></ToolPage> },
   { path: '/room-organizer', element: <ToolPage path="/organizer"><RoomOrganizer /></ToolPage> },
   { path: '/hamsters', element: <HamsterShowcase /> },
+  { path: '/hamsters/gerenciador', element: <ToolPage path="/hamsters/gerenciador"><HamsterManager /></ToolPage> },
   { path: '/hamsters/:slug', element: <HamsterDetail /> },
   { path: '/guias', element: <GuidesIndex /> },
   { path: '/guias/:slug', element: <GuidePage /> },

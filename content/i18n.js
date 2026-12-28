@@ -8,9 +8,9 @@ import { UI } from './ui-strings.js';
 export const LANGS = ['pt', 'en', 'es'];
 
 export const LANG_INFO = {
-    pt: { prefix: '', html: 'pt-BR', hreflang: 'pt-BR', locale: 'pt-BR', ogLocale: 'pt_BR', short: 'PT', label: 'Português' },
-    en: { prefix: '/en', html: 'en', hreflang: 'en', locale: 'en-US', ogLocale: 'en_US', short: 'EN', label: 'English' },
-    es: { prefix: '/es', html: 'es', hreflang: 'es', locale: 'es-ES', ogLocale: 'es_ES', short: 'ES', label: 'Español' },
+    pt: { prefix: '', html: 'pt-BR', hreflang: 'pt-BR', locale: 'pt-BR', ogLocale: 'pt_BR', short: 'PT', label: 'Português', manifest: '/manifest.webmanifest' },
+    en: { prefix: '/en', html: 'en', hreflang: 'en', locale: 'en-US', ogLocale: 'en_US', short: 'EN', label: 'English', manifest: '/manifest.en.webmanifest' },
+    es: { prefix: '/es', html: 'es', hreflang: 'es', locale: 'es-ES', ogLocale: 'es_ES', short: 'ES', label: 'Español', manifest: '/manifest.es.webmanifest' },
 };
 
 const PREFIX_RE = /^\/(en|es)(?=\/|$)/;
