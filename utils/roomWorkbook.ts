@@ -135,7 +135,6 @@ export const buildRoomWorkbook = <T extends PlanMiner>(input: RoomWorkbookInput<
     const num = (v: number, format: string, f?: string, fill?: string): Cell => ({ v, f, s: { format, fill } });
     const names = { summary: t('Resumo'), out: t('1 Remover'), in: t('2 Colocar'), final: t('Sala final') };
     const ref = (sheet: string, cell: string) => `'${sheet.replace(/'/g, "''")}'!${cell}`;
-    const cell = (c: string) => ref(names.summary, c);
 
     // Percorre as trocas uma a uma, com o bônus de cada miner contando só uma vez na sala
     const count = new Map<string, number>();
@@ -152,7 +151,7 @@ export const buildRoomWorkbook = <T extends PlanMiner>(input: RoomWorkbookInput<
         const rows: (Cell | null)[][] = [header([
             t('Feito'), t('Miner'), t('Nível'), t('Poder ({u})', { u: unit }), t('Bônus'), t('Sala'), t('Linha'), t('Rack'), t('Células'),
             t('Poder real após ({u})', { u: unit }), t('Poder bruto após ({u})', { u: unit }), t('Bônus após'),
-            dir < 0 ? t('Bônus que sai') : t('Bônus que entra'), ...(account ? [t('Total na conta após ({u})', { u: unit })] : []), t('Observação')
+            dir < 0 ? t('Bônus que sai') : t('Bônus que entra'), t('Observação')
         ])];
         steps.forEach((step, i) => {
             const m = step.miner;
@@ -173,16 +172,15 @@ export const buildRoomWorkbook = <T extends PlanMiner>(input: RoomWorkbookInput<
                 { v: step.room }, { v: step.row }, { v: step.rack }, { v: cells(m) },
                 num(raw * (1 + bonus), REAL, `K${r}*(1+L${r})`), num(raw, RAW), num(bonus, PCT),
                 num(active, PCT),
-                ...(account ? [num(total(raw, bonus), REAL, `(K${r}+${cell('$B$27')})*(1+L${r}+${cell('$B$24')}+${cell('$B$25')}+${cell('$B$26')})+K${r}*${cell('$B$28')}+${cell('$B$29')}+${cell('$B$30')}`)] : []),
                 note ? { v: note } : null
             ]);
         });
-        return { name, rows, widths: [7, 25, 7, 13, 9, 6, 7, 6, 8, 22, 23, 12, 15, ...(account ? [25] : []), 48], freeze: { cols: 2, rows: 1 },
+        return { name, rows, widths: [7, 25, 7, 13, 9, 6, 7, 6, 8, 22, 23, 12, 15, 48], freeze: { cols: 2, rows: 1 },
             // Marcar a caixa grava VERDADEIRO na célula (escondido pelo formato) e pinta a linha
             ...(steps.length ? {
                 checkboxes: { from: 2, to: steps.length + 1 },
                 rowHeights: Object.fromEntries(steps.map((_, i) => [i + 2, 18])), // altura fixa mantém a caixa alinhada à linha
-                highlights: [{ range: `A2:${account ? 'O' : 'N'}${steps.length + 1}`, formula: '$A2=TRUE', fill: GREEN }]
+                highlights: [{ range: `A2:N${steps.length + 1}`, formula: '$A2=TRUE', fill: GREEN }]
             } : {})
         };
     };

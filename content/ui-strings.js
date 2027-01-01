@@ -469,7 +469,6 @@ export const UI = {
     "Jogos": { en: "Games", es: "Juegos" },
     "Poder total na conta (projeção)": { en: "Total account power (projection)", es: "Poder total en la cuenta (proyección)" },
     "Hoje: {a}": { en: "Today: {a}", es: "Hoy: {a}" },
-    "Total na conta após ({u})": { en: "Account total after ({u})", es: "Total en la cuenta después ({u})" },
     "O poder total na conta é uma projeção: supõe o mesmo freon, os mesmos hamsters em expedição e o mesmo poder de jogos. Se algo mudar, corrija as células da tabela \"Dados da conta\" e tudo é recalculado.": { en: "The total account power is a projection: it assumes the same freon, the same hamsters on expedition and the same games power. If something changes, fix the cells in the \"Account data\" table and everything is recalculated.", es: "El poder total en la cuenta es una proyección: supone el mismo freón, los mismos hámsters en expedición y el mismo poder de juegos. Si algo cambia, corrige las celdas de la tabla \"Datos de la cuenta\" y todo se recalcula." },
     "Variação": { en: "Change", es: "Variación" },
     "Variação (%)": { en: "Change (%)", es: "Variación (%)" },
