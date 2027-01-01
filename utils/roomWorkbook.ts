@@ -96,7 +96,7 @@ export interface RoomWorkbookInput<T extends PlanMiner> {
     added: T[];
     racks: PlanRack[];
     keyOf: (m: T) => string; // miners com a mesma chave só contam o bônus uma vez
-    account?: AccountPower | null; // o que o jogo soma além da sala: freon, hamster, jogos e temporário
+    account?: AccountPower | null; // só para avisar quando há set, exchange ou racks na conta
     capacity: number;
     ceilingGhs?: number | null;
     player?: string;
@@ -107,7 +107,6 @@ const UNITS: [string, number][] = [['EH/s', 1e9], ['PH/s', 1e6], ['TH/s', 1e3], 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 const HEADER: CellStyle = { bold: true, fill: 'F3F3F3' };
 const GREEN = 'D9EAD3';
-const RED = 'F4CCCC';
 const POWER = '#,##0.000###';
 const RAW = '#,##0.000';
 const REAL = '#,##0.00';
@@ -120,14 +119,8 @@ export const buildRoomWorkbook = <T extends PlanMiner>(input: RoomWorkbookInput<
     const sum = (list: T[]) => list.reduce((acc, m) => acc + m.power, 0);
     const bonusOf = (list: T[]) => [...new Map(list.map(m => [keyOf(m), m.bonus_percent])).values()].reduce((acc, b) => acc + b, 0) / 100;
     const [unit, div] = UNITS.find(([, d]) => Math.max(sum(initial), sum(final)) >= 10 * d) || UNITS[UNITS.length - 1];
-    const account = input.account || null;
-    const games = (account?.games || 0) / div;
-    const other = (account?.otherTemp || 0) / div;
-    const racksPower = (account?.racks || 0) / div;
-    const freon = (account?.freonPct || 0) / 100;
-    const hamster = (account?.hamsterPct || 0) / 100;
-    const setExchange = (account?.setExchangePct || 0) / 100;
-    const total = (p: number, b: number) => (p + games) * (1 + b + freon + hamster + setExchange) + p * (account?.remote || 0) + other + racksPower;
+    const racksPower = (input.account?.racks || 0) / div;
+    const setExchange = (input.account?.setExchangePct || 0) / 100;
     const cleanName = (m: T) => m.name.replace(/\s*\(!\)\s*$/, '').trim();
     const level = (m: T) => ROMAN[m.level] || `${m.level + 1}`;
 
@@ -224,8 +217,7 @@ export const buildRoomWorkbook = <T extends PlanMiner>(input: RoomWorkbookInput<
         t('Remova todas as miners da aba 1 antes de colocar qualquer uma da aba 2. Assim o poder real não passa do teto no caminho.'),
         t('A cada troca, compare o poder das miners no jogo com a coluna "Poder bruto após". Se não bater, confira a última miner mexida.'),
         t('A aba 2 está em ordem de força: se parar no meio, o que falta é o que menos soma.'),
-        t('O nível é o número do inventário + 1 (sem número = I). Na dúvida, identifique a miner pelo poder e pelo bônus.'),
-        ...(account ? [t('O poder total na conta é uma projeção: supõe o mesmo freon, os mesmos hamsters em expedição e o mesmo poder de jogos. Se algo mudar, corrija as células da tabela "Dados da conta" e tudo é recalculado.')] : [])
+        t('O nível é o número do inventário + 1 (sem número = I). Na dúvida, identifique a miner pelo poder e pelo bônus.')
     ];
 
     // Uma linha do resumo: atual, depois de remover, final e variação
@@ -255,29 +247,6 @@ export const buildRoomWorkbook = <T extends PlanMiner>(input: RoomWorkbookInput<
     stats(t('Células usadas (de {n})', { n: input.capacity }), [cellsOf(initial), cellsOf(initial) - removals.reduce((acc, x) => acc + cells(x.miner), 0), cellsOf(final)], '0',
         [undefined, undefined, `SUM(${ref(names.final, `G2:G${lastFinal}`)})`]);
     push([]);
-    if (account) {
-        push(columns(t('Poder total na conta (projeção)')));
-        stats(t('Miners ({u})', { u: unit }), map3(p => p), RAW, each(c => `${c}5`));
-        stats(t('Jogos ({u})', { u: unit }), map3(() => games), RAW, each(() => '$B$27'));
-        stats(t('Bônus de miners ({u})', { u: unit }), map3((p, b) => (p + games) * b), REAL, each(c => `(${c}12+${c}13)*${c}6`));
-        stats(t('Freon ({u})', { u: unit }), map3(p => (p + games) * freon), REAL, each(c => `(${c}12+${c}13)*$B$24`));
-        stats(t('Bônus de hamster ({u})', { u: unit }), map3(p => (p + games) * hamster), REAL, each(c => `(${c}12+${c}13)*$B$25`));
-        stats(t('Bônus de set/exchange ({u})', { u: unit }), map3(p => (p + games) * setExchange), REAL, each(c => `(${c}12+${c}13)*$B$26`));
-        stats(account.remote > 0 ? t('Poder remoto de hamster, estimado ({u})', { u: unit }) : t('Poder remoto de hamster ({u})', { u: unit }), map3(p => p * account.remote), REAL, each(c => `${c}12*$B$28`));
-        stats(account.remote > 0 ? t('Poder temporário, estimado ({u})', { u: unit }) : t('Poder temporário ({u})', { u: unit }), map3(() => other), REAL, each(() => '$B$29'));
-        stats(t('Racks ({u})', { u: unit }), map3(() => racksPower), REAL, each(() => '$B$30'));
-        stats(t('Total na conta ({u})', { u: unit }), map3(total), REAL, each(c => `SUM(${c}12:${c}20)`));
-        push([]);
-        push(header([t('Dados da conta (pode corrigir)'), t('Valor')]));
-        push([{ v: t('Freon ativo') }, num(freon, PCT)]);
-        push([{ v: t('Bônus de hamster em expedição') }, num(hamster, PCT)]);
-        push([{ v: t('Bônus de set/exchange (fora da conta da liga)') }, num(setExchange, PCT, undefined, setExchange > 0 ? RED : undefined)]);
-        push([{ v: t('Poder de jogos ({u})', { u: unit }) }, num(games, '#,##0.000#####')]);
-        push([{ v: t('Poder remoto dos hamsters (vezes o poder das miners)') }, num(account.remote, '0.0"x"')]);
-        push([{ v: t('Outro poder temporário ({u})', { u: unit }) }, num(other, '#,##0.000#####')]);
-        push([{ v: t('Poder de racks ({u})', { u: unit }) }, num(racksPower, '#,##0.000#####', undefined, racksPower > 0 ? RED : undefined)]);
-        push([]);
-    }
     push([{ v: t('Como usar'), s: { bold: true } }]);
     const firstTip = lines.length + 1;
     tips.forEach(v => push([{ v, s: { wrap: true } }]));
