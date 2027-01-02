@@ -1,5 +1,291 @@
 [
   {
+    "slug": "multiverse-afterparty",
+    "date": "2026-12-28",
+    "sourceUrl": "https://rollercoin.com/blog/multiverse-afterparty",
+    "sourceTitle": "The Multiverse Afterparty 2027 | Play RollerCoin Now",
+    "title": "Multiverse Afterparty no RollerCoin: tudo sobre o evento e o craft de 50 Eh/s",
+    "description": "Confira as datas, os novos miners Everywhere e Everything, as receitas da Forja e as dicas do RK Fox para o evento de Ano Novo.",
+    "blocks": [
+      {
+        "type": "h2",
+        "text": "O que é a Multiverse Afterparty"
+      },
+      {
+        "type": "p",
+        "text": "Fala, galera, RK Fox na área, trazendo mais uma novidade pra vocês! Dessa vez o assunto é o evento de celebração do Ano Novo, o chamado Multiverse Afterparty. O RollerCoin anunciou essa festa temática do multiverso que rola do dia 28 de dezembro de 2026 até 2 de janeiro de 2027. Como de costume nos grandes eventos da plataforma, tudo começa ao meio-dia de Brasília (15h UTC)."
+      },
+      {
+        "type": "p",
+        "text": "A proposta da desenvolvedora é trazer dois miners totalmente novos, vários pacotes de ratos temáticos, vendas especiais e uma novidade muito chamativa na Forja: a chance de craftar uma máquina de poder brutal de graça, desde que você faça as etapas certas, tá? Vamos analisar tudo nos detalhes pra entender se essa festa compensa de verdade ou se tem pegadinha."
+      },
+      {
+        "type": "h2",
+        "text": "Everywhere e Everything: os números dos novos miners"
+      },
+      {
+        "type": "p",
+        "text": "A dinâmica principal do evento gira em torno de duas máquinas novas. A primeira é a Everywhere. Ela ocupa 2 células no rack, entrega 2.5 Eh/s de poder de mineração e soma 1% de bônus. É um poder maneiro demais para uma máquina de evento, e a publicação deixa claro que você pode conseguir até quatro unidades dela ao longo dos dias, sendo uma em cada evento de progressão e puzzle."
+      },
+      {
+        "type": "p",
+        "text": "Aí entra a estrela do anúncio: o miner Everything. Ele ocupa só 1 célula na sala, entrega inacreditáveis 50 Eh/s e dá um bônus absurdo de 50%. Vamos fazer as contas na ponta do lápis pra ver o salto? Se você ficar com quatro miners Everywhere na sua sala, você ocupa 8 células no total e soma 10 Eh/s com 4% de bônus. Quando você junta esses quatro e transforma no Everything, você passa a ter 50 Eh/s e 50% de bônus ocupando apenas uma única célula. É um ganho limpo de 40 Eh/s, mais 46% de bônus e você ainda libera 7 espaços de rack na sala. Coisa de louco, né?"
+      },
+      {
+        "type": "h2",
+        "text": "Receitas da Forja e o custo para craftar"
+      },
+      {
+        "type": "p",
+        "text": "O craft do Everything fica liberado na Forja durante todo o período do evento, de 28 de dezembro a 2 de janeiro. A equipe preparou três opções de receita diferentes. Quanto mais máquinas Everywhere você tiver na carteira, menor é a taxa cobrada em RLT e menor é o tempo de espera para o craft terminar."
+      },
+      {
+        "type": "p",
+        "text": "Se você tiver apenas 2 miners Everywhere, a receita exige uma taxa de 200 RLT e demora 120 horas para ficar pronta, com aceleração custando 50 RLT. Se você conseguir 3 miners Everywhere, a taxa cai para 100 RLT, o tempo cai para 24 horas e a aceleração custa 10 RLT. Agora, se você juntar os 4 Everywhere, a taxa de craft é totalmente gratuita, o processo leva apenas 3 horas e a aceleração sai por 1 RLT."
+      },
+      {
+        "type": "p",
+        "text": "Vale a pena pagar taxa se faltar miner? Depende do seu caixa... Pagar 200 RLT por uma máquina que entrega 50 Eh/s e 50% de bônus em uma célula continua sendo uma eficiência bizarra de tão alta. Mas o segredo é não esquecer que, para pegar os miners Everywhere nos eventos de progressão, a gente também costuma gastar RLT rodando multiplicador. Então o custo total real não é só a taxa da Forja."
+      },
+      {
+        "type": "h2",
+        "text": "O cronograma completo dos eventos"
+      },
+      {
+        "type": "p",
+        "text": "Para conseguir as quatro unidades da Everywhere de graça, você precisa acompanhar a agenda exata divulgada pelo blog. O calendário foi dividido em dois blocos, e o segundo é mais longo. A primeira bateria começou no dia 28 de dezembro, ao meio-dia de Brasília, e vai até o dia 30. Nela, temos o Puzzle Event chamado Hamster-Verse, o evento de progressão Party Like Hero, a venda ShELF Sale e pacotes de ratos."
+      },
+      {
+        "type": "p",
+        "text": "A segunda metade da festa começa no dia 30 de dezembro, também ao meio-dia de Brasília, e vai até 2 de janeiro. Essa etapa traz o Puzzle Event New Year, Same Chaos, o evento de progressão The Final Braincell, a venda Multiverse Sale, a Multiverse Box e mais pacotes de ratos."
+      },
+      {
+        "type": "p",
+        "text": "Percebeu a matemática aqui? São exatamente quatro eventos: dois de puzzle e dois de progressão. Cada um deles entrega um Everywhere miner como recompensa. Isso significa que, se você perder um único evento dessa lista, já não consegue fazer o craft gratuito e vai ter que desembolsar pelo menos 100 RLT de taxa na Forja para ter o Everything."
+      },
+      {
+        "type": "h2",
+        "text": "Pacotes de ratos e a Multiverse Box na Liga Prata"
+      },
+      {
+        "type": "p",
+        "text": "Para a galera que foca na coleção de ratos, a publicação anunciou pacotes com desconto de até 80%, incluindo o Mega Hampack, que junta todos os ratos em um pacote só. Mas lembrem-se sempre daquela nossa desconfiança saudável: falar em desconto de 'até' 80% indica o teto máximo. Pode ter pacote com 20% ou 30%, então olhe o preço individual na loja antes de sair gastando."
+      },
+      {
+        "type": "p",
+        "text": "Já do dia 30 de dezembro a 2 de janeiro, entra no jogo a caixa Multiverse Box. Ela vai trazer dez ratos conhecidos da comunidade: Uncl'Azoth, Kitsumi, BB Smoke, Badncle, Goodncle, GFeast, Big Daddy, Naughty Claus, Guile e Partello."
+      },
+      {
+        "type": "p",
+        "text": "Só tem um detalhe interessantíssimo e restritivo que a publicação faz questão de avisar: a Multiverse Box é exclusiva para jogadores da Liga Prata (Silver League) para cima! Se você estiver abaixo da Liga Prata, nem vai conseguir abrir essa caixa. É bom ficar atento a essa regra de liga para não se frustrar na hora que ela aparecer. Pra quem pode abrir, é uma ótima forma de expandir a conta."
+      },
+      {
+        "type": "h2",
+        "text": "Estratégia e o que vale a pena fazer"
+      },
+      {
+        "type": "p",
+        "text": "Vamos separar o jogo por perfil, porque essa festa não funciona igual para todo mundo. Para o iniciante, fechar dois eventos de progressão e dois puzzles em menos de uma semana costuma ser pesado demais pro bolso. No Party Like Hero, a pontuação está realista até o nível 31 pra quem tem pouco poder, mas o 32 já não. Se você está no começo, tente focar no que der sem queimar sua banca; se conseguir apenas um miner Everywhere, 2.5 Eh/s e 1% de bônus já é uma baita força pra sua sala."
+      },
+      {
+        "type": "p",
+        "text": "Para o jogador intermediário, o cálculo precisa ser rigoroso: quanto de RLT você vai gastar em taxas e giros de multiplicador para fechar os eventos? Se o custo para buscar o quarto miner for maior do que 100 RLT, pode fazer sentido estratégico parar no terceiro e pagar a taxa da Forja, ou parar com o que pegou. Faça a conta de custo por ponto olhando a tabela de pontuação do evento. Com três na mão, eu correria atrás do quarto: a taxa cai de 100 RLT para zero, e dá pra buscar os miners gastando menos do que isso."
+      },
+      {
+        "type": "p",
+        "text": "Para as baleias, o miner Everything é parada obrigatória: são 50 Eh/s e 50% de bônus ocupando 1 célula. O meu movimento é fazer o suficiente pra pegar os Everywhere, usando apenas o meu farm em troca. Não tome nenhuma decisão no escuro antes de ver a pontuação dos eventos. Valeu, saudações!"
+      }
+    ],
+    "es": {
+      "title": "Multiverse Afterparty en RollerCoin: todo sobre el evento y el craft de 50 Eh/s",
+      "description": "Revisa las fechas, los nuevos miners Everywhere y Everything, las recetas de la Forja y los consejos de RK Fox para el evento de Año Nuevo.",
+      "blocks": [
+        {
+          "type": "h2",
+          "text": "Qué es la Multiverse Afterparty"
+        },
+        {
+          "type": "p",
+          "text": "¡Qué tal, gente, RK Fox por aquí, trayéndoles una novedad más! Esta vez el tema es el evento de celebración de Año Nuevo, el llamado Multiverse Afterparty. RollerCoin anunció esta fiesta temática del multiverso que va del 28 de diciembre de 2026 hasta el 2 de enero de 2027. Como es costumbre en los grandes eventos de la plataforma, todo comienza al mediodía de Brasilia (15h UTC)."
+        },
+        {
+          "type": "p",
+          "text": "La propuesta de la desarrolladora es traer dos miners totalmente nuevos, varios paquetes de ratas temáticas, ventas especiales y una novedad muy llamativa en la Forja: la oportunidad de craftear una máquina de poder brutal gratis, siempre y cuando hagas los pasos correctos, ¿eh? Vamos a analizar todo en detalle para entender si esta fiesta realmente vale la pena o si tiene truco."
+        },
+        {
+          "type": "h2",
+          "text": "Everywhere y Everything: los números de los nuevos miners"
+        },
+        {
+          "type": "p",
+          "text": "La dinámica principal del evento gira en torno a dos máquinas nuevas. La primera es la Everywhere. Ocupa 2 celdas en el rack, entrega 2.5 Eh/s de poder de minería y suma un 1% de bonus. Es un poder genial para una máquina de evento, y la publicación deja claro que puedes conseguir hasta cuatro unidades de ella a lo largo de los días, siendo una en cada evento de progresión y puzzle."
+        },
+        {
+          "type": "p",
+          "text": "Ahí entra la estrella del anuncio: el miner Everything. Ocupa solo 1 celda en la sala, entrega unos increíbles 50 Eh/s y da un bonus absurdo del 50%. ¿Vamos a hacer las cuentas al detalle para ver el salto? Si te quedas con cuatro miners Everywhere en tu sala, ocupas 8 celdas en total y sumas 10 Eh/s con 4% de bonus. Cuando juntas estos cuatro y los transformas en el Everything, pasas a tener 50 Eh/s y 50% de bonus ocupando solo una única celda. Es una ganancia limpia de 40 Eh/s, más 46% de bonus y además liberas 7 espacios de rack en la sala. Cosa de locos, ¿verdad?"
+        },
+        {
+          "type": "h2",
+          "text": "Recetas de la Forja y el costo para craftear"
+        },
+        {
+          "type": "p",
+          "text": "El craft de Everything queda habilitado en la Forja durante todo el período del evento, del 28 de diciembre al 2 de enero. El equipo preparó tres opciones de receta diferentes. Cuantas más máquinas Everywhere tengas en la billetera, menor será la tarifa cobrada en RLT y menor será el tiempo de espera para que termine el craft."
+        },
+        {
+          "type": "p",
+          "text": "Si tienes solo 2 miners Everywhere, la receta exige una tarifa de 200 RLT y tarda 120 horas en estar lista, con la aceleración costando 50 RLT. Si consigues 3 miners Everywhere, la tarifa baja a 100 RLT, el tiempo se reduce a 24 horas y la aceleración cuesta 10 RLT. Ahora, si juntas los 4 Everywhere, la tarifa de craft es totalmente gratuita, el proceso toma solo 3 horas y la aceleración sale por 1 RLT."
+        },
+        {
+          "type": "p",
+          "text": "¿Vale la pena pagar tarifa si falta miner? Depende de tu saldo... Pagar 200 RLT por una máquina que entrega 50 Eh/s y 50% de bonus en una celda sigue siendo una eficiencia descomunal de tan alta. Pero el secreto es no olvidar que, para conseguir los miners Everywhere en los eventos de progresión, también solemos gastar RLT girando el multiplicador. Así que el costo total real no es solo la tarifa de la Forja."
+        },
+        {
+          "type": "h2",
+          "text": "El cronograma completo de los eventos"
+        },
+        {
+          "type": "p",
+          "text": "Para conseguir las cuatro unidades de Everywhere gratis, necesitas seguir la agenda exacta divulgada por el blog. El calendario se dividió en dos bloques, y el segundo es más largo. La primera tanda comenzó el 28 de diciembre, al mediodía de Brasilia, y va hasta el día 30. En ella, tenemos el Puzzle Event llamado Hamster-Verse, el evento de progresión Party Like Hero, la venta ShELF Sale y paquetes de ratas."
+        },
+        {
+          "type": "p",
+          "text": "La segunda mitad de la fiesta comienza el 30 de diciembre, también al mediodía de Brasilia, y va hasta el 2 de enero. Esta etapa trae el Puzzle Event New Year, Same Chaos, el evento de progresión The Final Braincell, la venta Multiverse Sale, la Multiverse Box y más paquetes de ratas."
+        },
+        {
+          "type": "p",
+          "text": "¿Notaste la matemática aquí? Son exactamente cuatro eventos: dos de puzzle y dos de progresión. Cada uno de ellos entrega un miner Everywhere como recompensa. Esto significa que, si te pierdes un solo evento de esta lista, ya no podrás hacer el craft gratuito y tendrás que desembolsar al menos 100 RLT de tarifa en la Forja para tener el Everything."
+        },
+        {
+          "type": "h2",
+          "text": "Paquetes de ratas y la Multiverse Box en la Liga Silver (Prata)"
+        },
+        {
+          "type": "p",
+          "text": "Para la gente que se enfoca en la colección de ratas, la publicación anunció paquetes con descuento de hasta 80%, incluyendo el Mega Hampack, que junta todos los hámsters en un solo paquete. Pero recuerden siempre aquella saludable desconfianza nuestra: hablar de descuento de 'hasta' 80% indica el tope máximo. Puede haber paquetes con 20% o 30%, así que mira el precio individual en la tienda antes de salir a gastar."
+        },
+        {
+          "type": "p",
+          "text": "Ya del 30 de diciembre al 2 de enero, entra en el juego la caja Multiverse Box. Traerá diez ratas conocidas de la comunidad: Uncl'Azoth, Kitsumi, BB Smoke, Badncle, Goodncle, GFeast, Big Daddy, Naughty Claus, Guile y Partello."
+        },
+        {
+          "type": "p",
+          "text": "Solo hay un detalle interesantísimo y restrictivo que la publicación se asegura de avisar: ¡la Multiverse Box es exclusiva para jugadores de la Liga Silver (Prata) hacia arriba! Si estás por debajo de la Liga Silver (Prata), ni siquiera vas a poder abrir esta caja. Es bueno estar atento a esta regla de liga para no frustrarte en el momento en que aparezca. Para quien puede abrirla, es una excelente forma de expandir la cuenta."
+        },
+        {
+          "type": "h2",
+          "text": "Estrategia y lo que vale la pena hacer"
+        },
+        {
+          "type": "p",
+          "text": "Vamos a separar el juego por perfil, porque esta fiesta no funciona igual para todo el mundo. Para el principiante, completar dos eventos de progresión y dos puzzles en menos de una semana suele ser demasiado pesado para el bolsillo. En el Party Like Hero, la puntuación es realista hasta el nivel 31 para quien tiene poco poder, pero el 32 ya no. Si estás empezando, intenta enfocarte en lo que puedas sin quemar tu presupuesto; si consigues solo un miner Everywhere, 2.5 Eh/s y 1% de bonus ya es una gran ayuda para tu sala."
+        },
+        {
+          "type": "p",
+          "text": "Para el jugador intermedio, el cálculo debe ser riguroso: ¿cuánto RLT vas a gastar en tarifas y giros de multiplicador para completar los eventos? Si el costo para buscar el cuarto miner es mayor a 100 RLT, puede tener sentido estratégico parar en el tercero y pagar la tarifa de la Forja, o quedarse con lo conseguido. Haz la cuenta de costo por punto mirando la tabla de puntuación del evento. Con tres en mano, yo iría por el cuarto: la tarifa baja de 100 RLT a cero, y se pueden conseguir los miners gastando menos que eso."
+        },
+        {
+          "type": "p",
+          "text": "Para las ballenas, el miner Everything es una parada obligatoria: son 50 Eh/s y 50% de bonus ocupando 1 celda. Mi movimiento es hacer lo suficiente para conseguir los Everywhere, usando solo mi farm a cambio. No tomes ninguna decisión a ciegas antes de ver la puntuación de los eventos. ¡Gracias, saludos!"
+        }
+      ]
+    },
+    "en": {
+      "title": "Multiverse Afterparty in RollerCoin: Everything About the Event and the 50 Eh/s Craft",
+      "description": "Check out the dates, the new Everywhere and Everything miners, the Forge recipes, and RK Fox's tips for the New Year's event.",
+      "blocks": [
+        {
+          "type": "h2",
+          "text": "What Is the Multiverse Afterparty"
+        },
+        {
+          "type": "p",
+          "text": "Hey, folks, RK Fox here, bringing you another update! This time the topic is the New Year's celebration event, the so-called Multiverse Afterparty. RollerCoin announced this multiverse-themed party running from December 28, 2026, to January 2, 2027. As usual in the platform's major events, everything starts at noon Brasília time (3 PM UTC)."
+        },
+        {
+          "type": "p",
+          "text": "The developer's plan is to bring two brand-new miners, several themed rat packs, special sales, and a very eye-catching novelty in the Forge: the chance to craft a brutally powerful machine for free, as long as you complete the right steps, alright? Let's break everything down in detail to understand if this party is really worth it or if there's a catch."
+        },
+        {
+          "type": "h2",
+          "text": "Everywhere and Everything: The Numbers on the New Miners"
+        },
+        {
+          "type": "p",
+          "text": "The main dynamic of the event revolves around two new machines. The first is Everywhere. It occupies 2 cells in the rack, delivers 2.5 Eh/s of mining power, and adds a 1% bonus. It's seriously cool power for an event machine, and the post makes it clear that you can get up to four units of it throughout the days, one in each progression and puzzle event."
+        },
+        {
+          "type": "p",
+          "text": "That's where the star of the announcement comes in: the Everything miner. It occupies only 1 cell in the room, delivers an unbelievable 50 Eh/s, and gives an absurd 50% bonus. Let's do the math carefully to see the jump? If you keep four Everywhere miners in your room, you occupy 8 cells in total and add up 10 Eh/s with a 4% bonus. When you combine those four and turn them into Everything, you get 50 Eh/s and a 50% bonus occupying just a single cell. That's a clean gain of 40 Eh/s, plus 46% bonus, and you even free up 7 rack spaces in the room. Crazy stuff, right?"
+        },
+        {
+          "type": "h2",
+          "text": "Forge Recipes and the Crafting Cost"
+        },
+        {
+          "type": "p",
+          "text": "Crafting Everything is available in the Forge throughout the entire event period, from December 28 to January 2. The team prepared three different recipe options. The more Everywhere machines you have in your wallet, the lower the fee charged in RLT and the shorter the waiting time for the craft to finish."
+        },
+        {
+          "type": "p",
+          "text": "If you only have 2 Everywhere miners, the recipe requires a 200 RLT fee and takes 120 hours to finish, with speed-up costing 50 RLT. If you get 3 Everywhere miners, the fee drops to 100 RLT, the time drops to 24 hours, and the speed-up costs 10 RLT. Now, if you collect all 4 Everywhere, the crafting fee is completely free, the process takes only 3 hours, and the speed-up costs 1 RLT."
+        },
+        {
+          "type": "p",
+          "text": "Is it worth paying the fee if you're missing a miner? It depends on your bankroll... Paying 200 RLT for a machine that delivers 50 Eh/s and a 50% bonus in one cell is still insanely high efficiency. But the key is not to forget that, in order to get the Everywhere miners in the progression events, we usually also spend RLT rolling multipliers. So the real total cost isn't just the Forge fee."
+        },
+        {
+          "type": "h2",
+          "text": "The Full Schedule of Events"
+        },
+        {
+          "type": "p",
+          "text": "To get all four units of Everywhere for free, you need to follow the exact schedule released on the blog. The calendar was divided into two blocks, and the second one is longer. The first run started on December 28, at noon Brasília time, and goes until the 30th. In it, we have the Puzzle Event called Hamster-Verse, the progression event Party Like Hero, the ShELF Sale, and rat packs."
+        },
+        {
+          "type": "p",
+          "text": "The second half of the party starts on December 30, also at noon Brasília time, and runs until January 2. This phase brings the Puzzle Event New Year, Same Chaos, the progression event The Final Braincell, the Multiverse Sale, the Multiverse Box, and more rat packs."
+        },
+        {
+          "type": "p",
+          "text": "Did you catch the math here? That's exactly four events: two puzzles and two progression events. Each of them gives an Everywhere miner as a reward. That means if you miss a single event from this list, you can no longer do the free craft and will have to shell out at least a 100 RLT fee in the Forge to get Everything."
+        },
+        {
+          "type": "h2",
+          "text": "Rat Packs and the Multiverse Box in Silver League"
+        },
+        {
+          "type": "p",
+          "text": "For the crowd focusing on their rat collection, the post announced packs with discounts of up to 80%, including the Mega Hampack, which bundles all the hamsters into one pack. But always keep in mind our healthy skepticism: talking about a discount of 'up to' 80% indicates the maximum cap. There could be packs with 20% or 30%, so check the individual price in the shop before you go out spending."
+        },
+        {
+          "type": "p",
+          "text": "Then, from December 30 to January 2, the Multiverse Box joins the game. It will feature ten rats well known to the community: Uncl'Azoth, Kitsumi, BB Smoke, Badncle, Goodncle, GFeast, Big Daddy, Naughty Claus, Guile, and Partello."
+        },
+        {
+          "type": "p",
+          "text": "There's just one very interesting and restrictive detail that the post makes sure to warn about: the Multiverse Box is exclusive to players in Silver League and above! If you are below Silver League, you won't even be able to open this box. It's a good idea to keep an eye on this league rule so you don't get frustrated when it drops. For those who can open it, it's a great way to expand your account."
+        },
+        {
+          "type": "h2",
+          "text": "Strategy and What's Worth Doing"
+        },
+        {
+          "type": "p",
+          "text": "Let's break down the game by profile, because this party doesn't work the same way for everybody. For beginners, clearing two progression events and two puzzles in under a week is usually way too heavy on the wallet. In Party Like Hero, the points are realistic up to level 31 for players with low power, but not level 32. If you're just starting out, try to focus on what you can manage without blowing your bankroll; if you only get one Everywhere miner, 2.5 Eh/s and a 1% bonus is already a huge boost for your room."
+        },
+        {
+          "type": "p",
+          "text": "For intermediate players, the calculation needs to be strict: how much RLT will you spend on fees and multiplier rolls to finish the events? If the cost to chase the fourth miner is greater than 100 RLT, it might make strategic sense to stop at the third and pay the Forge fee, or just stop with whatever you grabbed. Calculate the cost per point by looking at the event's points table. With three in hand, I'd go after the fourth: the fee drops from 100 RLT to zero, and you can get the miners for less than that."
+        },
+        {
+          "type": "p",
+          "text": "For whales, the Everything miner is a must-have: 50 Eh/s and a 50% bonus occupying 1 cell. My move is to do just enough to get the Everywhere miners, using only my farm in exchange. Don't make any decisions blindly before seeing the events' point requirements. Thanks, and cheers!"
+        }
+      ]
+    }
+  },
+  {
     "slug": "krampus-natal",
     "date": "2026-12-21",
     "sourceUrl": "https://rollercoin.com/blog/meet-krampus-hamster",
